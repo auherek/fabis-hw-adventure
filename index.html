@@ -55,8 +55,8 @@
 <script>
   // klassisches Skript: meldet Startfehler sichtbar, auch wenn die Module gar nicht laden
   { const fehler = t => { if (document.body.dataset.zustand === 'laden') document.getElementById('laden').textContent = t; };
-    if (location.protocol === 'file:') fehler('Bitte über einen kleinen Webserver starten: „npm start“ im Projektordner, dann http://localhost:8000 öffnen.');
-    addEventListener('error', () => fehler('Das Spiel konnte nicht starten. Unterstützt der Browser WebGL 2?'), true); }
+    if (location.protocol === 'file:') fehler('Bitte nicht index.html öffnen, sondern im selben Ordner „Spiel starten.command“ doppelklicken.');
+    else addEventListener('error', () => fehler('Das Spiel konnte nicht starten. Unterstützt der Browser WebGL 2?'), true); }
 </script>
 <script type="module" src="js/main.js"></script>
 </body>

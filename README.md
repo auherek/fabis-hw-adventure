@@ -2,7 +2,7 @@
 
 3D-Fahrspiel im Browser: mit Spielzeugautos frei über Straßen und durch die Landschaft fahren.
 
-Starten: `npm start`, dann http://localhost:8000 öffnen (ein Doppelklick auf index.html reicht nicht, der Browser lädt Module nur über einen Webserver). Ein Build ist nicht nötig.
+Starten: auf dem Mac `Spiel starten.command` doppelklicken, sonst `npm start` und die angezeigte Adresse öffnen (braucht Node.js). Ein Doppelklick auf index.html reicht nicht, der Browser lädt Module nur über einen Webserver. Ein Build ist nicht nötig.
 
 Tests: `npm test`. Screenshots: einmalig `npm install`, dann `npm run shots`.
 
