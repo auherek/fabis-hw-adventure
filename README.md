@@ -11,11 +11,14 @@ Weiterarbeiten: [CLAUDE.md](CLAUDE.md) (Regeln und Technik), [PLAN.md](PLAN.md) 
 | Taste | Wirkung |
 |---|---|
 | Pfeiltasten oder WASD | Gas, Bremse und rückwärts, lenken |
+| Umschalt oder Enter | Superboost zünden |
 | Leertaste | driften |
 | R | zurück auf die Straße |
 | C / H / M / Esc | Kamera / Hupe / Ton / Garage |
 
-Auf Tablet und Handy erscheinen Tasten auf dem Bildschirm.
+Im Flug: Gas steigt, Bremse sinkt. Auf Tablet und Handy erscheinen Tasten auf dem Bildschirm.
+
+Sammeln: Blitze geben Superboosts, 10 Sterne ebenfalls. Mit Flügeln (vor den Rampen oder für 20 Sterne) wird der nächste Rampensprung zum Flug. Der Looping steht auf der orangen Rennbahn.
 
 ## Dateien
 
@@ -24,6 +27,8 @@ Auf Tablet und Handy erscheinen Tasten auf dem Bildschirm.
 - js/aufdrucke.js: Muster und Schriftzüge auf den Autos
 - js/gelaende.js: Höhen, Straßenverlauf, See, Rampen (nur Rechnung)
 - js/fahren.js: Fahrphysik und Zusammenstöße (nur Rechnung)
+- js/sammeln.js: Plätze, Vorrat und Nachwachsen der Sammelstücke (nur Rechnung)
+- js/dinge.js: Sammelstücke, Flügel und Flammen sichtbar machen
 - js/welt.js: sichtbare Landschaft, Dorf, Bäume, Himmel
 - js/klang.js: Motor, Reifen, Hupe (im Browser erzeugt)
 - js/main.js: Ablauf, Eingabe, Kamera, Anzeige. Mit `#test` an der Adresse zeichnet das Spiel nur auf Abruf (`window.spiel`), für automatische Screenshots

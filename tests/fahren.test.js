@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as g from '../js/gelaende.js';
 import { Fahrzeug, Hindernisse, SCHRITT } from '../js/fahren.js';
 import { AUTOS } from '../js/autos.js';
+import { Sammlung } from '../js/sammeln.js';
 
 const fahre = (f, sek, eingabe) => { for (let i = 0; i < sek / SCHRITT; i++) f.schritt(SCHRITT, typeof eingabe === 'function' ? eingabe(f) : eingabe); };
 const auf = (werte, i = 0) => {
@@ -89,3 +90,73 @@ for (const auto of AUTOS) {
     assert.ok(neben < 3 && luft < zeit * 0.1);
   });
 }
+
+/** Auf der Einfahrtsspur, so viele Meter vor dem Looping. */
+const vorLooping = (werte, weit, richtung = 1) => {
+  const L = g.LOOPING, f = new Fahrzeug(werte), s = Math.sin(L.w), c = Math.cos(L.w), q = g.loopingSpur(0, richtung), l = -weit * richtung;
+  f.setze(L.x + s * l + c * q, L.z + c * l - s * q, L.w + (richtung > 0 ? 0 : Math.PI));
+  return f;
+};
+const arten = f => f.ereignisse.map(e => e.art);
+for (const auto of AUTOS) test(`${auto.name}: Looping klappt mit Anlauf aus beiden Richtungen`, () => {
+  for (const richtung of [1, -1]) {
+    const f = vorLooping(auto.werte, 60, richtung);
+    let hoch = 0;
+    for (let i = 0; i < 12 / SCHRITT && !arten(f).includes('looping'); i++) { f.schritt(SCHRITT, { gas: 1 }); hoch = Math.max(hoch, f.y - g.LOOPING.y); }
+    assert.ok(arten(f).includes('looping'), arten(f).join());
+    assert.ok(hoch > 15.9);
+    fahre(f, 0.5, { gas: 1 });
+    assert.ok(f.amBoden && Math.abs(f.y - g.hoehe(f.x, f.z)) < 0.2);
+  }
+});
+test('Looping zu langsam: zurückrollen oder herunterfallen, nie stecken bleiben', () => {
+  const gesehen = new Set();
+  for (const v of [5, 8, 11, 13, 15, 17]) {
+    const f = vorLooping(AUTOS[0].werte, 0.5), s = Math.sin(f.w), c = Math.cos(f.w);
+    f.vx = s * v; f.vz = c * v;
+    fahre(f, 8, {});
+    assert.equal(f.looping, null); assert.ok(f.amBoden);
+    arten(f).forEach(a => gesehen.add(a));
+  }
+  assert.ok(gesehen.has('zurueckgerollt') && gesehen.has('abgestuerzt'), [...gesehen].join());
+});
+test('Superboost macht deutlich schneller und hört wieder auf', () => {
+  const lauf = boost => { const f = auf(AUTOS[0].werte, 40); fahre(f, 1, { gas: 1 }); if (boost) f.zuendeBoost(); fahre(f, 1.2, { gas: 1 }); return f; };
+  assert.ok(lauf(true).tempo > lauf(false).tempo * 1.3);
+  const f = lauf(true); fahre(f, 2, {}); assert.equal(f.boost, 0);
+});
+test('Sammeln: Blitze füllen den Vorrat, zehn Sterne geben einen Boost, alles wächst nach', () => {
+  const s = new Sammlung(), hole = d => s.schritt(0.01, { x: d.x, z: d.z, y: d.y - 0.8 });
+  const [b1, b2, b3] = s.dinge.filter(d => d.art === 'blitz');
+  hole(b1); assert.equal(s.boosts, 2); assert.ok(b1.weg > 0);
+  hole(b1); assert.equal(s.boosts, 2);
+  hole(b2); hole(b3); assert.equal(s.boosts, 3); assert.equal(b3.weg, 0);
+  const f = new Fahrzeug(AUTOS[0].werte); assert.ok(s.zuende(f)); assert.ok(f.boost > 0); assert.equal(s.boosts, 2);
+  s.dinge.filter(d => d.art === 'stern').slice(0, 10).forEach(hole);
+  assert.equal(s.sterne, 10); assert.equal(s.boosts, 3); assert.equal(s.fluegel, 0);
+  s.dinge.filter(d => d.art === 'stern').slice(10, 20).forEach(hole); assert.equal(s.fluegel, 1);
+  s.schritt(60, { x: 9999, z: 9999, y: 0 }); assert.ok(s.dinge.every(d => d.weg === 0));
+});
+for (const auto of AUTOS) test(`${auto.name}: mit Flügeln wird der Rampensprung zum lenkbaren Flug`, () => {
+  for (const p of g.RAMPEN) {
+    const flieg = (eingabe, bereit = true) => {
+      const f = new Fahrzeug(auto.werte); f.setze(p.x - Math.sin(p.w) * 30, p.z - Math.cos(p.w) * 30, p.w); f.fluegelBereit = bereit;
+      let hoch = 0, zeit = 0; const w = f.w;
+      while (zeit < 25 && !arten(f).includes('landung')) { f.schritt(SCHRITT, f.flug ? eingabe : { gas: 1 }); zeit += SCHRITT; hoch = Math.max(hoch, f.y - g.hoehe(f.x, f.z)); assert.ok(f.y >= g.hoehe(f.x, f.z) - 0.01); }
+      return { f, hoch, gedreht: f.w - w, luft: f.ereignisse.find(e => e.art === 'landung')?.luftzeit };
+    };
+    const lang = flieg({ gas: 1, lenk: 1 }), kurz = flieg({ bremse: 1 }), ohne = flieg({ gas: 1 }, false);
+    assert.ok(arten(lang.f).includes('abgehoben') && lang.luft > 7 && lang.luft < 24, `Luftzeit ${lang.luft}`);
+    assert.ok(lang.hoch > 15 && lang.gedreht < -2);
+    assert.ok(kurz.luft < lang.luft && ohne.luft < 4);
+    assert.equal(lang.f.flug, null);
+  }
+});
+test('Alles zum Sammeln liegt erreichbar', () => {
+  const { dinge } = new Sammlung();
+  console.log(`  ${dinge.filter(d => d.art === 'blitz').length} Blitze, ${dinge.filter(d => d.art === 'stern').length} Sterne, ${(g.STRASSEN.reduce((a, s) => a + s.laenge, 0) / 1000).toFixed(1)} km Straße`);
+  for (const d of dinge) {
+    assert.ok(Math.hypot(d.x - g.SEE.x, d.z - g.SEE.z) > g.SEE.r + 10);
+    assert.ok(g.abstandStrasse(d.x, d.z) < 0 || g.RAMPEN.some(p => Math.hypot(p.x - d.x, p.z - d.z) < 45));
+  }
+});

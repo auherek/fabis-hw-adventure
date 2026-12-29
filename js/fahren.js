@@ -1,8 +1,11 @@
 // Fahrphysik: bewusst einfach und gutmütig ("Spielzeug-Gefühl"), ohne Browser testbar.
-import { hoehe, bodenHoehe, abstandStrasse, naechsteStelle, klemm, SEE, RAND } from './gelaende.js';
+import { hoehe, bodenHoehe, aufRampe, abstandStrasse, naechsteStelle, klemm, SEE, RAND, LOOPING, loopingSpur } from './gelaende.js';
 
 export const SCHRITT = 1 / 120;
 const G = 20;                // kräftiger als echt, damit Sprünge knackig bleiben
+const G_LOOPING = 9;         // im Looping milder, sonst schaffen ihn nur die schnellsten Autos
+export const BOOST = { dauer: 2.6, tempo: 1.45, kraft: 24, vorrat: 3 };
+export const FLUG = { dauer: 9, tempo: 27, hoechstens: 38 };
 const HAFT_HOEHE = 0.15;     // so dicht am Boden greifen die Räder noch
 
 /** Hindernisse in einem groben Raster, damit nur nahe geprüft werden. */
@@ -47,7 +50,7 @@ export class Fahrzeug {
     this.setze(0, 0, 0);
   }
   setze(x, z, w) {
-    Object.assign(this, { x, z, y: hoehe(x, z), vx: 0, vy: 0, vz: 0, w, lenk: 0, laengs: 0, quer: 0, amBoden: true, luftzeit: 0, rutscht: 0, neben: false });
+    Object.assign(this, { x, z, y: hoehe(x, z), vx: 0, vy: 0, vz: 0, w, lenk: 0, laengs: 0, quer: 0, amBoden: true, luftzeit: 0, rutscht: 0, neben: false, looping: null, boost: 0, flug: null, fluegelBereit: false, vonRampe: false });
     this.ereignisse = [];
   }
   /** Auf die nächste Straße zurück, möglichst in der bisherigen Richtung. */
@@ -58,11 +61,16 @@ export class Fahrzeug {
     const seite = q.strasse.art === 'erde' ? 0 : q.strasse.breite / 4;
     this.setze(q.x - q.dz * vor * seite, q.z + q.dx * vor * seite, Math.atan2(q.dx * vor, q.dz * vor));
   }
-  get tempo() { return Math.hypot(this.vx, this.vz); }
+  get tempo() { return this.looping ? Math.abs(this.looping.v) : Math.hypot(this.vx, this.vz); }
+  zuendeBoost() { this.boost = BOOST.dauer; }
 
   schritt(dt, { gas = 0, bremse = 0, lenk = 0, hand = false }) {
     const a = this.werte;
+    if (this.boost > 0) { this.boost = Math.max(0, this.boost - dt); if (!bremse) gas = 1; }
+    if (this.looping) { this.#imLooping(dt, gas, bremse); return; }
     this.lenk += klemm(lenk - this.lenk, -5 * dt, 5 * dt);
+    if (this.flug) { this.#fliegen(dt, gas, bremse); return; }
+    const schub = this.boost > 0 && !bremse;
     const s = Math.sin(this.w), c = Math.cos(this.w);
     // Neigung über die Länge des Autos gemessen, das glättet kleine Kanten
     const nx = (hoehe(this.x - 1.2, this.z) - hoehe(this.x + 1.2, this.z)) / 2.4;
@@ -73,8 +81,9 @@ export class Fahrzeug {
       let vf = this.vx * s + this.vz * c, vr = -this.vx * c + this.vz * s;   // vorwärts, nach rechts
       const vorher = vf;
       const untergrund = this.neben ? a.gelaende : 1;
-      const spitze = a.tempo * untergrund;
+      const spitze = a.tempo * (schub ? Math.max(untergrund, 0.8) * BOOST.tempo : untergrund);
       if (gas) vf += gas * a.kraft * (0.55 + 0.45 * untergrund) * Math.max(0, 1 - Math.max(0, vf) / spitze) * (vf < 0 ? 2 : 1) * dt;
+      if (schub && vf < spitze) vf += BOOST.kraft * dt;
       if (bremse) vf = vf > 0.3 ? Math.max(0, vf - bremse * 24 * dt) : vf - bremse * a.kraft * 0.7 * Math.max(0, 1 + vf / 9) * dt;
       if (hand) vf -= Math.sign(vf) * Math.min(Math.abs(vf), 9 * dt);
       if (vf > spitze) vf -= (vf - spitze) * 1.5 * dt;
@@ -104,7 +113,9 @@ export class Fahrzeug {
       this.rutscht = 0; this.quer = 0; this.laengs = 0;
     }
 
+    const vx0 = this.x, vz0 = this.z;
     this.x += this.vx * dt; this.z += this.vz * dt;
+    if (this.amBoden && this.#einfahrt(vx0, vz0)) return;
     this.#anstossen();
 
     // Höhe: frei fallen, bis der Boden im Weg ist. Kuppen und Rampen ergeben so von selbst Sprünge.
@@ -119,11 +130,77 @@ export class Fahrzeug {
       this.luftzeit = 0;
     }
     this.amBoden = this.y - h < HAFT_HOEHE;
-    if (!this.amBoden) this.luftzeit += dt;
+    if (this.amBoden) this.vonRampe = aufRampe(this.x, this.z);
+    else {
+      this.luftzeit += dt;
+      // Mit Flügeln wird aus dem Rampensprung ein Flug
+      if (this.fluegelBereit && this.vonRampe && this.luftzeit > 0.1) {
+        this.flug = { rest: FLUG.dauer }; this.fluegelBereit = false; this.vonRampe = false;
+        this.ereignisse.push({ art: 'abgehoben' });
+      }
+    }
+    this.#wasser();
+  }
+  #wasser() {
 
     if (this.y < SEE.y - 0.9 && bodenHoehe(this.x, this.z) < SEE.y - 0.9 && Math.hypot(this.x - SEE.x, this.z - SEE.z) < SEE.r + 25) {
       this.zurueckAufStrasse();
       this.ereignisse.push({ art: 'wasser' });
+    }
+  }
+
+  /** Gas = steigen, loslassen = langsam sinken, Bremse = schneller sinken. Nach Ablauf gleitet das Auto sanft aus. */
+  #fliegen(dt, gas, bremse) {
+    const u = this.flug, zeitVorher = u.rest;
+    u.rest = Math.max(0, u.rest - dt);
+    if (zeitVorher > 0 && !u.rest) this.ereignisse.push({ art: 'flugende' });
+    this.w -= this.lenk * 1.15 * dt;
+    const v = Math.hypot(this.vx, this.vz), soll = FLUG.tempo * (this.boost > 0 ? 1.6 : 1), neu = v + (soll - v) * (1 - Math.exp(-1.5 * dt));
+    this.vx = Math.sin(this.w) * neu; this.vz = Math.cos(this.w) * neu;
+    const ueber = this.y - hoehe(this.x, this.z), anfang = u.rest > FLUG.dauer - 1.3;
+    let steigen = !u.rest ? -5 : bremse ? -9 : gas || anfang ? 8 : -2.5;
+    if (ueber > FLUG.hoechstens) steigen = Math.min(steigen, -1);
+    this.vy += (steigen - this.vy) * (1 - Math.exp(-3 * dt));
+    this.rutscht = 0; this.quer = 0; this.laengs = 0; this.neben = false; this.amBoden = false; this.luftzeit += dt;
+    this.x += this.vx * dt; this.y += this.vy * dt; this.z += this.vz * dt;
+    this.#anstossen();
+    const h = hoehe(this.x, this.z);
+    if (this.y <= h) {
+      this.y = h; this.vy = 0; this.amBoden = true; this.flug = null;
+      this.ereignisse.push({ art: 'landung', wucht: 4, luftzeit: this.luftzeit, geflogen: true }); this.luftzeit = 0;
+    }
+    this.#wasser();
+  }
+
+  /** Beginnt den Looping, wenn das Auto die Mitte auf der Einfahrtsspur mit etwas Tempo überquert. */
+  #einfahrt(x0, z0) {
+    const s = Math.sin(LOOPING.w), c = Math.cos(LOOPING.w), dx = this.x - LOOPING.x, dz = this.z - LOOPING.z;
+    if (Math.abs(dx) > 9 || Math.abs(dz) > 9) return false;
+    const nachher = dx * s + dz * c, vorher = (x0 - LOOPING.x) * s + (z0 - LOOPING.z) * c;
+    if (vorher * nachher > 0) return false;
+    const richtung = nachher > vorher ? 1 : -1, q = dx * c - dz * s, daneben = q - loopingSpur(0, richtung);
+    const v = (this.vx * s + this.vz * c) * richtung, blick = Math.cos(this.w - LOOPING.w) * richtung;
+    if (Math.abs(daneben) > LOOPING.breite / 2 || v < 4 || blick < 0.8) return false;
+    this.looping = { richtung, runde: 0, v, daneben };
+    this.w = LOOPING.w + (richtung > 0 ? 0 : Math.PI);
+    this.lenk = 0; this.rutscht = 0;
+    this.#imLooping(0, 0, 0);
+    return true;
+  }
+  #imLooping(dt, gas, bremse) {
+    const l = this.looping, { r } = LOOPING, a = this.werte;
+    l.v += (-G_LOOPING * Math.sin(l.runde) + gas * a.kraft * 0.25 * Math.max(0, 1 - Math.max(0, l.v) / a.tempo) + (this.boost > 0 ? 10 : 0) - bremse * 8 * Math.sign(l.v)) * dt;
+    l.runde += l.v / r * dt;
+    l.daneben *= Math.exp(-3 * dt);
+    const s = Math.sin(LOOPING.w), c = Math.cos(LOOPING.w), vor = r * Math.sin(l.runde) * l.richtung;
+    const q = loopingSpur(klemm(l.runde, 0, 2 * Math.PI), l.richtung) + l.daneben;
+    this.x = LOOPING.x + s * vor + c * q; this.z = LOOPING.z + c * vor - s * q;
+    this.y = LOOPING.y + r * (1 - Math.cos(l.runde));
+    const raus = (v, hoch) => { this.vx = Math.sin(this.w) * v; this.vz = Math.cos(this.w) * v; this.vy = hoch; this.looping = null; this.luftzeit = 0; };
+    if (l.runde >= 2 * Math.PI) { raus(l.v, 0); this.y = hoehe(this.x, this.z); this.ereignisse.push({ art: 'looping' }); }
+    else if (l.runde < 0) { raus(l.v, 0); this.y = hoehe(this.x, this.z); this.ereignisse.push({ art: 'zurueckgerollt' }); }
+    else if (l.v * l.v / r + G_LOOPING * Math.cos(l.runde) < 0) { // zu langsam: Die Bahn hält das Auto nicht mehr
+      raus(l.v * Math.cos(l.runde), l.v * Math.sin(l.runde)); this.amBoden = false; this.ereignisse.push({ art: 'abgestuerzt' });
     }
   }
 

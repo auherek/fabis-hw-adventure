@@ -1,0 +1,70 @@
+// Dinge zum Einsammeln: wo sie liegen, wer sie bekommt, wann sie wiederkommen. Ohne Browser testbar.
+import { STRASSEN, LOOPING, RAMPEN, hoehe, zufall } from './gelaende.js';
+import { BOOST } from './fahren.js';
+
+export const STERNE_FUER_BOOST = 10, STERNE_FUER_FLUEGEL = 20;
+const WIEDER = { blitz: 20, stern: 45, fluegel: 30 };   // Sekunden bis zum Nachwachsen
+
+/** Feste Plätze: Reihen auf allen Straßen, über den Rampen und hinter dem Looping. */
+function plaetze() {
+  const r = zufall(99), liste = [];
+  const dazu = (art, x, z, hoch = 1.1) => {
+    // Abstand zum Looping, sonst liegen Dinge in der Bahn
+    if (Math.hypot(x - LOOPING.x, z - LOOPING.z) < 16) return;
+    if (Math.hypot(x + 24, z) < 24) return;               // Startplatz im Dorf frei lassen
+    if (liste.some(p => Math.hypot(p.x - x, p.z - z) < 4)) return;
+    liste.push({ art, x, z, y: hoehe(x, z) + hoch });
+  };
+  for (const s of STRASSEN) {
+    const auf = (i, q) => { const p = s.stellen[Math.min(i, s.stellen.length - 1)]; return [p.x + p.dz * q, p.z - p.dx * q]; };
+    for (let i = 14, nr = 0; i < s.stellen.length - 14; i += 30, nr++) {
+      const q = (r() - 0.5) * (s.breite - 4);
+      if (nr % 2) dazu('blitz', ...auf(i, q)); else for (let k = 0; k < 5; k++) dazu('stern', ...auf(i + k * 3, q));
+    }
+  }
+  for (const p of RAMPEN) for (const [l, h] of [[p.auf + 6, 3.2], [p.auf + 13, 3.4], [p.auf + 20, 2.6]])
+    dazu('stern', p.x + Math.sin(p.w) * l, p.z + Math.cos(p.w) * l, h);
+  // Flügel vor jeder Rampe, damit der Sprung zum Flug wird
+  for (const p of RAMPEN) dazu('fluegel', p.x - Math.sin(p.w) * 24, p.z - Math.cos(p.w) * 24, 1.3);
+  // Ein Blitz vor jeder Looping-Einfahrt
+  for (const t of [1, -1]) {
+    const s = Math.sin(LOOPING.w), c = Math.cos(LOOPING.w), q = -t * LOOPING.versatz / 2;
+    dazu('blitz', LOOPING.x - s * t * 62 + c * q, LOOPING.z - c * t * 62 - s * q);
+  }
+  return liste;
+}
+
+export class Sammlung {
+  constructor() { this.dinge = plaetze().map(p => ({ ...p, weg: 0 })); this.boosts = 1; this.sterne = 0; this.fluegel = 0; }
+  /** Einmal je Bild aufrufen; liefert die Ereignisse dieses Bildes. */
+  schritt(dt, f) {
+    const ereignisse = [];
+    for (const d of this.dinge) {
+      if (d.weg > 0) { d.weg = Math.max(0, d.weg - dt); continue; }
+      if (Math.abs(d.x - f.x) > 3 || Math.abs(d.z - f.z) > 3 || Math.hypot(d.x - f.x, d.z - f.z) > 2.4 || Math.abs(d.y - 0.8 - f.y) > 2.2) continue;
+      if (d.art === 'blitz') {
+        if (this.boosts >= BOOST.vorrat) continue;       // voll: liegen lassen
+        this.boosts++;
+      } else if (d.art === 'fluegel') {
+        if (this.fluegel) continue;                      // ein Paar reicht
+        this.fluegel = 1;
+      } else if (++this.sterne % STERNE_FUER_BOOST === 0) {
+        this.boosts = Math.min(BOOST.vorrat, this.boosts + 1);
+        const paar = this.sterne % STERNE_FUER_FLUEGEL === 0 && !this.fluegel;
+        if (paar) this.fluegel = 1;
+        ereignisse.push({ art: paar ? 'sternfluegel' : 'sternboost' });
+      }
+      d.weg = WIEDER[d.art];
+      ereignisse.push({ art: d.art, ding: d });
+    }
+    f.fluegelBereit = this.fluegel > 0 && !f.flug;
+    return ereignisse;
+  }
+  abgehoben() { this.fluegel = 0; }
+  /** Zündet einen Boost, falls einer da ist. */
+  zuende(f) {
+    if (!this.boosts || f.boost > 0.3) return false;
+    this.boosts--; f.zuendeBoost();
+    return true;
+  }
+}

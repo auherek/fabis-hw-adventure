@@ -17,7 +17,8 @@ Vorgabe:
 | 1 | Grundspiel: Welt, Fahrphysik, drei Platzhalter-Autos, Garage, Touch, Ton | fertig, Gerätetest offen |
 | 2 | Drei echte Autos nach Fotos: Blauer Van, Roter Flitzer, Gelbe Katze | fertig, Aussehen abgenommen, Namen offen |
 | 3 | Weitere echte Autos, Platzhalter ersetzen oder behalten | geplant |
-| 4 | Spannende und witzige Elemente | Ideensammlung, Auswahl offen |
+| 4a | Sammeln, Superboost, Fliegen, Looping, fünf neue Straßen | fertig, Praxistest offen |
+| 4b | Weitere spannende und witzige Elemente | Ideensammlung, Auswahl offen |
 | 5 | Feinschliff | Ideensammlung |
 
 ## Phase 1: Grundspiel
@@ -40,12 +41,22 @@ Vorgabe:
 
 Ziel ist ein erkennbarer, leicht vereinfachter Nachbau, kein exakter 3D-Scan.
 
-## Phase 4: Ideen (noch nicht entschieden)
+## Phase 4a: Sammeln, Fliegen, Looping (29.12.2026)
 
-- Looping und Steilkurven auf oranger Rennbahn
+- [x] Blitze: Superboost, bis zu drei auf Vorrat, einer zum Start, selbst zünden
+- [x] Sterne: je 10 ein Superboost, je 20 zusätzlich Flügel
+- [x] Flügel vor jeder Rampe: Der nächste Rampensprung wird für 9 Sekunden zum lenkbaren Flug, danach sanftes Gleiten
+- [x] Looping auf der orangen Rennbahn, aus beiden Richtungen, zu langsam = zurückrollen oder herunterfallen
+- [x] Neue Straßen: Rennbahn, Seestraße, Ostufer, Bergstraße, Waldweg (zusammen 4,3 km)
+- [ ] Mit Fabian ausprobieren: Flugdauer, Boost-Stärke, Zahl der Sterne (Werte: `BOOST`, `FLUG` in `fahren.js`, `STERNE_…` in `sammeln.js`)
+
+## Phase 4b: Ideen (noch nicht entschieden)
+
+- Steilkurven und zweiter Looping
 - Umwerfbare Kegel, Heuballen, Kartons
 - Kühe auf der Straße, die muhen und ausweichen
-- Sterne sammeln, neue Autos freischalten
+- Mit Sternen neue Autos freischalten
+- Ringe in der Luft zum Durchfliegen
 - Turbo-Felder, Riesenfön, Trampolin
 - Zeitrennen auf der Ringstraße, Geisterauto der besten Runde
 - Sprungwertung: Weite und Luftzeit
@@ -72,6 +83,6 @@ Ziel ist ein erkennbarer, leicht vereinfachter Nachbau, kein exakter 3D-Scan.
 ## Offene Fragen
 
 - Wie heißen die drei Autos im Spiel, und was sollen sie besonders gut können?
-- Welche Ideen aus Phase 4 zuerst?
+- Welche Ideen aus Phase 4b zuerst?
 - Auf welchem Gerät wird hauptsächlich gespielt?
 - Bleiben die drei Platzhalter-Autos im Spiel?

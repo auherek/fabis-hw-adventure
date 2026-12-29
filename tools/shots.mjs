@@ -1,5 +1,6 @@
 // Screenshots und Startprüfung im echten Browser. Aufruf: npm run shots
-// Ergebnis in tools/shots/: Einzelbilder und Übersichten (_autos, _orte, _bildschirme),
+// Nur einzelne Gruppen: npm run shots -- vergleich garage orte momente handy schleife
+// Ergebnis in tools/shots/: Einzelbilder und Übersichten (_autos, _orte, _momente, _bildschirme),
 // dazu _vergleich-<foto-ordner>: oben das Foto, darunter das Modell aus gleicher Richtung.
 // Bricht mit Fehlercode ab, wenn die Seite JavaScript-Fehler meldet oder das Auto nicht losfährt.
 import { chromium } from 'playwright';
@@ -24,13 +25,18 @@ const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignor
 const browser = await chromium.launch({ channel: 'chrome', args }).catch(() => chromium.launch({ args }));
 fs.rmSync(ZIEL, { recursive: true, force: true }); fs.mkdirSync(ZIEL, { recursive: true });
 
-const fehler = [], bilder = { autos: [], orte: [], bildschirme: [] };
+const fehler = [], bilder = { autos: [], orte: [], momente: [], bildschirme: [] };
 async function seite(groesse, hash = '#test') {
   const p = await (await browser.newContext(groesse)).newPage();
   p.on('console', m => m.type() === 'error' && fehler.push(m.text()));
   p.on('pageerror', e => fehler.push(e.message));
   await p.goto(url + hash, { waitUntil: 'load' });
   await p.waitForFunction(() => document.body.dataset.zustand === 'garage', null, { timeout: 30000 });
+  return p;
+}
+async function unterwegs() {
+  const p = await seite({ viewport: { width: 640, height: 400 } });
+  await p.evaluate(() => { spiel.losfahren(); document.getElementById('meldung').style.visibility = 'hidden'; });
   return p;
 }
 async function foto(p, gruppe, name) {
@@ -42,8 +48,8 @@ const ORTE = [
   ['see', 'flitzer', 150, -215, -0.75, 0], ['rampe', 'katze', -38, 137, -0.69, 1.75], ['berge', 'kraxler', -270, 20, 3, 0],
   ['ring', 'van', 240, -10, 0.2, 0], ['scheune', 'eiswagen', -14, 70, 0, 0], ['muehle', 'katze', 60, -8, 0.9, 0],
 ];
-const aufgaben = [
-  async () => { // Vergleich mit den Fotos
+const aufgaben = {
+  vergleich: async () => { // Vergleich mit den Fotos
     const p = await seite({ viewport: { width: 640, height: 330 } });
     await p.addStyleTag({ content: 'main { display: none !important; }' });
     const blicke = [['links', Math.PI / 2, 0.08], ['rechts', -Math.PI / 2, 0.08], ['oben', 0, 1.45], ['vorne', 0, 0.35], ['hinten', Math.PI, 0.2], ['schraeg', 0.7, 0.35]];
@@ -64,14 +70,15 @@ const aufgaben = [
       return fertig;
     }, Promise.resolve([])));
   },
-  async () => { // Autos in der Garage, danach Orte in der Welt
+  garage: async () => {
     const p = await seite({ viewport: { width: 640, height: 480 } });
     for (let i = 0; i < AUTOS.length; i++) for (const [n, k] of [['vorn', 2.45], ['hinten', 4.9]].slice(0, AUTOS[i].foto ? 2 : 1)) {
       await p.evaluate(([i, k]) => { spiel.waehle(i); spiel.kreis(k); spiel.bilder(2); }, [i, k]);
       await foto(p, 'autos', `auto${i}-${n}`);
     }
-    await p.setViewportSize({ width: 640, height: 400 }); await p.waitForTimeout(300);
-    await p.evaluate(() => { spiel.losfahren(); document.getElementById('meldung').style.visibility = 'hidden'; });
+  },
+  orte: async () => {
+    const p = await unterwegs();
     for (const [n, ...o] of ORTE) {
       await p.evaluate(([i, x, z, w, gas]) => {
         spiel.waehle(i); spiel.fahrzeug.setze(x, z, w); spiel.springe();
@@ -81,7 +88,26 @@ const aufgaben = [
       await foto(p, 'orte', n);
     }
   },
-  async () => { // Handy hochkant und quer
+  momente: async () => {
+    const p = await unterwegs();
+    // Besondere Momente: Looping, Flug, Boost. Fährt ohne zu zeichnen, bis die Bedingung stimmt.
+    for (const [n, id, ort, stoff, bis] of [['looping-1', 'flitzer', 'loop', 0, 'f.looping?.runde > 1.3'], ['looping-2', 'katze', 'loop', 0, 'f.looping?.runde > 3'], ['looping-anfahrt', 'van', 'loop', 0, 'f.tempo > 11'], ['flug', 'katze', 'rampe', 1, 'f.flug && f.flug.rest < 6.5'], ['boost', 'flitzer', 'ring', 0, 'f.tempo > 30']]) {
+      await p.evaluate(async ([i, ort, bis]) => {
+        const g = await import('./js/gelaende.js'), pr = new Function('f', 'return ' + bis);
+        spiel.waehle(i); const f = spiel.fahrzeug;
+        if (ort === 'loop') { const L = g.LOOPING, q = g.loopingSpur(0, 1); f.setze(L.x - Math.sin(L.w) * 60 + Math.cos(L.w) * q, L.z - Math.cos(L.w) * 60 - Math.sin(L.w) * q, L.w); }
+        if (ort === 'rampe') { const R = g.RAMPEN[1]; f.setze(R.x - Math.sin(R.w) * 30, R.z - Math.cos(R.w) * 30, R.w); }
+        if (ort === 'ring') { const s = g.STRASSEN[0].stellen[60]; f.setze(s.x, s.z, Math.atan2(s.dx, s.dz)); f.zuendeBoost(); }
+        spiel.springe(); spiel.tasten.add('ArrowUp');
+        const r = spiel.renderer.render; spiel.renderer.render = () => {};
+        for (let k = 0; k < 900 && !pr(f); k++) spiel.bilder(1);
+        spiel.renderer.render = r; const ok = pr(f); spiel.bilder(1); spiel.tasten.clear();
+        if (!ok) throw new Error('Moment nicht erreicht: ' + bis);
+      }, [AUTOS.findIndex(a => a.id === id), ort, bis]);
+      await foto(p, 'momente', n);
+    }
+  },
+  handy: async () => { // Handy hochkant und quer
     const p = await seite({ viewport: { width: 390, height: 780 }, isMobile: true, hasTouch: true });
     for (const [n, width, height] of [['hoch', 390, 780], ['quer', 780, 360]]) {
       await p.setViewportSize({ width, height }); await p.waitForTimeout(400);
@@ -90,16 +116,18 @@ const aufgaben = [
       await p.tap('[data-taste=Escape]');
     }
   },
-  async () => { // echte Spielschleife statt Einzelbilder
+  schleife: async () => { // echte Spielschleife statt Einzelbilder
     const p = await seite({ viewport: { width: 480, height: 300 } }, '');
     await p.click('#los'); await p.keyboard.down('ArrowUp');
     await p.waitForFunction(() => +document.getElementById('tacho').textContent > 12, null, { timeout: 25000 });
     await p.close();
   },
-];
-for (const r of await Promise.allSettled(aufgaben.map(f => f()))) if (r.status === 'rejected') fehler.push(r.reason.message);
+};
+const nur = process.argv.slice(2);
+for (const r of await Promise.allSettled(Object.entries(aufgaben).filter(([n]) => !nur.length || nur.includes(n)).map(([, f]) => f()))) if (r.status === 'rejected') fehler.push(r.reason.message);
 
 for (const [name, liste] of Object.entries(bilder)) {
+  if (!liste.length) continue;
   const p = await browser.newPage({ viewport: { width: 1300, height: 400 } });
   await p.setContent('<body style="margin:0;display:flex;flex-wrap:wrap;gap:4px;align-items:flex-start">' + liste.map(d => `<img style="${name === 'bildschirme' ? 'height:400px' : 'width:430px'}" src="data:image/png;base64,${d}">`).join(''));
   await p.screenshot({ path: path.join(ZIEL, `_${name}.png`), fullPage: true });

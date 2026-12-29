@@ -2,8 +2,10 @@ import * as THREE from '../lib/three.module.js';
 import { AUTOS } from './autos.js';
 import { baueAuto } from './autobau.js';
 import { baueWelt, umgebung } from './welt.js';
-import { Fahrzeug, Hindernisse, SCHRITT } from './fahren.js';
-import { STRASSEN, SEE, hoehe, bodenHoehe, klemm } from './gelaende.js';
+import { Fahrzeug, Hindernisse, SCHRITT, BOOST, FLUG } from './fahren.js';
+import { Sammlung, STERNE_FUER_BOOST } from './sammeln.js';
+import { Dinge, Extras } from './dinge.js';
+import { STRASSEN, SEE, LOOPING, hoehe, bodenHoehe, klemm } from './gelaende.js';
 import { Klang } from './klang.js';
 
 const $ = id => document.getElementById(id);
@@ -29,6 +31,7 @@ Object.assign(sonne.shadow.camera, { left: -65, right: 65, top: 65, bottom: -65,
 szene.add(sonne, sonne.target);
 
 const hindernisse = new Hindernisse(), welt = baueWelt(szene, hindernisse), klang = new Klang();
+const sammlung = new Sammlung(), dinge = new Dinge(szene, sammlung.dinge), extras = new Extras();
 
 // Startplatz: Dorfstraße, rechte Spur
 const dorf = STRASSEN[1].stellen, start = dorf.reduce((a, q) => Math.hypot(q.x + 24, q.z) < Math.hypot(a.x + 24, a.z) ? q : a);
@@ -43,7 +46,7 @@ function waehle(neu) {
   const plan = AUTOS[nr];
   if (auto) szene.remove(auto.gruppe);
   if (!gebaut.has(plan.id)) gebaut.set(plan.id, baueAuto(plan));
-  auto = gebaut.get(plan.id); szene.add(auto.gruppe);
+  auto = gebaut.get(plan.id); extras.gruppe.removeFromParent(); szene.add(auto.gruppe); extras.anbauen(auto, plan);
   fahrzeug = new Fahrzeug(plan.werte, hindernisse); fahrzeug.setze(START.x, START.z, START.w);
   Object.assign(optik, { nick: 0, roll: 0, neigung: 0, seit: 0, feder: 0, federV: 0 });
   $('name').textContent = plan.name; $('spruch').textContent = plan.spruch;
@@ -62,6 +65,7 @@ function eingabe() {
 }
 const aktionen = {
   KeyR: () => { fahrzeug.zurueckAufStrasse(); kameraSprung = true; },
+  ShiftLeft: () => boosten(), ShiftRight: () => boosten(), Enter: () => boosten(),
   KeyC: () => { sicht = (sicht + 1) % SICHTEN.length; },
   KeyH: () => AUTOS[nr].id === 'katze' ? klang.miau() : klang.ton(...HUPEN[AUTOS[nr].id] ?? [[440], 0.4]),
   KeyM: () => { const aus = klang.an; klang.stumm(aus); speicher.schreib('stumm', aus ? '1' : ''); $('ton').setAttribute('aria-pressed', String(aus)); $('ton').classList.toggle('aus', aus); },
@@ -87,15 +91,24 @@ for (const b of document.querySelectorAll('[data-pedal]')) {
   for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(n, () => setze(0));
 }
 addEventListener('contextmenu', e => { if (e.target.closest?.('#spiel')) e.preventDefault(); });
-for (const b of document.querySelectorAll('[data-taste]')) b.addEventListener('click', () => { klang.start(); aktionen[b.dataset.taste](); b.blur(); });
+for (const b of document.querySelectorAll('[data-taste]')) {
+  // Schon beim Berühren auslösen: Ein Klick kommt oft nicht an, solange ein anderer Finger auf dem Gas liegt
+  const los = () => { klang.start(); aktionen[b.dataset.taste](); };
+  b.addEventListener('pointerdown', e => { e.preventDefault(); los(); });
+  b.addEventListener('click', e => { if (e.detail === 0) los(); b.blur(); });     // Tastatur und Vorlesehilfen
+}
 $('vor').onclick = () => waehle(nr + 1); $('zurueck').onclick = () => waehle(nr - 1); $('los').onclick = losfahren;
 
 function losfahren() {
   zustand = 'fahrt'; document.body.dataset.zustand = 'fahrt'; document.activeElement?.blur();
-  klang.start(); melde(matchMedia('(pointer: coarse)').matches ? 'Gute Fahrt!' : 'Pfeiltasten: fahren, Leertaste: driften');
+  klang.start(); melde(matchMedia('(pointer: coarse)').matches ? 'Gute Fahrt!' : 'Pfeiltasten: fahren, Umschalt: Superboost');
 }
 function zurGarage() { zustand = 'garage'; document.body.dataset.zustand = 'garage'; loslassen(); klang.still(); waehle(nr); }
 
+function boosten() {
+  if (sammlung.zuende(fahrzeug)) klang.zisch(BOOST.dauer);
+  else if (!sammlung.boosts) melde('Kein Boost mehr. Sammle Blitze!');
+}
 let meldungEnde = 0;
 function melde(text) { $('meldung').textContent = text; $('meldung').classList.add('da'); meldungEnde = performance.now() + 3200; }
 
@@ -104,24 +117,25 @@ const optik = { nick: 0, roll: 0, neigung: 0, seit: 0, feder: 0, federV: 0 };
 function zeigeAuto(dt, e) {
   const f = fahrzeug, g = auto.gruppe, a = f.werte, s = Math.sin(f.w), c = Math.cos(f.w), L = a.radstand / 2;
   const z = (l, q) => hoehe(f.x + s * l + c * q, f.z + c * l - s * q);   // q > 0 = linke Seite
-  const flug = f.y - hoehe(f.x, f.z) > 0.5;
+  const flug = !!f.flug || f.y - hoehe(f.x, f.z) > 0.5;
   // in der Luft folgt die Nase der Flugbahn, am Boden dem Gelände
-  const nick = flug ? Math.atan2(f.vy, Math.max(8, f.tempo)) * 0.6 : Math.atan2(z(L, 0) - z(-L, 0), 2 * L);
-  const roll = flug ? optik.roll * 0.98 : Math.atan2(z(0, a.spur) - z(0, -a.spur), 2 * a.spur);
-  const t = 1 - Math.exp(-dt * (flug ? 3 : 14));
+  const nick = f.flug ? klemm(f.vy * 0.04, -0.35, 0.35) : flug ? Math.atan2(f.vy, Math.max(8, f.tempo)) * 0.6 : Math.atan2(z(L, 0) - z(-L, 0), 2 * L);
+  const roll = f.flug ? f.lenk * 0.55 : flug ? optik.roll * 0.98 : Math.atan2(z(0, a.spur) - z(0, -a.spur), 2 * a.spur);
+  const t = 1 - Math.exp(-dt * (f.flug ? 4 : flug ? 3 : 14));
   optik.nick += (nick - optik.nick) * t; optik.roll += (roll - optik.roll) * t;
+  if (f.looping) { optik.nick = Math.atan2(Math.sin(f.looping.runde), Math.cos(f.looping.runde)); optik.roll = 0; }
   const tw = 1 - Math.exp(-dt * 7);
   optik.seit += (klemm(f.quer * 0.0035, -0.09, 0.09) - optik.seit) * tw;
   optik.neigung += (klemm(-f.laengs * 0.0028, -0.05, 0.06) - optik.neigung) * tw;
   optik.federV += (-optik.feder * 160 - optik.federV * 14) * dt; optik.feder = klemm(optik.feder + optik.federV * dt, -0.16, 0.16);
 
   // Mitte der vier Räder statt Bodenmitte: so sinkt auf Kuppen kein Rad ein
-  const y = flug ? f.y : Math.max(f.y, (z(L, a.spur) + z(L, -a.spur) + z(-L, a.spur) + z(-L, -a.spur)) / 4);
+  const y = flug || f.looping ? f.y : Math.max(f.y, (z(L, a.spur) + z(L, -a.spur) + z(-L, a.spur) + z(-L, -a.spur)) / 4);
   g.position.set(f.x, y, f.z);
   g.rotation.set(-optik.nick, f.w, optik.roll, 'YXZ');
   auto.aufbau.position.y = optik.feder;
   auto.aufbau.rotation.set(optik.neigung, 0, optik.seit);
-  const vf = f.vx * s + f.vz * c;
+  const vf = f.looping ? f.looping.v : f.vx * s + f.vz * c;
   for (const r of auto.raeder) { r.dreh.rotation.x += (e.hand && !r.vorn ? 0 : vf) / r.r * dt; if (r.vorn) r.lenk.rotation.y = -f.lenk * 0.45; }
   auto.ruecklicht.emissiveIntensity = e.bremse || e.hand ? 2.5 : 0.35;
 }
@@ -139,8 +153,9 @@ function korn(x, y, z, art, wucht = 1) {
   naechstes = (naechstes + 1) % ST;
 }
 function stauben(dt) {
+  if (fahrzeug.looping || fahrzeug.flug) staubRest = 0;
   const f = fahrzeug, rauch = !f.neben && f.rutscht > 4 && f.tempo > 6;
-  if (f.amBoden && (rauch || (f.neben && f.tempo > 7))) {
+  if (f.amBoden && !f.looping && (rauch || (f.neben && f.tempo > 7))) {
     staubRest += dt * (rauch ? 45 : 28);
     for (; staubRest > 1; staubRest--) { const q = (Math.random() > 0.5 ? 1 : -1) * f.werte.spur, l = -f.werte.radstand / 2, s = Math.sin(f.w), c = Math.cos(f.w); korn(f.x + s * l + c * q, f.y, f.z + c * l - s * q, rauch ? 'rauch' : 'staub'); }
   }
@@ -154,7 +169,8 @@ function stauben(dt) {
 // ---------- Kamera ----------
 const SICHTEN = [{ weit: 8.2, hoch: 3.3, blick: 1.3 }, { weit: 14, hoch: 6.5, blick: 1 }, { weit: 5.4, hoch: 2, blick: 1.5 }];
 let sicht = 0, kameraSprung = true, kw = 0, kreis = 2.5, kh = 0;
-const ziel = new THREE.Vector3();
+const ziel = new THREE.Vector3(), zuschauer = new THREE.Vector3(), mitte = new THREE.Vector3();
+let schau = 0;
 function fuehreKamera(dt) {
   const f = fahrzeug, p = auto.gruppe.position;
   if (zustand === 'garage') {
@@ -170,9 +186,14 @@ function fuehreKamera(dt) {
     const v = f.tempo / 44, weit = S.weit + v * 2;
     kamera.position.set(f.x - Math.sin(kw) * weit, kh + S.hoch, f.z - Math.cos(kw) * weit);
     kamera.position.y = Math.max(kamera.position.y, hoehe(kamera.position.x, kamera.position.z) + 1.1);
-    ziel.set(f.x + Math.sin(kw) * 3, kh + S.blick, f.z + Math.cos(kw) * 3); kamera.lookAt(ziel);
+    ziel.set(f.x + Math.sin(kw) * 3, kh + S.blick, f.z + Math.cos(kw) * 3);
+    // Beim Looping schräg von hinten zuschauen, danach weich zurück
+    schau += ((f.looping ? 1 : 0) - schau) * (1 - Math.exp(-dt * (f.looping ? 5 : 2.5)));
+    if (f.looping) { const r = f.looping.richtung, s = Math.sin(LOOPING.w) * r, c = Math.cos(LOOPING.w) * r; zuschauer.set(LOOPING.x - s * 21 + c * 13, LOOPING.y + 8, LOOPING.z - c * 21 - s * 13); }
+    if (schau > 0.01) { kamera.position.lerp(zuschauer, schau); ziel.lerp(mitte.set(LOOPING.x, LOOPING.y + LOOPING.r * 0.9, LOOPING.z), schau * 0.75); } else schau = 0;
+    kamera.lookAt(ziel);
   }
-  const fov = zustand === 'garage' ? 45 : 58 + 16 * klemm(f.tempo / 44, 0, 1);
+  const fov = zustand === 'garage' ? 45 : 58 + 16 * klemm(f.tempo / 44, 0, 1) + (f.boost > 0 ? 9 : 0);
   if (Math.abs(fov - kamera.fov) > 0.05) { kamera.fov += (fov - kamera.fov) * (1 - Math.exp(-dt * 4)); kamera.updateProjectionMatrix(); }
   // In der Garage rückt das Auto nach oben, darunter steht die Auswahl
   if (zustand === 'garage') kamera.setViewOffset(innerWidth, innerHeight, 0, innerHeight * 0.13, innerWidth, innerHeight); else if (kamera.view?.enabled) kamera.clearViewOffset();
@@ -188,7 +209,7 @@ const karte = $('karte'), kk = karte.getContext('2d'), grundkarte = document.cre
   k.lineCap = k.lineJoin = 'round';
   k.fillStyle = '#3aa6cf'; k.beginPath(); k.arc(q(-SEE.x), q(-SEE.z), SEE.r * m, 0, 7); k.fill();
   // Karte zeigt +z nach oben und +x nach links, passend zum Blick in Fahrtrichtung
-  for (const [dick, f] of [[9, () => '#ffffff'], [5, s => s.art === 'erde' ? '#c08a4a' : '#4a4f57']]) for (const s of STRASSEN) {
+  for (const [dick, f] of [[9, () => '#ffffff'], [5, s => ({ erde: '#c08a4a', bahn: '#ff6a13' })[s.art] ?? '#4a4f57']]) for (const s of STRASSEN) {
     k.strokeStyle = f(s); k.lineWidth = dick; k.beginPath(); s.stellen.forEach((p, i) => k[i ? 'lineTo' : 'moveTo'](q(-p.x), q(-p.z))); k.stroke();
   }
 }
@@ -199,14 +220,39 @@ function zeichneKarte() {
   kk.fillStyle = '#ff4a12'; kk.strokeStyle = '#fff'; kk.lineWidth = 3; kk.beginPath(); kk.moveTo(0, -14); kk.lineTo(10, 11); kk.lineTo(0, 5); kk.lineTo(-10, 11); kk.closePath(); kk.stroke(); kk.fill(); kk.restore();
 }
 
+// ---------- Sammeln und Vorräte ----------
+const GEFUNDEN = {
+  stern: () => klang.ton([988, 1319], 0.07, 0.09, 'triangle'),
+  blitz: () => { klang.ton([330, 494, 740], 0.07, 0.12); melde('Superboost! Zünden mit ' + (beruehrung ? 'der Boost-Taste' : 'Umschalt')); },
+  fluegel: () => { klang.ton([659, 784, 988, 1319], 0.08, 0.1, 'triangle'); melde('Flügel! Jetzt über eine Rampe springen'); },
+  sternboost: () => melde(`${STERNE_FUER_BOOST} Sterne: ein Superboost extra!`),
+  sternfluegel: () => melde('20 Sterne: Flügel und ein Superboost!'),
+};
+const beruehrung = matchMedia('(pointer: coarse)').matches;
+let letzterStand = '';
+function zeigeVorrat() {
+  const f = fahrzeug, stand = [sammlung.boosts, sammlung.sterne, sammlung.fluegel].join();
+  if (stand !== letzterStand) {
+    letzterStand = stand; $('sterne').textContent = sammlung.sterne;
+    [...$('boosts').children].forEach((b, i) => b.classList.toggle('voll', i < sammlung.boosts));
+    $('boosts').setAttribute('aria-label', `${sammlung.boosts} von ${BOOST.vorrat} Superboosts`); $('fluegel').classList.toggle('voll', !!sammlung.fluegel);
+  }
+  const rest = f.flug ? f.flug.rest / FLUG.dauer : f.boost / BOOST.dauer;
+  $('kraft').style.visibility = rest > 0 ? 'visible' : 'hidden'; $('kraft').firstElementChild.style.width = rest * 100 + '%'; $('kraft').classList.toggle('fliegt', !!f.flug);
+}
+
 // ---------- Ablauf ----------
 function verarbeite(ereignisse) {
   for (const e of ereignisse.splice(0)) {
     if (e.art === 'stoss') { klang.rumms(e.wucht); optik.federV += Math.min(1.5, e.wucht * 0.1); }
+    if (e.art === 'looping') { klang.ton([523, 659, 784, 1047], 0.1); melde('Looping geschafft!'); }
+    if (e.art === 'abgestuerzt' || e.art === 'zurueckgerollt') melde('Zu langsam! Mit Superboost klappt es.');
+    if (e.art === 'abgehoben') { sammlung.abgehoben(); klang.ton([392, 523, 659, 784], 0.09, 0.12, 'triangle'); melde('Du fliegst! Gas: steigen, Bremse: sinken'); }
+    if (e.art === 'flugende') melde('Die Flügel werden müde …');
     if (e.art === 'landung') {
       klang.rumms(e.wucht, 90); optik.federV -= Math.min(3, e.wucht * 0.25);
       for (let i = 0; i < 12; i++) korn(fahrzeug.x, fahrzeug.y, fahrzeug.z, 'staub', 2);
-      if (e.luftzeit > 0.7) melde(`${e.luftzeit.toFixed(1).replace('.', ',')} Sekunden in der Luft!`);
+      if (e.luftzeit > 0.7) melde(`${e.luftzeit.toFixed(1).replace('.', ',')} Sekunden ${e.geflogen ? 'geflogen' : 'in der Luft'}!`);
     }
     if (e.art === 'wasser') { klang.rumms(9, 300); melde('Platsch! Zurück auf die Straße.'); kameraSprung = true; }
   }
@@ -223,11 +269,12 @@ function bild(jetzt) {
   const e = zustand === 'fahrt' ? eingabe() : { gas: 0, bremse: 0, lenk: 0, hand: false };
   if (zustand === 'fahrt') {
     for (rest += dt; rest >= SCHRITT; rest -= SCHRITT) fahrzeug.schritt(SCHRITT, e);
-    verarbeite(fahrzeug.ereignisse); klang.fahrt(fahrzeug, e.gas, AUTOS[nr].id === 'kraxler' ? 0.62 : 1);
+    for (const g of sammlung.schritt(dt, fahrzeug)) GEFUNDEN[g.art]();
+    verarbeite(fahrzeug.ereignisse); zeigeVorrat(); klang.fahrt(fahrzeug, e.gas, AUTOS[nr].id === 'kraxler' ? 0.62 : 1);
     $('tacho').textContent = Math.round(fahrzeug.tempo * 3.6); zeichneKarte();
   }
   if (meldungEnde && jetzt > meldungEnde) { $('meldung').classList.remove('da'); meldungEnde = 0; }
-  zeigeAuto(Math.max(dt, 1e-3), e); stauben(dt); fuehreKamera(dt); welt.aktualisiere(dt, zeit, kamera);
+  zeigeAuto(Math.max(dt, 1e-3), e); stauben(dt); dinge.zeichne(dt, zeit, fahrzeug.x, fahrzeug.z); extras.zeichne(dt, zeit, fahrzeug, sammlung.fluegel); fuehreKamera(dt); welt.aktualisiere(dt, zeit, kamera);
   renderer.render(szene, kamera);
 }
 
@@ -238,7 +285,7 @@ if (location.hash === '#test') {
   // Für automatische Prüfungen: Bilder nur auf Abruf, mit fester Zeitfolge
   let t = zuletzt;
   window.spiel = {
-    get fahrzeug() { return fahrzeug; }, waehle, losfahren, renderer, tasten,
+    get fahrzeug() { return fahrzeug; }, waehle, losfahren, renderer, tasten, sammlung,
     kreis: v => { kreis = v; }, springe: () => { kameraSprung = true; },
     /** Auto frei ansehen, z. B. zum Vergleich mit den Fotos: Winkel um das Auto, Höhenwinkel, Bildbreite in Metern */
     ansicht: (um, auf, breit) => {

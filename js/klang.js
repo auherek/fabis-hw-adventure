@@ -40,6 +40,15 @@ export class Klang {
     s.buffer = this.puffer; f.type = 'lowpass'; f.frequency.value = hz * 4; g.gain.setValueAtTime(Math.min(0.9, wucht * 0.07), t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
     s.connect(f).connect(g).connect(this.aus); s.start(t); s.stop(t + 0.32);
   }
+  /** Fauchen beim Superboost */
+  zisch(dauer) {
+    if (!this.k) return;
+    const k = this.k, t = k.currentTime, s = k.createBufferSource(), f = k.createBiquadFilter(), g = k.createGain();
+    s.buffer = this.puffer; s.loop = true; f.type = 'bandpass'; f.Q.value = 0.8;
+    f.frequency.setValueAtTime(400, t); f.frequency.exponentialRampToValueAtTime(2600, t + 0.35); f.frequency.exponentialRampToValueAtTime(500, t + dauer);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.6, t + 0.08); g.gain.linearRampToValueAtTime(0, t + dauer);
+    s.connect(f).connect(g).connect(this.aus); s.start(t); s.stop(t + dauer);
+  }
   /** Katzenhupe */
   miau() {
     if (!this.k) return;

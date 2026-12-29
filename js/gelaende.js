@@ -46,6 +46,16 @@ const PLAN = [
     [-280, -120], [-150, -45], [0, 0], [130, -10], [270, 60]] },
   { name: 'Feldweg', art: 'erde', breite: 7, zu: false, punkte: [
     [0, 0], [-15, 100], [-75, 175], [-120, 270]] },
+  { name: 'Rennbahn', art: 'bahn', breite: 13, zu: false, punkte: [
+    [130, -10], [137, 60], [125, 130], [113, 200], [101, 270], [60, 330]] },
+  { name: 'Seestraße', art: 'asphalt', breite: 9, zu: false, punkte: [
+    [0, 0], [12, -70], [6, -150], [-12, -220], [0, -290]] },
+  { name: 'Ostufer', art: 'asphalt', breite: 9, zu: false, punkte: [
+    [170, -240], [190, -165], [172, -80], [130, -10]] },
+  { name: 'Bergstraße', art: 'asphalt', breite: 9, zu: false, punkte: [
+    [-150, -45], [-100, -105], [-145, -165], [-115, -220], [-180, -260]] },
+  { name: 'Waldweg', art: 'erde', breite: 7, zu: false, punkte: [
+    [-150, -45], [-165, 35], [-120, 105], [-75, 175]] },
 ];
 
 function catmull(p0, p1, p2, p3, t) {
@@ -82,8 +92,18 @@ export const STRASSEN = PLAN.map(abtasten);
 
 export const SEE = { x: 95, z: -145, r: 58 };
 
-/** Sanfte Grundform der Landschaft, auf der auch die Straßen liegen. */
-const grund = (x, z) => 11 * rauschen(x / 195 + 7.3, z / 195 + 2.1) + 2 * rauschen(x / 85 + 31, z / 85 + 11);
+// ---------- Looping ----------
+// Steht auf der Rennbahn. Einfahrt auf der einen Spur, Ausfahrt auf der anderen, aus beiden Richtungen befahrbar.
+// q zählt quer zur Fahrtrichtung w, positiv = links.
+const bahnStelle = STRASSEN[3].stellen.reduce((a, q) => Math.abs(q.z - 165) < Math.abs(a.z - 165) ? q : a);
+export const LOOPING = { x: bahnStelle.x, z: bahnStelle.z, w: Math.atan2(bahnStelle.dx, bahnStelle.dz), r: 8, breite: 4.6, versatz: 6 };
+/** Querlage der Fahrspur im Looping; runde = zurückgelegter Winkel, richtung = 1 oder -1. */
+export const loopingSpur = (runde, richtung) => richtung * LOOPING.versatz * (runde / (2 * Math.PI) - 0.5);
+
+/** Sanfte Grundform der Landschaft, auf der auch die Straßen liegen. Rund um den Looping ist sie eben. */
+const huegelland = (x, z) => 11 * rauschen(x / 195 + 7.3, z / 195 + 2.1) + 2 * rauschen(x / 85 + 31, z / 85 + 11);
+LOOPING.y = huegelland(LOOPING.x, LOOPING.z);
+const grund = (x, z) => misch(LOOPING.y, huegelland(x, z), weich(22, 95, Math.hypot(x - LOOPING.x, z - LOOPING.z)));
 SEE.y = grund(SEE.x, SEE.z) - 2;
 
 // Rampen: (x, z) ist die Mitte der Anfahrkante, w die Fahrtrichtung.
@@ -144,6 +164,7 @@ function rampenHoehe(p, x, z) {
   if (Math.abs(q) > p.breite / 2 || l < 0 || l > p.auf + p.ab) return 0;
   return l < p.auf ? p.hoch * l / p.auf : p.hoch * (1 - (l - p.auf) / p.ab);
 }
+export const aufRampe = (x, z) => RAMPEN.some(p => rampenHoehe(p, x, z) > 0);
 /** Höhe, auf der ein Auto steht: Boden oder Rampe. */
 export function hoehe(x, z) {
   let h = bodenHoehe(x, z);

@@ -1,15 +1,15 @@
 # Testplan: Fabians Hot Wheels Adventure
 
-Stand: 29.12.2026, Phase 2
+Stand: 29.12.2026, Phase 4a
 
 ## 1. Automatische Prüfungen
 
 Vor jedem Commit ausführen.
 
-- `npm test` (Node, unter 1 Sekunde): Steigung und Lage der Straßen, Lenkrichtung, Bremsen und Rückwärtsfahren, Stillstand, Hindernisse, See. Für **jedes** Auto: Sprung über jede Rampe und eine Runde Ringstraße per Autopilot (nie länger als 3 Sekunden neben der Straße).
-- `npm run shots` (Browser, rund 30 Sekunden, einmalig vorher `npm install`): lädt das Spiel, meldet JavaScript-Fehler, prüft, dass das Auto in der echten Spielschleife losfährt, und legt Bilder in `tools/shots/` ab. Nutzt das installierte Chrome, sonst `npx playwright install chromium`.
+- `npm test` (Node, unter 1 Sekunde): Steigung und Lage der Straßen, Lenkrichtung, Bremsen und Rückwärtsfahren, Stillstand, Hindernisse, See. Für **jedes** Auto: Sprung über jede Rampe Looping aus beiden Richtungen, Flug mit Flügeln und eine Runde Ringstraße per Autopilot (nie länger als 3 Sekunden neben der Straße).
+- `npm run shots` (Browser, rund 40 Sekunden, einzelne Gruppen mit `npm run shots -- momente handy`, einmalig vorher `npm install`): lädt das Spiel, meldet JavaScript-Fehler, prüft, dass das Auto in der echten Spielschleife losfährt, und legt Bilder in `tools/shots/` ab. Nutzt das installierte Chrome, sonst `npx playwright install chromium`.
 
-Die Bilder selbst muss jemand ansehen, am schnellsten `_autos.png`, `_orte.png`, `_bildschirme.png` und je Fotoauto `_vergleich-….png`:
+Die Bilder selbst muss jemand ansehen, am schnellsten `_autos.png`, `_orte.png`, `_momente.png`, `_bildschirme.png` und je Fotoauto `_vergleich-….png`:
 
 - Räder stehen auf dem Boden, nichts Dunkles ragt durch die Karosserie, Streifen und Scheiben sitzen richtig
 - Kein Gras auf der Fahrbahn, keine flackernden Flächen an Kreuzungen
@@ -36,6 +36,15 @@ Was die Automatik nicht sieht. Der Reihe nach abhaken, Abweichungen unten unter 
 - [ ] 2.2.5 Gegen Haus, Baum, großen Stein und an den Weltrand fahren: Auto prallt ab und bleibt nicht stecken
 - [ ] 2.2.6 In den See fahren: „Platsch!“ und zurück auf der Straße
 - [ ] 2.2.7 Im steilen Gelände anhalten und wieder anfahren
+
+### 2.2a Sammeln, Boost, Looping, Fliegen
+
+- [ ] 2.2.8 Blitz und Sterne einsammeln: Anzeige zählt mit, Ton passt, nach einer Weile sind sie wieder da
+- [ ] 2.2.9 Boost zünden: spürbar schneller, Auto bleibt lenkbar; (T, H) auch mit einem Finger auf „Gas“
+- [ ] 2.2.10 Looping mit Schwung aus beiden Richtungen, Kamera zeigt ihn gut und kommt ruhig zurück
+- [ ] 2.2.11 Looping zu langsam: Auto rollt zurück oder fällt, danach geht es normal weiter
+- [ ] 2.2.12 Flügel holen und über die Rampe: Flug beginnt von selbst, lenken, steigen und sinken sind verständlich, Landung klappt überall
+- [ ] 2.2.13 Kind findet Looping und Flügel ohne Hilfe
 
 ### 2.3 Anzeige und Ton
 

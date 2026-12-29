@@ -1,6 +1,6 @@
 // Sichtbare Landschaft: Boden, Straßen, See, Bäume, Dorf, Himmel. Meldet Hindernisse an die Fahrphysik.
 import * as THREE from '../lib/three.module.js';
-import { RASTER, STRASSEN, RAMPEN, SEE, ZELLE, bodenHoehe, abstandStrasse, rauschen, zufall, misch, weich } from './gelaende.js';
+import { RASTER, STRASSEN, RAMPEN, LOOPING, loopingSpur, SEE, ZELLE, bodenHoehe, abstandStrasse, rauschen, zufall, misch, weich } from './gelaende.js';
 
 const farbe = f => new THREE.Color(f);
 
@@ -58,6 +58,11 @@ function strassenBild(art) {
   if (art === 'erde') {
     k.fillStyle = 'rgba(90,60,30,.28)'; k.fillRect(48, 0, 42, 512); k.fillRect(166, 0, 42, 512);
     k.fillStyle = 'rgba(110,160,60,.55)'; for (let i = 0; i < 260; i++) k.fillRect(112 + r() * 30, r() * 512, 4, 9);
+  } else if (art === 'bahn') {
+    k.fillStyle = '#ff6a13'; k.fillRect(0, 0, 256, 512);
+    k.fillStyle = 'rgba(160,50,0,.35)'; for (const x of [36, 88, 160, 212]) k.fillRect(x, 0, 8, 512);
+    k.fillStyle = '#1a55c8'; k.fillRect(0, 0, 14, 512); k.fillRect(242, 0, 14, 512);
+    k.fillStyle = '#ffd23c'; k.fillRect(122, 0, 12, 270);
   } else {
     k.fillStyle = '#f4f4ee'; k.fillRect(12, 0, 7, 512); k.fillRect(237, 0, 7, 512); k.fillRect(125, 0, 6, 270);
   }
@@ -68,7 +73,7 @@ function strassen() {
   const g = new THREE.Group();
   STRASSEN.forEach((s, nr) => {
     const Q = 6, pos = [], uv = [], idx = [], takt = Math.round(s.laenge / 14);
-    const hoch = 0.05 + (STRASSEN.length - nr) * 0.012;     // Ringstraße liegt an Einmündungen oben
+    const hoch = 0.04 + (STRASSEN.length - nr) * 0.006;     // Ringstraße liegt an Einmündungen oben
     for (const q of s.stellen) for (let j = 0; j <= Q; j++) {
       const v = (j / Q - 0.5) * s.breite, x = q.x - q.dz * v, z = q.z + q.dx * v;
       pos.push(x, bodenHoehe(x, z) + hoch, z); uv.push(j / Q, q.s / s.laenge * takt);
@@ -102,6 +107,45 @@ function rampen() {
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
     const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: bild, roughness: 0.5, side: THREE.DoubleSide, flatShading: true }));
     m.castShadow = m.receiveShadow = true; g.add(m);
+  }
+  return g;
+}
+
+// ---------- Looping ----------
+function looping(hindernisse) {
+  const { x, y, z, w, r, breite, versatz } = LOOPING, s = Math.sin(w), c = Math.cos(w), g = new THREE.Group(), T = 96;
+  const band = (querschnitt, stoff) => {        // querschnitt: [quer, nach innen]
+    const pos = [], idx = [], Q = querschnitt.length;
+    for (let i = 0; i <= T; i++) {
+      const a = 2 * Math.PI * i / T;
+      for (const [q, n] of querschnitt) {
+        const vor = (r - n) * Math.sin(a), seite = loopingSpur(a, 1) + q;
+        pos.push(x + s * vor + c * seite, y + r - (r - n) * Math.cos(a) + 0.06, z + c * vor - s * seite);
+      }
+      if (i < T) for (let j = 0; j < Q - 1; j++) { const o = i * Q + j; idx.push(o, o + 1, o + Q, o + 1, o + Q + 1, o + Q); }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, stoff); m.castShadow = m.receiveShadow = true; g.add(m);
+  };
+  const lack = f => new THREE.MeshStandardMaterial({ color: f, roughness: 0.4, side: THREE.DoubleSide }), b = breite / 2;
+  band([[-b, 0], [b, 0]], lack('#ff6a13'));
+  band([[-0.35, 0.02], [0.35, 0.02]], lack('#ffd23c'));
+  for (const k of [-1, 1]) band([[k * b, -0.25], [k * b, 0.45], [k * (b + 0.22), 0.45], [k * (b + 0.22), -0.25], [k * b, -0.25]], lack('#1a55c8'));
+  // Stützen links und rechts, wo die Bahn senkrecht steht
+  const pfosten = lack('#e8edf2');
+  for (const [a, vor] of [[Math.PI / 2, r], [Math.PI * 1.5, -r]]) for (const k of [-1, 1]) {
+    const q = loopingSpur(a, 1) + k * (b + 0.45), px = x + s * vor + c * q, pz = z + c * vor - s * q;
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, r + 2, 10), pfosten);
+    m.position.set(px, y + r / 2 - 0.4, pz); m.castShadow = true; g.add(m);
+  }
+  // Wer auf der falschen Spur kommt, stößt an den Fuß der Bahn
+  for (const k of [1, -1]) { const l = k * r * 0.6, q = -k * versatz / 2; hindernisse.dazu({ x: x + s * l + c * q, z: z + c * l - s * q, w, hx: b, hz: 0.6, oben: y + 1.4 }); }
+  // Pfeile vor beiden Einfahrten
+  const pfeil = new THREE.ShapeGeometry(new THREE.Shape([[-1.5, -0.9], [0, 0.9], [1.5, -0.9], [1.5, 0.3], [0, 2.1], [-1.5, 0.3]].map(([a, d]) => new THREE.Vector2(a, d)))).rotateX(-Math.PI / 2).rotateY(Math.PI);
+  for (const k of [1, -1]) for (const l of [16, 22, 28]) {
+    const q = -k * versatz / 2, m = new THREE.Mesh(pfeil, new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -14, polygonOffsetUnits: -4 }));
+    m.position.set(x - s * l * k + c * q, y + 0.13, z - c * l * k - s * q); m.rotation.y = w + (k > 0 ? 0 : Math.PI); g.add(m);
   }
   return g;
 }
@@ -144,6 +188,7 @@ function bepflanzen(szene, hindernisse, belegt) {
   const r = zufall(42), sorten = { tanne: [], laub: [], busch: [], stein: [], blume: [] };
   const frei = (x, z, luft) => abstandStrasse(x, z) > luft
     && Math.hypot(x - SEE.x, z - SEE.z) > SEE.r + 14
+    && Math.hypot(x - LOOPING.x, z - LOOPING.z) > 20
     && RAMPEN.every(p => { // Anfahrt und Flugbahn der Rampen frei halten
       const dx = x - p.x, dz = z - p.z, l = dx * Math.sin(p.w) + dz * Math.cos(p.w), q = dx * Math.cos(p.w) - dz * Math.sin(p.w);
       return l < -35 || l > 95 || Math.abs(q) > 12;
@@ -260,7 +305,7 @@ export function umgebung(renderer) {
 
 export function baueWelt(szene, hindernisse) {
   const belegt = [];
-  szene.add(boden(), strassen(), rampen());
+  szene.add(boden(), strassen(), rampen(), looping(hindernisse));
   const fluegel = dorf(szene, hindernisse, belegt);
   bepflanzen(szene, hindernisse, belegt);
   pfosten(szene);
