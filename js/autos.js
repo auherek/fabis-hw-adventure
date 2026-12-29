@@ -200,12 +200,16 @@ export const AUTOS = [
   {
     id: 'cabrio', talent: 'geist', name: 'Graues Cabrio', spruch: 'Dach? Wozu denn ein Dach?', foto: 'graues-cabrio',
     werte: { tempo: 44, kraft: 16, grip: 9.2, gelaende: 0.5, radstand: 2.79, spur: 0.84 },
-    lack: '#454f4c', glas: '#2b2a2e', unten: 0.22,
+    lack: '#5d6965', glas: '#2b2a2e', unten: 0.22,
     profil: [[-2.2, 1.02], [-2.05, 1.13], [-1.5, 1.12], [-0.95, 1.08], [-0.7, 0.98], [0.2, 0.9], [0.75, 0.94], [1.15, 0.98], [1.6, 0.9], [1.95, 0.74], [2.2, 0.54]],
     mulde: [[-2.2, 0], [-0.92, 0], [-0.8, 0.34], [0.45, 0.34], [0.6, 0], [1.2, 0.03], [2.2, 0]],
     breite: [[-2.2, 0.8], [-1.31, 0.97], [-0.4, 0.87], [0.5, 0.87], [1.48, 0.96], [1.95, 0.84], [2.2, 0.58]],
     raeder: { vorn: 1.48, hinten: -1.31, r: 0.39, rVorn: 0.35, b: 0.26, art: 'speichen', farbe: '#a79fa2', ring: '#2a2a2d' },
-    aufdrucke: [{ bild: 'cabrio', art: 'seite', x: [90, 640], y: [100, 210], mass: { mitte: 373, null: 241, m: 161 } }],
+    aufdrucke: [
+      { bild: 'cabrio', art: 'seite', x: [60, 712], y: [92, 210], mass: { mitte: 373, null: 241, m: 161 } },
+      { bild: 'cabrioHaube', art: 'oben', x: [20, 250], y: [40, 360], mass: { mitte: 400, null: 200, m: 200 } },
+      { bild: 'cabrioHeck', art: 'oben', x: [600, 806], y: [40, 360], mass: { mitte: 400, null: 200, m: 200 } },
+    ],
     teile: [
       // Innenraum mit Sitzen und Lenkrad
       { form: 'box', pos: [0, 0.6, -0.15], gr: [1.12, 0.1, 1.2], stoff: 'schwarz' },
