@@ -4,11 +4,11 @@ Je Auto ein eigener Ordner, zum Beispiel `fotos/roter-renner/`, mit diesen Bilde
 
 | Datei | Ansicht | wofür |
 |---|---|---|
-| seite.jpg | genau von der Seite, Kamera auf Höhe der Räder | Umriss, Dach, Scheiben, Radstand (am wichtigsten) |
+| links.jpg, rechts.jpg | genau von der Seite, Kamera auf Höhe der Räder (links = linke Fahrzeugseite, die Front zeigt im Bild nach links) | Umriss, Dach, Scheiben, Radstand (am wichtigsten) |
 | vorne.jpg | genau von vorn | Lampen, Kühlergrill, Breite |
 | hinten.jpg | genau von hinten | Rücklichter, Auspuff, Spoiler |
 | oben.jpg | senkrecht von oben | Breite, Streifen, Haube |
-| schraeg.jpg | schräg von vorn | Gesamteindruck, Farbe |
+| schraeg.jpg | schräg von vorn (freiwillig) | Gesamteindruck, Farbe |
 
 Tipps:
 
@@ -16,3 +16,11 @@ Tipps:
 - Einfarbiger, heller Untergrund, Tageslicht ohne Blitz.
 - Das Auto soll das Bild gut füllen, auch die Räder müssen ganz zu sehen sein.
 - Gern dazuschreiben: Name, Länge in cm und was das Auto besonders gut kann.
+
+## Vorhandene Autos
+
+| Ordner | Auto |
+|---|---|
+| blauer-van | Blauer Van „SB-1“: orange Räder und Scheiben, Chrom-Kotflügel, türkise Schweller, Dachspoiler |
+| gelbe-katze | Raubkatze auf Rädern: Pfoten auf den Vorderrädern, verchromter Motor im Maul, Sitz im Rücken |
+| roter-flitzer | Roter Rennwagen: hohe Hecktürme, schwarz-gelbe Haube, schwarze Räder mit gelbem Ring |
