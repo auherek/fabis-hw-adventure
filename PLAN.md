@@ -81,14 +81,23 @@ Ziel ist ein erkennbarer, leicht vereinfachter Nachbau, kein exakter 3D-Scan.
 - [x] Sterne, Boosts und Flügel bleiben beim Wechsel erhalten
 - [ ] Mit Fabian ausprobieren: Lieblingswelten, Bildrate auf Tablet und Handy
 
-Straßennetz, Rampen und Looping sind in allen Welten gleich. Weitere Ideen: Kinderzimmer (Spielzeugauto zwischen Bauklötzen), Spukland bei Nacht, Pirateninsel, Ritterland; eigene Strecken je Welt; auf den Schienen der Achterbahn mitfahren.
+Straßennetz, Rampen und Looping sind in allen Welten gleich. Weitere Ideen: Ritterland; eigene Strecken je Welt.
 
 ## Vier weitere Fotoautos (29.12.2026)
 
 - [x] Bat-Jeep, Blaues Monster, Graues Cabrio, Schwarzer Renner nach den Fotos gebaut; damit zehn Autos
 - [x] Fledermaus-Zeichen selbst entworfen, keine Markenlogos übernommen
 - [ ] Graues Cabrio: Foto von links fehlt, linke Seite ist gespiegelt
-- [ ] Mit Fabian vergleichen: Umriss, Farben (Fotos sind bei wenig Licht entstanden), Namen
+- [ ] Mit Fabian vergleichen: Umriss, Farben (Fotos sind bei wenig Licht entstanden)
+
+## Phase 4f: Tauchen, Achterbahn, drei Welten (29.12.2026)
+
+- [x] Autos heißen wie die Fotoordner (Vorgabe)
+- [x] Im See taucht das Auto statt zurückgesetzt zu werden: 15 Sekunden Luft, sieben Blasen geben je 5 Sekunden (jede einmal je Tauchgang), Sterne auf dem Grund (`LUFT` in `fahren.js`, `tauchen.js`)
+- [x] Unterwasserwelt ohne Luftgrenze; Lava im Dinoland setzt weiter zurück, der Eissee im Winter bleibt befahrbar
+- [x] Achterbahn zum Mitfahren (`bahn.js`): Tor am See, zwei Überschläge, Landung auf der Wiese
+- [x] Neue Welten: Kinderzimmer, Spukland, Pirateninsel
+- [ ] Mit Fabian ausprobieren: Luftvorrat, Kamera auf der Achterbahn, ob das Spukland zu gruselig oder zu dunkel ist
 
 ## Phase 4e: Ideen (noch nicht entschieden)
 
@@ -124,7 +133,7 @@ Straßennetz, Rampen und Looping sind in allen Welten gleich. Weitere Ideen: Kin
 
 ## Offene Fragen
 
-- Wie heißen die sieben Fotoautos im Spiel, und was sollen sie besonders gut können?
+- Was sollen die sieben Fotoautos besonders gut können?
 - Welche Ideen aus Phase 4e zuerst?
 - Auf welchem Gerät wird hauptsächlich gespielt?
 - Bleiben die drei Platzhalter-Autos im Spiel?

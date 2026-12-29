@@ -22,7 +22,11 @@ Im Flug: Gas steigt, Bremse sinkt. Auf Tablet und Handy erscheinen Tasten auf de
 
 Sammeln: Blitze geben Superboosts, 10 Sterne ebenfalls. Für 10 Sterne gibt es ein Paar Flugzeugflügel zu kaufen, selten liegt eines auf der Straße. Damit wird der nächste Rampensprung zum Flug, bis zu drei Paare machen ihn länger. In der Luft verlängern goldene Ringe den Flug (jeder weitere etwas weniger), blaue beschleunigen, Gewitterwolken kosten Zeit und Ballons werfen nach oben. Der Looping steht auf der orangen Rennbahn.
 
-Welten: Land, Stadt, Weltraum, Wüste, Winter, Achterbahn, Wolkenland, Unter Wasser, Dinoland und Bonbonland, wählbar in der Garage. Das Straßennetz ist überall gleich, Landschaft und Fahrgefühl sind verschieden.
+Welten: Land, Stadt, Weltraum, Wüste, Winter, Achterbahn, Wolkenland, Unter Wasser, Dinoland, Bonbonland, Kinderzimmer, Spukland und Pirateninsel, wählbar in der Garage. Das Straßennetz ist überall gleich, Landschaft und Fahrgefühl sind verschieden.
+
+Tauchen: Im See fährt das Auto unter Wasser weiter, solange die Luft reicht (15 Sekunden). Luftblasen füllen sie auf, jede einmal je Tauchgang. Ist sie leer, geht es zurück auf die Straße. In der Unterwasserwelt gibt es keine Luftgrenze, Lava setzt sofort zurück.
+
+Achterbahn: In der gleichnamigen Welt führt ein Tor (gelber Punkt auf der Karte) auf die Schienen. Gas macht schneller, Bremse langsamer, R steigt aus.
 
 Häuser: Wer gegen ein Haus, die Scheune oder die Windmühle fährt, macht Risse hinein. Nach drei bis fünf Treffern stürzt es ein, mit Schwung geht es schneller. Nach einer Minute steht es wieder.
 
@@ -35,6 +39,7 @@ Häuser: Wer gegen ein Haus, die Scheune oder die Windmühle fährt, macht Risse
 - js/fahren.js: Fahrphysik und Zusammenstöße (nur Rechnung)
 - js/sammeln.js: Plätze, Vorrat und Nachwachsen der Sammelstücke (nur Rechnung)
 - js/luft.js: Himmelsrunde mit Ringen, Wolken und Ballons (nur Rechnung)
+- js/tauchen.js: Luftblasen im See; js/bahn.js: Verlauf der Achterbahn (beides nur Rechnung)
 - js/haeuser.js: Schaden, Risse und Trümmer der Häuser (nur Rechnung), js/abriss.js zeichnet sie
 - js/themen.js: die Welten als Daten (hier kommen neue Welten dazu)
 - js/formen.js: Pflanzen und kleine Körper; js/deko.js: Schaustücke, Tiere, Schnee und Blasen

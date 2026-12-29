@@ -5,7 +5,9 @@ import { Fahrzeug, Hindernisse, SCHRITT } from '../js/fahren.js';
 import { AUTOS } from '../js/autos.js';
 import { Sammlung } from '../js/sammeln.js';
 import { Luftraum } from '../js/luft.js';
-import { FLUG } from '../js/fahren.js';
+import { FLUG, LUFT } from '../js/fahren.js';
+import { Unterwasser } from '../js/tauchen.js';
+import { THEMEN } from '../js/themen.js';
 import { Haeuser, ABRISS, risse, zerlege } from '../js/haeuser.js';
 
 const fahre = (f, sek, eingabe) => { for (let i = 0; i < sek / SCHRITT; i++) f.schritt(SCHRITT, typeof eingabe === 'function' ? eingabe(f) : eingabe); };
@@ -53,12 +55,35 @@ test('Hindernisse lassen niemanden durch', () => {
   assert.ok(!drin);
   assert.ok(f.ereignisse.some(e => e.art === 'stoss'));
 });
-test('Im See geht es zurück auf die Straße', () => {
-  const f = new Fahrzeug(AUTOS[0].werte);
-  f.setze(g.SEE.x, g.SEE.z, 0);
-  fahre(f, 1, {});
-  assert.ok(f.ereignisse.some(e => e.art === 'wasser'));
-  assert.ok(g.abstandStrasse(f.x, f.z) < 0);
+const tauchgang = (umwelt, werte = AUTOS[0].werte) => { const f = new Fahrzeug(werte, undefined, umwelt); f.setze(g.SEE.x, g.SEE.z, 0); return f; };
+test('Im See taucht das Auto, bis die Luft alle ist, dann geht es zurück auf die Straße', () => {
+  const f = tauchgang(); fahre(f, LUFT.dauer - 1, {});
+  assert.ok(f.tauch && f.tauch.luft < 1.2 && Math.hypot(f.x - g.SEE.x, f.z - g.SEE.z) < 5, 'noch unter Wasser');
+  assert.deepEqual(arten(f), ['eingetaucht', 'luftknapp']);
+  fahre(f, 2, {});
+  assert.ok(arten(f).includes('luftleer') && !f.tauch && g.abstandStrasse(f.x, f.z) < 0);
+});
+test('Jedes Auto kommt aus der Mitte des Sees in jede Richtung rechtzeitig wieder heraus', () => {
+  for (const T of THEMEN.filter(t => !t.relief.eis && !t.umwelt.see)) {
+    g.praege(T.relief);
+    for (const auto of AUTOS) for (let w = 0; w < 6; w += 0.785) {
+      const f = tauchgang(T.umwelt, auto.werte); f.w = w; fahre(f, LUFT.dauer, f => ({ gas: arten(f).includes('aufgetaucht') ? 0 : 1 }));
+      assert.ok(arten(f).includes('aufgetaucht') && !arten(f).includes('luftleer'), `${T.name}, ${auto.name}, ${w.toFixed(1)}`);
+    }
+  }
+  g.praege();
+});
+test('Luftblasen geben Luft, aber jede nur einmal je Tauchgang', () => {
+  const u = new Unterwasser(), f = tauchgang(); fahre(f, 0.5, {}); let zeit = 0, geholt = 0;
+  // so gut es geht: sofort von Blase zu Blase
+  while (f.tauch && zeit < 120) { f.tauch.luft -= 0; const b = u.blasen.find(b => !b.weg); if (b && f.tauch.luft < LUFT.dauer - LUFT.blase) { f.x = b.x; f.z = b.z; f.y = g.hoehe(b.x, b.z); geholt += u.schritt(f).length; } f.schritt(SCHRITT, {}); zeit += SCHRITT; }
+  assert.equal(geholt, 7); assert.ok(zeit > 40 && zeit < 55, `${zeit.toFixed(0)} s`);
+  u.schritt(f); assert.ok(u.blasen.every(b => !b.weg));
+});
+test('Lava setzt zurück, in der Unterwasserwelt gibt es keine Luftgrenze', () => {
+  const lava = tauchgang(THEMEN.find(t => t.id === 'dino').umwelt); fahre(lava, 1, {}); assert.ok(arten(lava).includes('wasser') && !lava.tauch);
+  const T = THEMEN.find(t => t.id === 'wasser'); g.praege(T.relief);
+  const f = tauchgang(T.umwelt); fahre(f, 60, {}); assert.deepEqual(arten(f), []); assert.ok(!f.tauch && Math.hypot(f.x - g.SEE.x, f.z - g.SEE.z) < 15); g.praege();
 });
 for (const auto of AUTOS) {
   test(`${auto.name}: Rampen ergeben Sprünge`, () => {

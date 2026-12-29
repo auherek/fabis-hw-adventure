@@ -38,6 +38,15 @@ export class Dinge {
   }
 }
 
+/** Luftblasen auf dem Grund des Sees. */
+export class Blasen {
+  constructor(szene, unterwasser) {
+    const stoff = new THREE.MeshStandardMaterial({ color: '#d9f8ff', emissive: '#5fd0ff', emissiveIntensity: 0.55, roughness: 0.05, transparent: true, opacity: 0.7, fog: false }), geo = new THREE.SphereGeometry(1, 18, 14);
+    this.liste = unterwasser.blasen.map(b => { const m = new THREE.Group(); for (const [x, y, r] of [[0, 0.2, 0.95], [0.8, 1.3, 0.4], [-0.5, 1.8, 0.25]]) { const k = new THREE.Mesh(geo, stoff); k.position.set(x, y, 0); k.scale.setScalar(r); m.add(k); } m.position.set(b.x, b.y, b.z); szene.add(m); return { b, m }; });
+  }
+  zeichne(zeit) { this.liste.forEach(({ b, m }, i) => { m.visible = !b.weg; m.position.y = b.y + Math.sin(zeit * 2 + i) * 0.25; m.rotation.y = zeit * 0.8 + i; }); }
+}
+
 /** Ringe, Gewitterwolken und Ballons der Himmelsrunde. */
 export class Himmel {
   constructor(szene, luft) {

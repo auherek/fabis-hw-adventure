@@ -15,7 +15,7 @@ Im Browser spielbares 3D-Spiel: mit Spielzeugautos über Straßen und durch eine
 
 - **Sprache:** Alles auf Deutsch: Spieltexte, Doku, Commits und auch Namen im Code (ohne Umlaute: `hoehe`, `strasse`). Im sichtbaren Text typografische Zeichen „ “ ’ … verwenden.
 - **Kein Build:** ES-Module direkt im Browser, alle Pfade relativ, keine Laufzeit-Abhängigkeit außer `lib/` (three.js 0.188, unverändert, nicht bearbeiten). `playwright` ist nur für Screenshots da.
-- **Rechnung und Darstellung trennen:** `gelaende.js`, `fahren.js`, `autos.js`, `themen.js`, `sammeln.js`, `luft.js` und `haeuser.js` bleiben ohne Browser und ohne three.js, damit sie in Node testbar sind.
+- **Rechnung und Darstellung trennen:** `gelaende.js`, `fahren.js`, `autos.js`, `themen.js`, `sammeln.js`, `luft.js`, `tauchen.js`, `bahn.js` und `haeuser.js` bleiben ohne Browser und ohne three.js, damit sie in Node testbar sind.
 - **Eigene Bilder und Töne:** Texturen und Geräusche werden im Code erzeugt. Fremdes Material nur mit passender Lizenz.
 - **Tablet und Handy mitdenken:** Alles muss auch per Touch gehen, Tippflächen mindestens 44 px, viele gleiche Körper über `instanzen()` in `formen.js` zeichnen.
 - **Vor jedem Commit:** `npm test`. Bei sichtbaren Änderungen zusätzlich `npm run shots` und die Übersichten in `tools/shots/` ansehen.
@@ -31,6 +31,8 @@ Im Browser spielbares 3D-Spiel: mit Spielzeugautos über Straßen und durch eine
 - **Sprünge** entstehen von selbst, wenn der Boden schneller abfällt als das Auto. Es gibt keinen eigenen Sprungcode.
 - **Looping** fährt nicht über `hoehe()`, sondern auf einer festen Bahn (`#imLooping` in `fahren.js`). `LOOPING` und `loopingSpur()` in `gelaende.js` gelten für Physik und Bild, `loopingLage()` setzt beide Achsen auf die Bahn. Rundherum macht `grund()` das Gelände eben.
 - **Fliegen** beginnt nur, wenn das Auto von einer Rampe abhebt und `fluegelBereit` gesetzt ist. Der Vorrat liegt in `Sammlung`, nicht im Fahrzeug, und bleibt beim Autowechsel erhalten. Ringe, Wolken und Ballons regelt `luft.js`; Strecke dort in `RUNDE`, sie muss hinter jeder Rampe in Flugrichtung vorbeiführen.
+- **Tauchen** steckt als `tauch` im Fahrzeug, wie `flug`. Ob ein See taucht, zurücksetzt oder frei ist, sagt `umwelt.see` in `themen.js`.
+- **Achterbahn:** `Bahn` in `bahn.js` rechnet Runde (Züge) und Weg (Auto) und muss nach `praege()` neu angelegt werden. Kuppen nicht zu spitz machen, sonst kippt die Lage auf den Kopf; der Test zählt die Überschläge.
 - **Häuser** haben neben dem Netz einen Bauplan (`bauten` in `welt.js`), aus dem `haeuser.js` Risse und Trümmer berechnet. Wer `hausGeo()` ändert, muss Maße im Bauplan mitziehen. Eingestürzt heißt `hindernis.weg = true`.
 - **Welten:** `oeffneWelt()` in `main.js` ruft `praege(T.relief)` auf (formt das eine Höhenfeld um, `LOOPING.y` und `SEE.y` ändern sich mit) und baut dann alles in die Gruppe `boden` neu. Was zur Welt gehört, muss in diese Gruppe, sonst bleibt es beim Wechsel stehen. Nie Höhen beim Laden eines Moduls merken.
 - **Touch-Knöpfe** lösen bei `pointerdown` aus, weil `click` ausbleibt, solange ein anderer Finger auf dem Gas liegt.

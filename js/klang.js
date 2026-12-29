@@ -27,7 +27,7 @@ export class Klang {
     const t = this.k.currentTime, v = f.tempo / f.werte.tempo, gang = Math.min(3, Math.floor(v * 4)), dreh = 0.35 + 0.65 * (v * 4 - gang) * (gang ? 0.75 : 1) + (gang ? 0.16 : 0);
     const hz = (38 + 95 * dreh + (f.amBoden ? 0 : 25)) * tiefe;
     for (const { o, mal } of this.toene) o.frequency.setTargetAtTime(hz * mal, t, 0.06);
-    this.filter.frequency.setTargetAtTime(300 + 900 * v + 500 * gas, t, 0.08);
+    this.filter.frequency.setTargetAtTime((300 + 900 * v + 500 * gas) * (f.tauch ? 0.3 : 1), t, 0.08);
     this.motor.gain.setTargetAtTime(0.1 + 0.1 * gas, t, 0.08);
     const quietscht = f.amBoden && f.rutscht > 3.5 && f.tempo > 5;
     this.reifenFilter.frequency.setTargetAtTime(quietscht && !f.neben ? 1100 : 320, t, 0.05);

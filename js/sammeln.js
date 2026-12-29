@@ -1,12 +1,12 @@
 // Dinge zum Einsammeln: wo sie liegen, wer sie bekommt, wann sie wiederkommen. Ohne Browser testbar.
-import { STRASSEN, LOOPING, RAMPEN, hoehe, zufall } from './gelaende.js';
+import { STRASSEN, LOOPING, RAMPEN, SEE, hoehe, zufall } from './gelaende.js';
 import { BOOST, FLUG } from './fahren.js';
 
 export const STERNE_FUER_BOOST = 10, FLUEGEL_PREIS = 10;
 const WIEDER = { blitz: 20, stern: 45, fluegel: 30 };   // Sekunden bis zum Nachwachsen
 
 /** Feste Plätze: Reihen auf allen Straßen, über den Rampen und hinter dem Looping. */
-function plaetze() {
+function plaetze(imSee) {
   const r = zufall(99), liste = [];
   const dazu = (art, x, z, hoch = 1.1) => {
     // Abstand zum Looping, sonst liegen Dinge in der Bahn
@@ -31,11 +31,14 @@ function plaetze() {
     const s = Math.sin(LOOPING.w), c = Math.cos(LOOPING.w), q = -t * LOOPING.versatz / 2;
     dazu('blitz', LOOPING.x - s * t * 62 + c * q, LOOPING.z - c * t * 62 - s * q);
   }
+  // Schatz auf dem Grund des Sees
+  if (imSee) for (let i = 0; i < 9; i++) { const a = i * 0.698, r = SEE.r * 0.24; dazu('stern', SEE.x + Math.sin(a) * r, SEE.z + Math.cos(a) * r); }
   return liste;
 }
 
 export class Sammlung {
-  constructor() { this.dinge = plaetze().map(p => ({ ...p, weg: 0 })); this.boosts = 1; this.sterne = 0; this.gesamt = 0; this.fluegel = 0; }
+  /** imSee = auch Sterne auf den Grund des Sees legen */
+  constructor(imSee = false) { this.dinge = plaetze(imSee).map(p => ({ ...p, weg: 0 })); this.boosts = 1; this.sterne = 0; this.gesamt = 0; this.fluegel = 0; }
   /** Einmal je Bild aufrufen; liefert die Ereignisse dieses Bildes. */
   schritt(dt, f) {
     const ereignisse = [];

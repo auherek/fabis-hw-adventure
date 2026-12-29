@@ -36,7 +36,7 @@ Was die Automatik nicht sieht. Der Reihe nach abhaken, Abweichungen unten unter 
 - [ ] 2.2.5 Gegen Haus, Baum, großen Stein und an den Weltrand fahren: Auto prallt ab und bleibt nicht stecken
 - [ ] 2.2.18 Mehrmals gegen Haus, Scheune und Windmühle fahren: Risse sind zu sehen, Ton passt, Einsturz macht Spaß und ruckelt nicht (T, H)
 - [ ] 2.2.19 Durch die Trümmer fahren, wegfahren, nach einer Minute zurückkommen: Haus steht wieder
-- [ ] 2.2.6 In den See fahren: „Platsch!“ und zurück auf der Straße
+- [ ] 2.2.6 In den See fahren: Auto taucht, Luftbalken ist verständlich, Blasen helfen, Herausfahren klappt; ohne Luft zurück auf die Straße
 - [ ] 2.2.7 Im steilen Gelände anhalten und wieder anfahren
 
 ### 2.2a Sammeln, Boost, Looping, Fliegen
@@ -54,10 +54,14 @@ Was die Automatik nicht sieht. Der Reihe nach abhaken, Abweichungen unten unter 
 
 ### 2.2b Welten
 
-- [ ] 2.2.20 Alle zehn Welten in der Garage durchblättern: Wechsel geht schnell, nichts flackert (R, T, H)
+- [ ] 2.2.20 Alle dreizehn Welten in der Garage durchblättern: Wechsel geht schnell, nichts flackert (R, T, H)
 - [ ] 2.2.21 In jeder Welt eine Runde fahren und einmal fliegen: läuft flüssig, vor allem Stadt und Unter Wasser (T, H)
 - [ ] 2.2.22 Fahrgefühl passt: Weltraum hüpft, Winter rutscht, Eissee ist befahrbar, Achterbahn-Straßen machen Spaß
 - [ ] 2.2.23 Karte ist auch in hellen Welten gut lesbar
+
+- [ ] 2.2.24 Unter Wasser: See ohne Luftgrenze; Dinoland: Lava setzt zurück
+- [ ] 2.2.25 Achterbahn: Tor ist über den gelben Punkt auf der Karte zu finden, Fahrt macht Spaß, niemandem wird schwindlig
+- [ ] 2.2.26 Spukland ist hell genug und nicht zu gruselig
 
 ### 2.3 Anzeige und Ton
 

@@ -117,8 +117,9 @@ export function loopingLage(runde, vorn, hinten) {
 }
 
 /** Sanfte Grundform der Landschaft, auf der auch die Straßen liegen. Rund um den Looping ist sie eben. */
-const LAND = { grund: 1, huegel: 1, berge: 1, wellen: 0, krater: 0, eis: false };
+const LAND = { grund: 1, huegel: 1, berge: 1, wellen: 0, krater: 0, eis: false, meer: false };
 let relief = LAND;
+export const MEER = { y: -12, ab: 405 };       // Wasserspiegel rund um eine Insel; das Ufer liegt knapp hinter RAND
 const huegelland = (x, z) => relief.grund * (11 * rauschen(x / 195 + 7.3, z / 195 + 2.1) + 2 * rauschen(x / 85 + 31, z / 85 + 11))
   + (relief.wellen ? relief.wellen * Math.sin(x / 17) * Math.sin(z / 17 + 1) : 0);
 const grund = (x, z) => misch(LOOPING.y, huegelland(x, z), weich(22, 95, Math.hypot(x - LOOPING.x, z - LOOPING.z)));
@@ -162,6 +163,7 @@ export function praege(neu = {}) {
     let h = grund(x, z) + huegel;
     // Berge als natürliche Grenze der Welt
     h += relief.berge * weich(372, 470, r) * (75 + 35 * rauschen(x / 55, z / 55));
+    if (relief.meer) h = misch(h, MEER.y - 8, weich(410, 450, r));
     // See mit flachem Ufer
     const d = Math.hypot(x - SEE.x, z - SEE.z) + 9 * rauschen(x / 26 + 5, z / 26);
     if (d < SEE.r + 45) {

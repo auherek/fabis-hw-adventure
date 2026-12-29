@@ -1,6 +1,6 @@
 // Screenshots und Startprüfung im echten Browser. Aufruf: npm run shots
-// Nur einzelne Gruppen: npm run shots -- vergleich garage orte momente handy schleife haus welten wechsel
-// Ergebnis in tools/shots/: Einzelbilder und Übersichten (_autos, _orte, _momente, _haus, _welten, _bildschirme),
+// Nur einzelne Gruppen: npm run shots -- vergleich garage orte momente handy schleife haus welten wechsel abenteuer
+// Ergebnis in tools/shots/: Einzelbilder und Übersichten (_autos, _orte, _momente, _haus, _welten, _abenteuer, _bildschirme),
 // dazu _vergleich-<foto-ordner>: oben das Foto, darunter das Modell aus gleicher Richtung.
 // Bricht mit Fehlercode ab, wenn die Seite JavaScript-Fehler meldet oder das Auto nicht losfährt.
 import { chromium } from 'playwright';
@@ -26,7 +26,7 @@ const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignor
 const browser = await chromium.launch({ channel: 'chrome', args }).catch(() => chromium.launch({ args }));
 fs.rmSync(ZIEL, { recursive: true, force: true }); fs.mkdirSync(ZIEL, { recursive: true });
 
-const fehler = [], bilder = { autos: [], orte: [], momente: [], haus: [], welten: [], bildschirme: [] };
+const fehler = [], bilder = { autos: [], orte: [], momente: [], haus: [], welten: [], bildschirme: [], abenteuer: [] };
 async function seite(groesse, hash = '#test') {
   const p = await (await browser.newContext(groesse)).newPage();
   p.on('console', m => m.type() === 'error' && fehler.push(m.text()));
@@ -154,17 +154,17 @@ const aufgaben = {
       await foto(p, 'haus', name + '-faellt'); await lauf(240); await foto(p, 'haus', name + '-truemmer');
     }
   },
-  welten: async () => { // jede Welt: im Dorf, auf der Ringstraße und von oben; in zwei Seiten gleichzeitig
+  welten: async () => { // jede Welt: im Dorf, auf der Ringstraße und von oben; in drei Seiten gleichzeitig
     const alle = THEMEN.map(t => t.id), fertig = {};
-    await Promise.all([0, 1].map(async teil => {
+    await Promise.all([0, 1, 2].map(async teil => {
       const p = await unterwegs();
-      for (let i = teil; i < alle.length; i += 2) {
+      for (let i = teil; i < alle.length; i += 3) {
         const id = alle[i], ms = await p.evaluate(id => { const t = performance.now(); spiel.betrete(id); return performance.now() - t; }, id);
         fertig[id] = { ms, l: [] };
         // Schaustück: das größte der Welt, sonst eine Stelle mit Blick auf Achterbahn, Saturn oder Schwarm
         const schau = await p.evaluate(id => {
           const g = spiel.welt.schaustuecke.sort((a, b) => b.r - a.r)[0];
-          return g ? [g.x - g.r * 1.2 - 16, g.z - g.r * 1.2 - 16, Math.PI / 4, 2] : ({ achterbahn: [60, 0, -0.9, 14], weltraum: [40, 0, -0.45, 5] })[id] ?? [-160, 40, 0.8, 9];
+          return g ? [g.x - g.r * 1.2 - 16, g.z - g.r * 1.2 - 16, Math.PI / 4, 2] : ({ achterbahn: [20, -67, 1.57, 0], spuk: [-160, 40, 0.7, 6], weltraum: [40, 0, -0.45, 5] })[id] ?? [-160, 40, 0.8, 9];
         }, id);
         for (const [n, x, z, w, hoch] of [['dorf', -40, -12, 1.5, 0], ['weit', -52, 150, 2.6, 26], ['see', 150, -215, -0.75, 12], ['schau', ...schau], ['bahn', 128, 118, -0.16, 0]]) {
           await p.evaluate(([i, x, z, w, hoch]) => {
@@ -198,6 +198,37 @@ const aufgaben = {
         spiel.renderer.render = () => {}; spiel.bilder(k); spiel.renderer.render = r; spiel.bilder(1); spiel.ansicht(Math.PI + 0.5, 0.35, 34, true);
       }, [n, k]);
       await foto(p, 'haus', 'hochhaus-' + n);
+    }
+  },
+  abenteuer: async () => { // Tauchen und Achterbahnfahrt, mit den echten Abläufen
+    const p = await unterwegs();
+    const bis = (bedingung, hoechstens = 5400) => p.evaluate(([b, n]) => {
+      const pr = new Function('f', 'return ' + b), r = spiel.renderer.render; spiel.renderer.render = () => {}; let k = 0; for (; k < n && !pr(spiel.fahrzeug); k++) spiel.bilder(1);
+      spiel.renderer.render = r; const ok = pr(spiel.fahrzeug); spiel.bilder(1); if (!ok) throw new Error('Nicht erreicht: ' + b); return k / 60;
+    }, [bedingung, hoechstens]);
+    for (const [welt, id] of [['land', 'flitzer'], ['bonbon', 'bat'], ['pirat', 'monster']]) {
+      await p.evaluate(([w, i]) => { spiel.betrete(w); spiel.waehle(i); spiel.fahrzeug.setze(155, -205, -0.785); spiel.springe(); spiel.tasten.add('ArrowUp'); }, [welt, AUTOS.findIndex(a => a.id === id)]);
+      await bis('f.tauch'); await bis('f.tauch?.zeit > 0.4'); if (welt === 'land') await foto(p, 'abenteuer', 'tauchen-anfang');
+      await bis('f.tauch?.zeit > 3'); await foto(p, 'abenteuer', 'tauchen-' + welt);
+      if (welt === 'land') { await p.evaluate(() => spiel.tasten.clear()); await bis('f.tauch?.luft < 3'); await foto(p, 'abenteuer', 'tauchen-knapp'); await bis('!f.tauch'); await foto(p, 'abenteuer', 'tauchen-zurueck'); }
+      await p.evaluate(() => spiel.tasten.clear());
+    }
+    await p.evaluate(async i => { const { TOR } = await import('./js/bahn.js'); spiel.betrete('achterbahn'); spiel.waehle(i); spiel.fahrzeug.setze(TOR.x - 38, TOR.z, TOR.w); spiel.springe(); spiel.bilder(1); }, AUTOS.findIndex(a => a.id === 'renner'));
+    await foto(p, 'abenteuer', 'bahn-tor');
+    const frei = await p.evaluate(() => { // Abstand der Auf- und Abfahrt zu allen Häusern
+      let eng = 99; const b = spiel.bahn; for (let s = 0; s < b.laenge; s++) if (s < b.rauf || s > b.runter) { const { p: [x, y, z] } = b.lage(s); for (const h of spiel.welt.bauten) { const dx = x - h.x, dz = z - h.z, c = Math.cos(h.w), n = Math.sin(h.w), a = Math.max(0, Math.abs(dx * c - dz * n) - h.b / 2, Math.abs(dx * n + dz * c) - h.t / 2); if (a < 2.5) eng = Math.min(eng, y - h.y - h.h - (h.first ?? 0)); } } return eng;
+    });
+    if (frei < 1) throw new Error(`Achterbahn streift ein Haus: ${frei.toFixed(1)} m`);
+    await p.evaluate(() => spiel.tasten.add('ArrowUp')); await bis('f.bahn?.s > 45'); await foto(p, 'abenteuer', 'bahn-auffahrt');
+    // Kamera und Auto dürfen nie springen
+    const ruck = await p.evaluate(() => { const r = spiel.renderer.render, k = spiel.kamera, a = k.position.clone(), q = k.quaternion.clone(); let weg = 0, dreh = 0; spiel.renderer.render = () => {}; while (spiel.fahrzeug.bahn && !(spiel.fahrzeug.bahn.s > spiel.bahn.laenge - 4)) { a.copy(k.position); q.copy(k.quaternion); spiel.bilder(1); weg = Math.max(weg, a.distanceTo(k.position)); dreh = Math.max(dreh, q.angleTo(k.quaternion)); } spiel.renderer.render = r; return [weg, dreh]; });
+    console.log(`Achterbahn: ${frei.toFixed(1)} m über den Dächern, Kamera je Bild höchstens ${ruck[0].toFixed(2)} m und ${(ruck[1] * 57.3).toFixed(1)} Grad`);
+    if (ruck[0] > 1.6 || ruck[1] > 0.12) throw new Error('Kamera springt auf der Achterbahn');
+    await bis('!f.bahn'); await foto(p, 'abenteuer', 'bahn-landung');
+    for (const [n, b] of [['hoch', 'f.y > 34'], ['kopf-1', 'spiel.bahn.lage(f.bahn?.s ?? 0).oben[1] < -0.9'], ['tal', 'f.bahn?.v > 26'], ['ende', 'f.bahn?.s > spiel.bahn.runter + 35']]) {
+      if (n === 'hoch') await p.evaluate(async () => { const { TOR } = await import('./js/bahn.js'); spiel.fahrzeug.setze(TOR.x - 20, TOR.z, TOR.w); spiel.springe(); });
+      await bis(b); await foto(p, 'abenteuer', 'bahn-' + n);
+      if (n === 'kopf-1') { await p.evaluate(() => spiel.ansicht(1.3, 0.1, 20, true)); await foto(p, 'abenteuer', 'bahn-raeder'); }
     }
   },
   handy: async () => { // Handy hochkant und quer

@@ -1,6 +1,6 @@
 // Sichtbare Landschaft nach einem Eintrag aus themen.js: Boden, Straßen, See, Pflanzen, Dorf, Himmel. Meldet Hindernisse an die Fahrphysik.
 import * as THREE from '../lib/three.module.js';
-import { RASTER, STRASSEN, RAMPEN, LOOPING, loopingSpur, SEE, ZELLE, bodenHoehe, abstandStrasse, rauschen, zufall, misch, weich } from './gelaende.js';
+import { RASTER, STRASSEN, RAMPEN, LOOPING, loopingSpur, SEE, MEER, ZELLE, bodenHoehe, abstandStrasse, rauschen, zufall, misch, weich } from './gelaende.js';
 import { FORMEN, verschmelze, eckig, box, rohr, kugel, kegel, klumpen, instanzen, kachel } from './formen.js';
 import { schmuecke } from './deko.js';
 import { abstandRunde } from './luft.js';
@@ -170,13 +170,13 @@ function giebel(b, t, y0, h) {
   const f = new THREE.Shape([new THREE.Vector2(-b / 2, 0), new THREE.Vector2(b / 2, 0), new THREE.Vector2(0, h)]);
   return new THREE.ExtrudeGeometry(f, { depth: t, bevelEnabled: false }).translate(0, y0, -t / 2);
 }
-function hausGeo({ b, t, h, wand, dach, kamin = true }) {
+function hausGeo({ b, t, h, wand, dach, scheiben = '#4c7f9e', kamin = true }) {
   const g = [[box(b, h + 3, t, 0, (h - 3) / 2, 0), wand], [giebel(b, t, h, b * 0.42), wand], [box(b + 0.2, 0.5, t + 0.2, 0, 0.2, 0), '#8c8478']];
   const L = Math.hypot(b / 2, b * 0.42) + 0.7, wi = Math.atan2(b * 0.42, b / 2);
   for (const s of [-1, 1]) g.push([new THREE.BoxGeometry(L, 0.28, t + 1.2).translate(s * L / 2, 0, 0).rotateZ(-s * wi).translate(0, h + b * 0.42 + 0.12, 0), dach]);
   // Vorderseite zeigt nach +z
   g.push([box(1.3, 2.3, 0.14, 0, 1.4, t / 2), '#7b4a2a'], [box(1.7, 2.6, 0.08, 0, 1.45, t / 2), '#fbf7ea']);
-  const fenster = (x, y, z, quer) => { g.push([quer ? box(0.1, 1.4, 1.5, x, y, z) : box(1.5, 1.4, 0.1, x, y, z), '#fbf7ea'], [quer ? box(0.16, 1.1, 1.2, x, y, z) : box(1.2, 1.1, 0.16, x, y, z), '#4c7f9e']); };
+  const fenster = (x, y, z, quer) => { g.push([quer ? box(0.1, 1.4, 1.5, x, y, z) : box(1.5, 1.4, 0.1, x, y, z), '#fbf7ea'], [quer ? box(0.16, 1.1, 1.2, x, y, z) : box(1.2, 1.1, 0.16, x, y, z), scheiben]); };
   for (const z of [t / 2, -t / 2]) for (const x of [-b * 0.32, b * 0.32]) for (let y = 2; y < h - 0.6; y += 2.9) fenster(x, y, z);
   for (const x of [b / 2, -b / 2]) for (const z of [-t * 0.25, t * 0.25]) fenster(x, 2, z, true);
   if (kamin) g.push([box(0.8, 2.6, 0.8, b * 0.24, h + b * 0.36, -t * 0.2), '#a4553c']);
@@ -197,6 +197,7 @@ function flachGeo({ b, t, h, wand, dach, scheiben, zier }) {
   if (zier === 'zinnen') for (const [x, z] of ecken) g.push([box(1, 1.1, 1, x * 0.92, h + 0.7, z * 0.92), wand]);
   if (zier === 'zinnen') g.push([new THREE.SphereGeometry(Math.min(b, t) * 0.25, 14, 8, 0, 7, 0, Math.PI / 2).translate(0, h + 0.25, 0), dach]);
   if (zier === 'saeulen') { for (let i = 0; i < 4; i++) g.push([rohr(0.32, 0.38, h, ((i + 0.5) / 4 - 0.5) * b * 1.15, h / 2, t / 2 + 0.9, 9), '#f4efdf']); g.push([box(b + 0.8, 0.6, 2.4, 0, h + 0.2, t / 2 + 0.3), dach], [giebel(b + 0.6, t + 1.6, h + 0.4, b * 0.18), dach]); }
+  if (zier === 'noppen') for (let i = 0; i < 3; i++) for (let k = 0; k < 3; k++) g.push([rohr(0.95, 0.95, 0.7, (i - 1) * b / 3, h + 0.6, (k - 1) * t / 3, 14), dach]);
   if (zier === 'tuerme') for (const [x, z] of ecken) g.push([rohr(0.9, 0.9, h + 5, x, (h + 1) / 2, z, 10), wand], [kegel(1.35, 2.8, h + 4.3, x, z, 10), dach]);
   return g;
 }
@@ -276,7 +277,7 @@ function himmel(szene, T) {
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   const kuppel = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }));
   szene.add(kuppel);
-  if (T.id === 'weltraum') {
+  if (T.id === 'weltraum' || T.sterne) {
     const r = zufall(6), p = [];
     for (let i = 0; i < 2200; i++) { const a = r() * 6.3, h = Math.asin(r() * 1.1 - 0.1); p.push(Math.sin(a) * Math.cos(h) * 1300, Math.sin(h) * 1300, Math.cos(a) * Math.cos(h) * 1300); }
     const s = new THREE.BufferGeometry(); s.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
@@ -304,23 +305,33 @@ export function umgebung(renderer) {
 }
 
 /** Baut die Welt T in die Gruppe szene. Vorher muss praege(T.relief) das Gelände geformt haben. */
-export function baueWelt(szene, hindernisse, T) {
+export function baueWelt(szene, hindernisse, T, bahn) {
   const belegt = [];
   szene.add(boden(T.boden), strassen(T.strasse), rampen(), looping(hindernisse, T.strasse.bahn));
   const { fluegel, bauten } = dorf(szene, hindernisse, belegt, T), { kuppel, wolken } = himmel(szene, T);
-  const bewegt = schmuecke({ szene, hindernisse, belegt, kuppel, frei: freieBahn }, T);
+  const bewegt = schmuecke({ szene, hindernisse, belegt, kuppel, bahn, frei: freieBahn }, T);
   bepflanzen(szene, hindernisse, belegt, T.pflanzen);
   if (T.reihe) reihe(szene, T.reihe, belegt);
-  const S = T.see, see = new THREE.Mesh(new THREE.CircleGeometry(SEE.r + (S.eis ? 12 : 26), 48).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: S.farbe, emissive: S.leuchtet ? S.farbe : '#000000', emissiveIntensity: S.leuchtet ?? 0, roughness: S.dick ? 0.6 : S.eis ? 0.05 : 0.12, metalness: S.dick ? 0 : 0.2, envMapIntensity: S.dick ? 0.3 : 1, transparent: !S.dick, opacity: S.dick ? 1 : S.eis ? 0.8 : 0.86, polygonOffset: true, polygonOffsetFactor: -1 }));
-  see.position.set(SEE.x, SEE.y + 0.03, SEE.z); see.receiveShadow = true; szene.add(see);
+  const S = T.see, see = new THREE.Mesh(new THREE.CircleGeometry(SEE.r + (S.eis ? 12 : 26), 48).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: S.farbe, emissive: S.leuchtet ? S.farbe : '#000000', emissiveIntensity: S.leuchtet ?? 0, side: THREE.DoubleSide, roughness: S.dick ? 0.6 : S.eis ? 0.05 : 0.12, metalness: S.dick ? 0 : 0.2, envMapIntensity: S.dick ? 0.3 : 1, transparent: !S.dick, opacity: S.dick ? 1 : S.eis ? 0.8 : 0.86, polygonOffset: true, polygonOffsetFactor: -1 }));
+  see.position.set(SEE.x, SEE.y + 0.03, SEE.z); see.receiveShadow = true; if (!S.keine) szene.add(see);
+  if (T.meer) { const m = new THREE.Mesh(new THREE.RingGeometry(MEER.ab, 1390, 72).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: T.meer, roughness: 0.15, metalness: 0.2 })); m.position.y = MEER.y; szene.add(m); }
+  // Pflanzen auf dem Grund, wo man tauchen kann
+  if (!S.eis && T.umwelt.see !== 'heiss') {
+    const r = zufall(57), l = [[], [], []];
+    for (let i = 0; i < 110; i++) { const a = r() * 6.3, d = Math.sqrt(r()) * SEE.r * 0.72, x = SEE.x + Math.sin(a) * d, z = SEE.z + Math.cos(a) * d, y = bodenHoehe(x, z); if (y < SEE.y - 3) l[i % 4 === 0 ? 1 : i % 9 === 1 ? 2 : 0].push({ x, y: y - 0.1, z, w: a * 7, s: 0.6 + r() * 0.7 }); }
+    [['seegras', '#2f9a58'], ['koralle', '#ff6f61'], ['stein', '#7d929a']].forEach(([n, f], i) => instanzen(szene, verschmelze(FORMEN[n](f)), l[i], false));
+  }
+  const klar = see.material.opacity; let nass = false;
   return {
     bauten, schaustuecke: belegt.filter(b => b.deko),
-    aktualisiere(dt, zeit, kamera) {
+    aktualisiere(dt, zeit, kamera, fahrzeug) {
+      // Beim Tauchen wird die Oberfläche durchsichtig, damit man das Auto sieht
+      if (nass !== !!fahrzeug.tauch) { nass = !nass; Object.assign(see.material, { transparent: nass || !S.dick, opacity: nass ? 0.5 : klar, needsUpdate: true }); }
       if (fluegel) fluegel.rotation.z -= dt * (T.turm.rotor === 'riesenrad' ? 0.25 : 0.7);
       if (!S.eis) see.position.y = SEE.y + Math.sin(zeit * 0.8) * 0.05;
       kuppel.position.copy(kamera.position);
       if (wolken) wolken.position.x = Math.sin(zeit * 0.01) * 80;
-      for (const f of bewegt) f(dt, zeit, kamera);
+      for (const f of bewegt) f(dt, zeit, kamera, fahrzeug);
     },
   };
 }

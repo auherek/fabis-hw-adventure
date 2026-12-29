@@ -7,6 +7,7 @@ import { AUTOS } from '../js/autos.js';
 import { THEMEN } from '../js/themen.js';
 import { Sammlung } from '../js/sammeln.js';
 import { Luftraum } from '../js/luft.js';
+import { Bahn, TOR } from '../js/bahn.js';
 import { Haeuser } from '../js/haeuser.js';
 
 after(() => g.praege());
@@ -91,4 +92,21 @@ test('Zugefrorener See trägt das Auto, dort ist es rutschig', () => {
 });
 test('Zurück ins Land ergibt wieder dieselbe Landschaft', () => {
   g.praege(); const vorher = g.RASTER.hoehen.slice(); g.praege(THEMEN[5].relief); assert.notDeepEqual(g.RASTER.hoehen, vorher); g.praege(); assert.deepEqual(g.RASTER.hoehen, vorher);
+});
+test('Achterbahn: Jedes Auto fährt vom Tor bis zur Wiese mit, mit und ohne Gas', () => {
+  const T = THEMEN.find(t => t.bahn); g.praege(T.relief); const bahn = new Bahn(), zeiten = [];
+  for (let s = 2; s < bahn.laenge - 2; s++) {
+    const a = bahn.lage(s), b = bahn.lage(s + 1), mal = (u, v) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
+    assert.ok(a.p[1] > g.bodenHoehe(a.p[0], a.p[2]) - 0.05, `bei ${s} m im Boden`);
+    assert.ok(mal(a.vor, b.vor) > 0.97 && mal(a.oben, b.oben) > 0.9, `Knick bei ${s} m`);
+    if (g.abstandStrasse(a.p[0], a.p[2]) < 0) assert.ok(a.p[1] - g.bodenHoehe(a.p[0], a.p[2]) > 5, `zu tief über der Straße bei ${s} m`);
+  }
+  const kopf = bahn.lagen.filter((l, i) => l.oben[1] < 0 && !(bahn.lagen[i - 1].oben[1] < 0)).length; assert.equal(kopf, 2, 'zwei Überschläge');
+  for (const auto of AUTOS) for (const e of [{ gas: 1 }, {}, { bremse: 1 }]) {
+    const f = new Fahrzeug(auto.werte, undefined, T.umwelt); f.strecke = bahn; f.setze(TOR.x - 40, TOR.z, TOR.w);
+    let t = 0; for (; t < 100 && !f.ereignisse.some(x => x.art === 'bahnfahrt'); t += SCHRITT) f.schritt(SCHRITT, f.bahn ? e : { gas: 1 });
+    assert.ok(!f.bahn && t < 90, `${auto.name}: ${t.toFixed(0)} s`); zeiten.push(t); assert.ok(f.amBoden && Math.abs(f.y - g.hoehe(f.x, f.z)) < 0.1);
+    for (let k = 0; k < 120; k++) f.schritt(SCHRITT, {}); assert.ok(!f.bahn);
+  }
+  console.log(`  Achterbahn: ${bahn.laenge.toFixed(0)} m, ${Math.min(...zeiten).toFixed(0)} bis ${Math.max(...zeiten).toFixed(0)} s`);
 });

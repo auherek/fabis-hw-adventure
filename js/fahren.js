@@ -7,6 +7,9 @@ const G_LOOPING = 9;         // im Looping milder, sonst schaffen ihn nur die sc
 export const BOOST = { dauer: 2.6, tempo: 1.45, kraft: 24, vorrat: 3 };
 /** Dauer mit einem Paar Flügel, je weiteres Paar kommt extra dazu; hoechstens = Meter über dem Boden, grenze = nach so vielen Sekunden ist in jedem Fall Schluss. */
 export const FLUG = { dauer: 9, extra: 5, laengstens: 20, grenze: 45, paare: 3, tempo: 27, hoechstens: 38 };
+/** Atemluft in Sekunden: dauer = voller Vorrat, blase = Zugabe je Luftblase, knapp = ab hier wird gewarnt. */
+export const LUFT = { dauer: 15, blase: 5, knapp: 5 };
+const NASS = { schwer: 0.35, tempo: 0.7 };        // unter Wasser: leichter und langsamer
 const HAFT_HOEHE = 0.15;     // so dicht am Boden greifen die Räder noch
 
 /** Hindernisse in einem groben Raster, damit nur nahe geprüft werden. */
@@ -46,13 +49,14 @@ function beruehrung(h, x, z, r) {
 export class Fahrzeug {
   /** werte: { tempo (m/s), kraft (m/s²), grip, gelaende 0..1, radstand, spur, radius } */
   constructor(werte, hindernisse = new Hindernisse(), umwelt = {}) {
-    this.umwelt = { schwerkraft: 1, griff: 1, eis: 1, ...umwelt };       // siehe themen.js
+    this.umwelt = { schwerkraft: 1, griff: 1, eis: 1, see: 'tauchen', ...umwelt };       // siehe themen.js
+    this.strecke = null;                       // Achterbahn der Welt, siehe bahn.js
     this.werte = werte;
     this.hindernisse = hindernisse;
     this.setze(0, 0, 0);
   }
   setze(x, z, w) {
-    Object.assign(this, { x, z, y: hoehe(x, z), vx: 0, vy: 0, vz: 0, w, lenk: 0, laengs: 0, quer: 0, amBoden: true, luftzeit: 0, rutscht: 0, neben: false, looping: null, boost: 0, flug: null, fluegelBereit: 0, zielhoehe: null, vonRampe: false });
+    Object.assign(this, { x, z, y: hoehe(x, z), vx: 0, vy: 0, vz: 0, w, lenk: 0, laengs: 0, quer: 0, amBoden: true, luftzeit: 0, rutscht: 0, neben: false, looping: null, boost: 0, flug: null, fluegelBereit: 0, zielhoehe: null, vonRampe: false, tauch: null, bahn: null });
     this.ereignisse = [];
   }
   /** Auf die nächste Straße zurück, möglichst in der bisherigen Richtung. */
@@ -63,12 +67,13 @@ export class Fahrzeug {
     const seite = q.strasse.art === 'erde' ? 0 : q.strasse.breite / 4;
     this.setze(q.x - q.dz * vor * seite, q.z + q.dx * vor * seite, Math.atan2(q.dx * vor, q.dz * vor));
   }
-  get tempo() { return this.looping ? Math.abs(this.looping.v) : Math.hypot(this.vx, this.vz); }
+  get tempo() { return this.bahn ? this.bahn.v : this.looping ? Math.abs(this.looping.v) : Math.hypot(this.vx, this.vz); }
   zuendeBoost() { this.boost = BOOST.dauer; }
 
   schritt(dt, { gas = 0, bremse = 0, lenk = 0, hand = false }) {
     const a = this.werte;
     if (this.boost > 0) { this.boost = Math.max(0, this.boost - dt); if (!bremse) gas = 1; }
+    if (this.bahn) { this.#aufBahn(dt, gas, bremse); return; }
     if (this.looping) { this.#imLooping(dt, gas, bremse); return; }
     this.lenk += klemm(lenk - this.lenk, -5 * dt, 5 * dt);
     if (this.flug) { this.#fliegen(dt, gas, bremse); return; }
@@ -83,7 +88,7 @@ export class Fahrzeug {
       let vf = this.vx * s + this.vz * c, vr = -this.vx * c + this.vz * s;   // vorwärts, nach rechts
       const vorher = vf;
       const untergrund = this.neben ? a.gelaende : 1;
-      const spitze = a.tempo * (schub ? Math.max(untergrund, 0.8) * BOOST.tempo : untergrund);
+      const spitze = a.tempo * (schub ? Math.max(untergrund, 0.8) * BOOST.tempo : untergrund) * (this.tauch ? NASS.tempo : 1);
       if (gas) vf += gas * a.kraft * (0.55 + 0.45 * untergrund) * Math.max(0, 1 - Math.max(0, vf) / spitze) * (vf < 0 ? 2 : 1) * dt;
       if (schub && vf < spitze) vf += BOOST.kraft * dt;
       if (bremse) vf = vf > 0.3 ? Math.max(0, vf - bremse * 24 * dt) : vf - bremse * a.kraft * 0.7 * Math.max(0, 1 + vf / 9) * dt;
@@ -118,11 +123,12 @@ export class Fahrzeug {
 
     const vx0 = this.x, vz0 = this.z;
     this.x += this.vx * dt; this.z += this.vz * dt;
-    if (this.amBoden && this.#einfahrt(vx0, vz0)) return;
+    if (this.amBoden && (this.#einfahrt(vx0, vz0) || this.#aufDieBahn(vx0, vz0))) return;
     this.#anstossen();
 
     // Höhe: frei fallen, bis der Boden im Weg ist. Kuppen und Rampen ergeben so von selbst Sprünge.
-    this.vy -= G * this.umwelt.schwerkraft * dt;
+    this.vy -= G * this.umwelt.schwerkraft * (this.tauch ? NASS.schwer : 1) * dt;
+    if (this.tauch) { const zaeh = Math.exp(-1.2 * dt); this.vy *= zaeh; if (!this.amBoden) { this.vx *= zaeh; this.vz *= zaeh; } this.luftzeit = 0; }
     this.y += this.vy * dt;
     const h = hoehe(this.x, this.z), steig = -(nx * this.vx + nz * this.vz);
     if (this.y <= h) {
@@ -142,14 +148,42 @@ export class Fahrzeug {
         this.ereignisse.push({ art: 'abgehoben' });
       }
     }
-    this.#wasser();
+    this.#wasser(dt);
   }
-  #wasser() {
-
-    if (this.y < SEE.y - 0.9 && bodenHoehe(this.x, this.z) < SEE.y - 0.9 && Math.hypot(this.x - SEE.x, this.z - SEE.z) < SEE.r + 25) {
-      this.zurueckAufStrasse();
-      this.ereignisse.push({ art: 'wasser' });
+  /** Im See: Je nach Welt taucht das Auto mit begrenzter Luft, wird zurückgesetzt (heiss) oder fährt einfach weiter (frei). */
+  #wasser(dt) {
+    const t = this.tauch, nahe = Math.hypot(this.x - SEE.x, this.z - SEE.z) < SEE.r + 25;
+    if (t) {
+      if (!nahe || this.y > SEE.y - 0.5) { this.tauch = null; this.ereignisse.push({ art: 'aufgetaucht' }); return; }
+      t.zeit += dt; t.luft -= dt;
+      if (t.luft < LUFT.knapp && !t.gewarnt) { t.gewarnt = true; this.ereignisse.push({ art: 'luftknapp' }); }
+      if (t.luft <= 0) { const e = this.ereignisse; this.zurueckAufStrasse(); this.ereignisse.push(...e, { art: 'luftleer' }); }
+      return;
     }
+    if (!nahe || this.umwelt.see === 'frei' || this.y >= SEE.y - 0.9 || bodenHoehe(this.x, this.z) >= SEE.y - 0.9) return;
+    if (this.umwelt.see === 'heiss') { this.zurueckAufStrasse(); this.ereignisse.push({ art: 'wasser' }); return; }
+    if (this.flug) { this.ereignisse.push({ art: 'landung', wucht: 4, luftzeit: this.luftzeit, geflogen: true, ringe: this.flug.ringe }); this.flug = null; }
+    this.tauch = { luft: LUFT.dauer, zeit: 0, gewarnt: false }; this.luftzeit = 0; this.vonRampe = false;
+    this.vx *= 0.7; this.vz *= 0.7; this.vy *= 0.4;
+    this.ereignisse.push({ art: 'eingetaucht' });
+  }
+
+  /** Durch das Tor auf die Achterbahn. */
+  #aufDieBahn(x0, z0) {
+    if (!this.strecke?.einfahrt(x0, z0, this)) return false;
+    this.bahn = { s: 0, v: klemm(this.tempo, 6, 24) }; this.lenk = 0;
+    this.ereignisse.push({ art: 'bahnstart' });
+    this.#aufBahn(0, 0, 0);
+    return true;
+  }
+  #aufBahn(dt, gas, bremse) {
+    const b = this.bahn, { strecke } = this;
+    b.v = strecke.tempo(b.s, b.v, dt, gas, bremse, this.boost > 0); b.s += b.v * dt;
+    const { p, vor, oben } = strecke.lage(Math.min(b.s, strecke.laenge));
+    [this.x, this.y, this.z] = p; [this.vx, this.vy, this.vz] = vor.map(v => v * b.v);
+    if (oben[1] > 0.3) this.w = Math.atan2(vor[0], vor[2]);
+    this.amBoden = false; this.neben = false; this.rutscht = 0; this.quer = 0; this.laengs = 0; this.luftzeit = 0;
+    if (b.s >= strecke.laenge) { this.bahn = null; this.y = hoehe(this.x, this.z); this.vy = 0; this.amBoden = true; this.vonRampe = false; this.ereignisse.push({ art: 'bahnfahrt' }); }
   }
 
   /** Gas = steigen, loslassen = langsam sinken, Bremse = schneller sinken. Nach Ablauf gleitet das Auto sanft aus. */
@@ -180,7 +214,7 @@ export class Fahrzeug {
       this.y = h; this.vy = 0; this.amBoden = true; this.flug = null;
       this.ereignisse.push({ art: 'landung', wucht: 4, luftzeit: this.luftzeit, geflogen: true, ringe: u.ringe }); this.luftzeit = 0;
     }
-    this.#wasser();
+    this.#wasser(dt);
   }
 
   /** Beginnt den Looping, wenn das Auto die Mitte auf der Einfahrtsspur mit etwas Tempo überquert. */

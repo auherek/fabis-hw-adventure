@@ -2,9 +2,11 @@ import * as THREE from '../lib/three.module.js';
 import { AUTOS } from './autos.js';
 import { baueAuto } from './autobau.js';
 import { baueWelt, umgebung } from './welt.js';
-import { Fahrzeug, Hindernisse, SCHRITT, BOOST, FLUG } from './fahren.js';
+import { Fahrzeug, Hindernisse, SCHRITT, BOOST, FLUG, LUFT } from './fahren.js';
 import { Sammlung, STERNE_FUER_BOOST, FLUEGEL_PREIS } from './sammeln.js';
-import { Dinge, Extras, Himmel } from './dinge.js';
+import { Unterwasser } from './tauchen.js';
+import { Bahn, TOR } from './bahn.js';
+import { Dinge, Extras, Himmel, Blasen } from './dinge.js';
 import { Luftraum } from './luft.js';
 import { Haeuser } from './haeuser.js';
 import { Abriss } from './abriss.js';
@@ -37,7 +39,7 @@ szene.add(sonne, sonne.target);
 const klang = new Klang(), extras = new Extras();
 // Alles, was zur gewählten Welt gehört. Beim Wechsel wird es weggeworfen und neu gebaut.
 let T, weltNr = Math.max(0, THEMEN.findIndex(t => t.id === speicher.lies('welt')));
-let boden, hindernisse, welt, sammlung, dinge, luft, himmel, haeuser, abriss;
+let boden, hindernisse, welt, sammlung, dinge, luft, himmel, haeuser, abriss, bahn, unterwasser, blasen;
 function wegwerfen(gruppe) {
   gruppe.removeFromParent();
   gruppe.traverse(o => {
@@ -50,11 +52,13 @@ function oeffneWelt(neu) {
   if (boden) wegwerfen(boden);
   praege(T.relief);
   boden = new THREE.Group(); szene.add(boden);
-  hindernisse = new Hindernisse(); welt = baueWelt(boden, hindernisse, T);
+  hindernisse = new Hindernisse(); bahn = T.bahn ? new Bahn() : null; welt = baueWelt(boden, hindernisse, T, bahn);
   // Sterne, Boosts und Flügel darf man in die nächste Welt mitnehmen
   const { boosts, sterne, gesamt, fluegel } = sammlung ?? {};
-  sammlung = new Sammlung(); if (boosts !== undefined) Object.assign(sammlung, { boosts, sterne, gesamt, fluegel });
+  const tauchbar = !T.relief.eis && T.umwelt.see !== 'heiss';
+  sammlung = new Sammlung(tauchbar); if (boosts !== undefined) Object.assign(sammlung, { boosts, sterne, gesamt, fluegel });
   dinge = new Dinge(boden, sammlung.dinge); luft = new Luftraum(); himmel = new Himmel(boden, luft);
+  unterwasser = tauchbar && T.umwelt.see !== 'frei' ? new Unterwasser() : null; blasen = unterwasser && new Blasen(boden, unterwasser);
   haeuser = new Haeuser(welt.bauten); abriss = new Abriss(boden, haeuser);
   const [sf, ss, oben, unten, hs] = T.licht;
   sonne.color.set(sf); sonne.intensity = ss; himmelslicht.color.set(oben); himmelslicht.groundColor.set(unten); himmelslicht.intensity = hs;
@@ -78,7 +82,7 @@ function waehle(neu) {
   if (auto) szene.remove(auto.gruppe);
   if (!gebaut.has(plan.id)) gebaut.set(plan.id, baueAuto(plan));
   auto = gebaut.get(plan.id); extras.gruppe.removeFromParent(); szene.add(auto.gruppe); extras.anbauen(auto, plan);
-  fahrzeug = new Fahrzeug(plan.werte, hindernisse, T.umwelt); fahrzeug.setze(START.x, START.z, START.w);
+  fahrzeug = new Fahrzeug(plan.werte, hindernisse, T.umwelt); fahrzeug.strecke = bahn; fahrzeug.setze(START.x, START.z, START.w);
   Object.assign(optik, { nick: 0, roll: 0, neigung: 0, seit: 0, feder: 0, federV: 0 });
   $('name').textContent = plan.name; $('spruch').textContent = plan.spruch;
   $('w-tempo').style.width = plan.werte.tempo / 46 * 100 + '%'; $('w-grip').style.width = plan.werte.grip / 9.5 * 100 + '%'; $('w-gelaende').style.width = plan.werte.gelaende / 0.95 * 100 + '%';
@@ -145,7 +149,7 @@ $('welt-vor').onclick = () => waehleWelt(wunschWelt + 1); $('welt-zurueck').oncl
 function losfahren() {
   betreteWelt();
   zustand = 'fahrt'; document.body.dataset.zustand = 'fahrt'; document.activeElement?.blur();
-  klang.start(); melde(matchMedia('(pointer: coarse)').matches ? 'Gute Fahrt!' : 'Pfeiltasten: fahren, Umschalt: Superboost');
+  klang.start(); melde(bahn ? 'Such das Tor zur Achterbahn: der gelbe Punkt auf der Karte' : matchMedia('(pointer: coarse)').matches ? 'Gute Fahrt!' : 'Pfeiltasten: fahren, Umschalt: Superboost');
 }
 function zurGarage() { zustand = 'garage'; document.body.dataset.zustand = 'garage'; loslassen(); klang.still(); waehle(nr); }
 
@@ -162,7 +166,7 @@ let meldungEnde = 0;
 function melde(text) { $('meldung').textContent = text; $('meldung').classList.add('da'); meldungEnde = performance.now() + 3200; }
 
 // ---------- Auto zeichnen ----------
-const optik = { nick: 0, roll: 0, neigung: 0, seit: 0, feder: 0, federV: 0 };
+const drehung = new THREE.Matrix4(), optik = { nick: 0, roll: 0, neigung: 0, seit: 0, feder: 0, federV: 0 };
 function zeigeAuto(dt, e) {
   const f = fahrzeug, g = auto.gruppe, a = f.werte, s = Math.sin(f.w), c = Math.cos(f.w), L = a.radstand / 2;
   const z = (l, q) => hoehe(f.x + s * l + c * q, f.z + c * l - s * q);   // q > 0 = linke Seite
@@ -187,9 +191,13 @@ function zeigeAuto(dt, e) {
     g.position.set(f.x + s * vor, LOOPING.y + lage.hoch, f.z + c * vor);
   }
   g.rotation.set(-optik.nick, f.w, optik.roll, 'YXZ');
+  if (f.bahn) {
+    const l = bahn.auto(f.bahn.s, vorn, hinten); g.position.set(...l.p);
+    g.quaternion.setFromRotationMatrix(drehung.makeBasis(...[l.seite, l.oben, l.vor].map(a => new THREE.Vector3(...a)))); optik.nick = Math.asin(l.vor[1]); optik.roll = 0;
+  }
   auto.aufbau.position.y = optik.feder;
   auto.aufbau.rotation.set(optik.neigung, 0, optik.seit);
-  const vf = f.looping ? f.looping.v : f.vx * s + f.vz * c;
+  const vf = f.bahn ? f.bahn.v : f.looping ? f.looping.v : f.vx * s + f.vz * c;
   for (const r of auto.raeder) { r.dreh.rotation.x += (e.hand && !r.vorn ? 0 : vf) / r.r * dt; if (r.vorn) r.lenk.rotation.y = -f.lenk * 0.45; }
   auto.ruecklicht.emissiveIntensity = e.bremse || e.hand ? 2.5 : 0.35;
 }
@@ -202,14 +210,15 @@ koerner.forEach((_, i) => staub.setColorAt(i, ton.set('#ffffff')));
 let naechstes = 0, staubRest = 0;
 function korn(x, y, z, art, wucht = 1) {
   const k = koerner[naechstes], r = () => Math.random() - 0.5;
-  Object.assign(k, { t: 0, x: x + r() * 0.6, y: y + 0.2, z: z + r() * 0.6, vx: r() * 3 * wucht, vy: 1 + Math.random() * 1.6 * wucht, vz: r() * 3 * wucht, gr: 0.2 + Math.random() * 0.35 });
+  Object.assign(k, { t: 0, x: x + r() * 0.6, y: y + 0.2, z: z + r() * 0.6, vx: r() * 3 * wucht, vy: 1 + Math.random() * 1.6 * wucht, vz: r() * 3 * wucht, gr: (0.2 + Math.random() * 0.35) * (wucht < 1 ? 0.45 : 1) });
   staub.setColorAt(naechstes, ton.set(art === 'rauch' ? '#f2f2f2' : art === 'wasser' ? '#bfeaff' : art === 'putz' ? '#ddd3c2' : T.staub)); staub.instanceColor.needsUpdate = true;
   naechstes = (naechstes + 1) % ST;
 }
 function stauben(dt) {
   if (fahrzeug.looping || fahrzeug.flug) staubRest = 0;
+  if (fahrzeug.tauch) { staubRest += dt * 9; for (; staubRest > 1; staubRest--) korn(fahrzeug.x, fahrzeug.y + 1.6, fahrzeug.z, 'wasser', 0.5); }
   const f = fahrzeug, rauch = !f.neben && f.rutscht > 4 && f.tempo > 6;
-  if (f.amBoden && !f.looping && (rauch || (f.neben && f.tempo > 7))) {
+  if (f.amBoden && !f.looping && !f.tauch && (rauch || (f.neben && f.tempo > 7))) {
     staubRest += dt * (rauch ? 45 : 28);
     for (; staubRest > 1; staubRest--) { const q = (Math.random() > 0.5 ? 1 : -1) * f.werte.spur, l = -f.werte.radstand / 2, s = Math.sin(f.w), c = Math.cos(f.w); korn(f.x + s * l + c * q, f.y, f.z + c * l - s * q, rauch ? 'rauch' : 'staub'); }
   }
@@ -223,12 +232,13 @@ function stauben(dt) {
 // ---------- Kamera ----------
 const SICHTEN = [{ weit: 8.2, hoch: 3.3, blick: 1.3 }, { weit: 14, hoch: 6.5, blick: 1 }, { weit: 5.4, hoch: 2, blick: 1.5 }];
 let sicht = 0, kameraSprung = true, kw = 0, kreis = 2.5, kh = 0;
-const ziel = new THREE.Vector3(), zuschauer = new THREE.Vector3(), mitte = new THREE.Vector3();
-let schau = 0, wackeln = 0;
+const ziel = new THREE.Vector3(), ziel2 = new THREE.Vector3(), zuschauer = new THREE.Vector3(), mitte = new THREE.Vector3();
+let schau = 0, wackeln = 0, schiene = 0;
+const schienenOrt = new THREE.Vector3(), schienenOben = new THREE.Vector3(0, 1, 0), trueb = new THREE.Color();
 function fuehreKamera(dt) {
   const f = fahrzeug, p = auto.gruppe.position;
   if (zustand === 'garage') {
-    kreis += dt * 0.25;
+    kamera.up.set(0, 1, 0); kreis += dt * 0.25;
     const hochkant = innerHeight > innerWidth, r = (hochkant ? 10.5 : 8) + klemm((auto.hoch - 1.3) * 1.6, 0, 2.2);
     kamera.position.set(f.x + Math.sin(kreis) * r, f.y + 2.5, f.z + Math.cos(kreis) * r);
     kamera.position.y = Math.max(kamera.position.y, bodenHoehe(kamera.position.x, kamera.position.z) + 1);
@@ -236,7 +246,7 @@ function fuehreKamera(dt) {
   } else {
     const S = SICHTEN[sicht];
     let d = f.w - kw; d = Math.atan2(Math.sin(d), Math.cos(d));
-    if (kameraSprung) { kw = f.w; kh = p.y; schau = 0; kameraSprung = false; } else { kw += d * (1 - Math.exp(-dt * 5)); kh += (p.y - kh) * (1 - Math.exp(-dt * 9)); }
+    if (kameraSprung) { kw = f.w; kh = p.y; schau = 0; schiene = 0; kameraSprung = false; } else { kw += d * (1 - Math.exp(-dt * 5)); kh += (p.y - kh) * (1 - Math.exp(-dt * 9)); }
     const v = f.tempo / 44, weit = S.weit + v * 2;
     kamera.position.set(f.x - Math.sin(kw) * weit, kh + S.hoch, f.z - Math.cos(kw) * weit);
     kamera.position.y = Math.max(kamera.position.y, hoehe(kamera.position.x, kamera.position.z) + 1.1);
@@ -245,6 +255,12 @@ function fuehreKamera(dt) {
     schau += ((f.looping ? 1 : 0) - schau) * (1 - Math.exp(-dt * (f.looping ? 5 : 2.5)));
     if (f.looping) { const r = f.looping.richtung, s = Math.sin(LOOPING.w) * r, c = Math.cos(LOOPING.w) * r; zuschauer.set(LOOPING.x - s * 21 + c * 13, LOOPING.y + 8, LOOPING.z - c * 21 - s * 13); }
     if (schau > 0.01) { kamera.position.lerp(zuschauer, schau); ziel.lerp(mitte.set(LOOPING.x, LOOPING.y + LOOPING.r * 0.9, LOOPING.z), schau * 0.75); } else schau = 0;
+    // Unter Wasser bleibt auch die Kamera unter der Oberfläche, sobald es tief genug ist
+    if (f.tauch && SEE.y - p.y > 2.6) kamera.position.y = Math.max(Math.min(kamera.position.y, SEE.y - 0.7), hoehe(kamera.position.x, kamera.position.z) + 0.9);
+    // Auf der Achterbahn fährt sie auf den Schienen hinterher und dreht sich im Überschlag mit
+    schiene += ((f.bahn ? 1 : 0) - schiene) * (1 - Math.exp(-dt * (f.bahn ? 4 : 3))); kamera.up.set(0, 1, 0);
+    if (f.bahn) { const l = bahn.lage(f.bahn.s - 8.5); schienenOben.lerp(ziel2.set(...l.oben), 1 - Math.exp(-dt * 10)).normalize(); schienenOrt.set(...l.p).addScaledVector(schienenOben, 3.4); }
+    if (schiene > 0.01) { kamera.position.lerp(schienenOrt, schiene); if (f.bahn) { ziel.lerp(ziel2.copy(p).addScaledVector(schienenOben, 1.2), schiene); kamera.up.lerp(schienenOben, schiene).normalize(); } } else { schiene = 0; schienenOben.set(0, 1, 0); }
     if (wackeln > 0) { wackeln = Math.max(0, wackeln - dt); ziel.x += Math.sin(zeit * 60) * wackeln * 0.6; ziel.y += Math.cos(zeit * 47) * wackeln * 0.6; }
     kamera.lookAt(ziel);
   }
@@ -252,6 +268,8 @@ function fuehreKamera(dt) {
   if (Math.abs(fov - kamera.fov) > 0.05) { kamera.fov += (fov - kamera.fov) * (1 - Math.exp(-dt * 4)); kamera.updateProjectionMatrix(); }
   // In der Garage rückt das Auto nach oben, darunter steht die Auswahl
   if (zustand === 'garage') kamera.setViewOffset(innerWidth, innerHeight, 0, innerHeight * 0.13, innerWidth, innerHeight); else if (kamera.view?.enabled) kamera.clearViewOffset();
+  const unter = unterwasser && kamera.position.y < SEE.y && Math.hypot(kamera.position.x - SEE.x, kamera.position.z - SEE.z) < SEE.r + 20;
+  if (unter) { szene.fog.color.copy(trueb.set(T.see.farbe).multiplyScalar(0.75)); szene.fog.near = 6; szene.fog.far = 75; } else { szene.fog.color.set(T.nebel[0]); szene.fog.near = T.nebel[1]; szene.fog.far = T.nebel[2]; }
   // Schatten in ganzen Schritten nachführen, sonst flimmern die Kanten
   sonne.target.position.set(Math.round(f.x / 4) * 4, Math.round(f.y / 4) * 4, Math.round(f.z / 4) * 4); sonne.position.copy(sonne.target.position).add(SONNE);
 }
@@ -264,6 +282,7 @@ function zeichneGrundkarte() {
   k.lineCap = k.lineJoin = 'round';
   k.fillStyle = T.see.farbe; k.beginPath(); k.arc(q(-SEE.x), q(-SEE.z), SEE.r * m, 0, 7); k.fill();
   // Karte zeigt +z nach oben und +x nach links, passend zum Blick in Fahrtrichtung
+  if (bahn) { k.setLineDash([9, 6]); k.strokeStyle = '#e8322c'; k.lineWidth = 4; k.beginPath(); bahn.lagen.forEach(({ p }, i) => k[i ? 'lineTo' : 'moveTo'](q(-p[0]), q(-p[2]))); k.stroke(); k.setLineDash([]); }
   for (const [dick, f] of [[9, () => '#ffffff'], [5, s => T.strasse[s.art][0]]]) for (const s of STRASSEN) {
     k.strokeStyle = f(s); k.lineWidth = dick; k.beginPath(); s.stellen.forEach((p, i) => k[i ? 'lineTo' : 'moveTo'](q(-p.x), q(-p.z))); k.stroke();
   }
@@ -273,6 +292,7 @@ function zeichneKarte() {
   const n = karte.width, m = n / 740, f = fahrzeug;
   kk.clearRect(0, 0, n, n); kk.drawImage(grundkarte, 0, 0);
   if (f.flug || sammlung.fluegel) for (const d of luft.ringe) if (!d.weg) { kk.fillStyle = d.art === 'gold' ? '#ffe04a' : '#4fd6ff'; kk.beginPath(); kk.arc((370 - d.x) * m, (370 - d.z) * m, 4.5, 0, 7); kk.fill(); }
+  if (bahn) { kk.fillStyle = '#ffe04a'; kk.strokeStyle = '#14263b'; kk.lineWidth = 3; kk.beginPath(); kk.arc((370 - TOR.x) * m, (370 - TOR.z) * m, 9, 0, 7); kk.fill(); kk.stroke(); }
   kk.save(); kk.translate((370 - f.x) * m, (370 - f.z) * m); kk.rotate(-f.w);
   kk.fillStyle = '#ff4a12'; kk.strokeStyle = '#fff'; kk.lineWidth = 3; kk.beginPath(); kk.moveTo(0, -14); kk.lineTo(10, 11); kk.lineTo(0, 5); kk.lineTo(-10, 11); kk.closePath(); kk.stroke(); kk.fill(); kk.restore();
 }
@@ -290,6 +310,7 @@ const GEFUNDEN = {
     if (e.nummer % 5 === 0) melde(`${e.nummer} Ringe!`);
   },
   gewitter: () => { klang.donner(); wackeln = 0.6; melde('Gewitter! Das kostet Flugzeit'); },
+  blase: () => { klang.ton([392, 587, 880], 0.06, 0.12, 'sine'); melde('Frische Luft!'); },
   ballon: () => { klang.ton([220, 440, 330], 0.08, 0.16, 'sine'); melde('Boing!'); },
 };
 const beruehrung = matchMedia('(pointer: coarse)').matches;
@@ -302,8 +323,8 @@ function zeigeVorrat() {
     $('boosts').setAttribute('aria-label', `${sammlung.boosts} von ${BOOST.vorrat} Superboosts`); $('fluegel').classList.toggle('voll', !!sammlung.fluegel); $('paare').textContent = sammlung.fluegel > 1 ? '×' + sammlung.fluegel : '';
   }
   $('kaufen').hidden = !!f.flug || sammlung.sterne < FLUEGEL_PREIS || sammlung.fluegel >= FLUG.paare;
-  const rest = f.flug ? f.flug.rest / FLUG.laengstens : f.boost / BOOST.dauer;
-  $('kraft').style.visibility = rest > 0 ? 'visible' : 'hidden'; $('kraft').firstElementChild.style.width = rest * 100 + '%'; $('kraft').classList.toggle('fliegt', !!f.flug);
+  const rest = f.tauch ? f.tauch.luft / LUFT.dauer : f.flug ? f.flug.rest / FLUG.laengstens : f.boost / BOOST.dauer;
+  $('kraft').style.visibility = rest > 0 ? 'visible' : 'hidden'; $('kraft').firstElementChild.style.width = rest * 100 + '%'; $('kraft').classList.toggle('fliegt', !!f.flug); $('kraft').classList.toggle('taucht', !!f.tauch); $('kraft').classList.toggle('knapp', !!f.tauch && f.tauch.luft < LUFT.knapp);
 }
 
 // ---------- Ablauf ----------
@@ -331,6 +352,12 @@ function verarbeite(ereignisse) {
       for (let i = 0; i < 12; i++) korn(fahrzeug.x, fahrzeug.y, fahrzeug.z, 'staub', 2);
       if (e.luftzeit > 0.7) melde(`${e.luftzeit.toFixed(1).replace('.', ',')} Sekunden ${e.geflogen ? `geflogen, ${e.ringe} ${e.ringe === 1 ? 'Ring' : 'Ringe'}` : 'in der Luft'}!`);
     }
+    if (e.art === 'eingetaucht') { klang.rumms(9, 300); for (let i = 0; i < 25; i++) korn(fahrzeug.x, SEE.y, fahrzeug.z, 'wasser', 2.4); melde(T.see.text); }
+    if (e.art === 'aufgetaucht') { klang.rumms(5, 400); for (let i = 0; i < 12; i++) korn(fahrzeug.x, SEE.y, fahrzeug.z, 'wasser', 1.6); melde('Puh, wieder an der Luft!'); }
+    if (e.art === 'luftknapp') { klang.ton([740, 0.001, 740], 0.12, 0.1, 'sine'); melde('Schnell nach oben, die Luft wird knapp!'); }
+    if (e.art === 'luftleer') { klang.rumms(7, 200); melde('Luft alle! Zurück auf die Straße'); kameraSprung = true; }
+    if (e.art === 'bahnstart') { klang.ton([392, 494, 587, 784], 0.1, 0.12, 'triangle'); melde('Festhalten, los geht’s!'); }
+    if (e.art === 'bahnfahrt') { klang.ton([523, 659, 784, 1047], 0.1); melde('Achterbahn geschafft! Noch eine Runde?'); }
     if (e.art === 'wasser') { klang.rumms(9, 300); melde(T.see.text); kameraSprung = true; }
   }
 }
@@ -348,11 +375,12 @@ function bild(jetzt) {
     for (rest += dt; rest >= SCHRITT; rest -= SCHRITT) fahrzeug.schritt(SCHRITT, e);
     for (const g of sammlung.schritt(dt, fahrzeug)) GEFUNDEN[g.art](g);
     for (const g of luft.schritt(dt, fahrzeug)) GEFUNDEN[g.art](g);
+    if (unterwasser) for (const g of unterwasser.schritt(fahrzeug)) GEFUNDEN[g.art](g);
     verarbeite(fahrzeug.ereignisse); zeigeVorrat(); klang.fahrt(fahrzeug, e.gas, AUTOS[nr].id === 'kraxler' ? 0.62 : 1);
     $('tacho').textContent = Math.round(fahrzeug.tempo * 3.6); zeichneKarte();
   }
   if (meldungEnde && jetzt > meldungEnde) { $('meldung').classList.remove('da'); meldungEnde = 0; }
-  zeigeAuto(Math.max(dt, 1e-3), e); stauben(dt); dinge.zeichne(dt, zeit, fahrzeug.x, fahrzeug.z); extras.zeichne(dt, zeit, fahrzeug, sammlung.fluegel); himmel.zeichne(dt, zeit); haeuser.schritt(dt, fahrzeug); abriss.zeichne(dt, zeit); fuehreKamera(dt); welt.aktualisiere(dt, zeit, kamera);
+  zeigeAuto(Math.max(dt, 1e-3), e); stauben(dt); dinge.zeichne(dt, zeit, fahrzeug.x, fahrzeug.z); extras.zeichne(dt, zeit, fahrzeug, sammlung.fluegel); himmel.zeichne(dt, zeit); haeuser.schritt(dt, fahrzeug); abriss.zeichne(dt, zeit); fuehreKamera(dt); blasen?.zeichne(zeit); welt.aktualisiere(dt, zeit, kamera, fahrzeug);
   renderer.render(szene, kamera);
 }
 
@@ -363,7 +391,7 @@ if (location.hash === '#test') {
   // Für automatische Prüfungen: Bilder nur auf Abruf, mit fester Zeitfolge
   let t = zuletzt;
   window.spiel = {
-    get fahrzeug() { return fahrzeug; }, get sammlung() { return sammlung; }, get luft() { return luft; }, get haeuser() { return haeuser; }, get welt() { return welt; },
+    get fahrzeug() { return fahrzeug; }, get sammlung() { return sammlung; }, get luft() { return luft; }, get haeuser() { return haeuser; }, get welt() { return welt; }, get bahn() { return bahn; }, get unterwasser() { return unterwasser; }, kamera,
     waehle, losfahren, renderer, tasten, THEMEN, betrete: id => { wunschWelt = THEMEN.findIndex(t => t.id === id); zeigeWelt(); betreteWelt(); },
     kreis: v => { kreis = v; }, springe: () => { kameraSprung = true; },
     /** Auto frei ansehen, z. B. zum Vergleich mit den Fotos: Winkel um das Auto, Höhenwinkel, Bildbreite in Metern; welt = Landschaft mitzeichnen */
