@@ -1,4 +1,5 @@
 // Fahrphysik: bewusst einfach und gutmütig ("Spielzeug-Gefühl"), ohne Browser testbar.
+import { BAUM } from './baeume.js';
 import { hoehe, bodenHoehe, aufRampe, abstandStrasse, naechsteStelle, klemm, SEE, RAND, LOOPING, loopingSpur } from './gelaende.js';
 
 export const SCHRITT = 1 / 120;
@@ -256,6 +257,13 @@ export class Fahrzeug {
       for (const h of this.hindernisse.nahe(px, pz)) {
         if (h.weg || this.y > h.oben) continue;             // weg = eingestürzt
         const b = beruehrung(h, px, pz, r);
+        if (b && h.baum) {                                  // Bäume fallen um, das Auto fährt etwas langsamer weiter
+          const v = Math.hypot(this.vx, this.vz);
+          if (v > BAUM.ab) {
+            h.weg = true; this.ereignisse.push({ art: 'baum', hindernis: h, wucht: v, dx: this.vx / v, dz: this.vz / v });
+            this.vx *= BAUM.bremst; this.vz *= BAUM.bremst; continue;
+          }
+        }
         if (b) this.#abprallen(b, { hindernis: h, x: px - b.nx * r, y: this.y, z: pz - b.nz * r });
       }
     }

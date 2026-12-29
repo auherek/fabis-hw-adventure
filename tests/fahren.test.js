@@ -7,6 +7,7 @@ import { Sammlung } from '../js/sammeln.js';
 import { Luftraum } from '../js/luft.js';
 import { FLUG, LUFT } from '../js/fahren.js';
 import { Unterwasser } from '../js/tauchen.js';
+import { Baeume, BAUM } from '../js/baeume.js';
 import { THEMEN } from '../js/themen.js';
 import { Haeuser, ABRISS, risse, zerlege } from '../js/haeuser.js';
 
@@ -314,4 +315,22 @@ test('Trümmer fallen, kommen zur Ruhe, und das Haus steht später wieder', () =
   for (const q of teile) { const ueber = q.y - g.bodenHoehe(q.x, q.z); assert.ok(ueber > 0 && ueber < 2.6, `${ueber.toFixed(1)} m`); assert.ok(Math.hypot(q.x, q.z - 40) < 16); }
   haeuser.schritt(ABRISS.wiederNach, f); assert.ok(plan.hindernis.weg, 'nicht, solange das Auto daneben steht');
   f.setze(0, -60, 0); assert.equal(haeuser.schritt(0.1, f).length, 1); assert.ok(!plan.hindernis.weg && !haus.schaden && !haus.risse.length);
+});
+
+const baumprobe = (auto, tempo) => {
+  const h = new Hindernisse(), baum = { x: 0, z: 20, y: g.bodenHoehe(0, 20), s: 1.2, hoch: 7, w: 0 }, hindernis = { x: 0, z: 20, r: 0.48, oben: 99, baum };
+  h.dazu(hindernis); const f = new Fahrzeug(auto.werte, h); f.setze(0, 10, 0); f.vz = tempo; return { f, hindernis, baum };
+};
+test('Ein angefahrener Baum fällt in Fahrtrichtung um, das Auto fährt weiter, später wächst er nach', () => {
+  for (const auto of AUTOS) {
+    const { f, hindernis, baum } = baumprobe(auto, 15), b = new Baeume(); fahre(f, 1.5, { gas: 1 });
+    const e = f.ereignisse.filter(e => e.art === 'baum'); assert.equal(e.length, 1, auto.name); assert.ok(f.z > 24 && f.tempo > 8 && hindernis.weg);
+    b.faelle(e[0]); let auf = 0, zeit = 0; for (; !baum.zeit && zeit < 6; zeit += 1 / 60) auf += b.schritt(1 / 60, f).length;
+    assert.equal(auf, 1); assert.ok(zeit > 0.6 && zeit < 4, `${zeit.toFixed(1)} s`); assert.ok(baum.dz > 0.95 && baum.kipp > 1.2 && baum.kipp < 1.9);
+    f.setze(0, 25, 0); for (let i = 0; i < BAUM.liegt * 60 * 1.2; i++) b.schritt(1 / 60, f); assert.ok(hindernis.weg, 'wächst nicht neben dem Auto nach');
+    f.setze(0, 90, 0); for (let i = 0; i < 120; i++) b.schritt(1 / 60, f); b.aufraeumen(); assert.ok(!hindernis.weg && baum.kipp === 0 && baum.gross === 1 && !b.aktiv.length);
+  }
+});
+test('Ganz sachtes Anstupsen fällt keinen Baum und lässt nicht hindurch', () => {
+  const { f, hindernis } = baumprobe(AUTOS[0], 2.5); fahre(f, 6, f => ({ gas: f.tempo < 2 ? 0.1 : 0 })); assert.ok(!hindernis.weg && f.z < 19);
 });

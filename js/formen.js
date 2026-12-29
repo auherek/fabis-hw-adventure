@@ -102,6 +102,7 @@ export function kachel(szene, geo, stoff, plaetze) {
   plaetze.forEach((p, i) => {
     d.position.set(p.x, p.y, p.z); d.rotation.set(0, p.w ?? 0, 0); d.scale.setScalar(p.s ?? 1); d.updateMatrix(); m.setMatrixAt(i, d.matrix);
     m.setColorAt(i, c.setScalar(p.hell ?? 1));
+    if (p.hoch) Object.assign(p, { netz: m, nr: i });             // Bäume, siehe baeume.js
   });
   m.castShadow = m.receiveShadow = true; m.computeBoundingSphere(); szene.add(m);
   return m;

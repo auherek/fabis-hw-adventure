@@ -99,6 +99,12 @@ Straßennetz, Rampen und Looping sind in allen Welten gleich. Weitere Ideen: Rit
 - [x] Neue Welten: Kinderzimmer, Spukland, Pirateninsel
 - [ ] Mit Fabian ausprobieren: Luftvorrat, Kamera auf der Achterbahn, ob das Spukland zu gruselig oder zu dunkel ist
 
+## Phase 4g: Bäume fällen, Ich-Sicht (29.12.2026)
+
+- [x] Angefahrene Bäume, Palmen, Kakteen, Buntstifte und Lutscher kippen in Fahrtrichtung um und wachsen nach 45 Sekunden nach, sobald das Auto weg ist (`BAUM` in `baeume.js`)
+- [x] Vierte Kamera: Ich-Sicht mit Lenkrad, auch im Looping, unter Wasser und auf der Achterbahn
+- [ ] Mit Fabian ausprobieren: Wird in der Ich-Sicht jemandem schwindlig? Bremsen Bäume genug?
+
 ## Phase 4e: Ideen (noch nicht entschieden)
 
 - Steilkurven und zweiter Looping

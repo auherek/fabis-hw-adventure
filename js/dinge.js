@@ -38,6 +38,33 @@ export class Dinge {
   }
 }
 
+/** Kippt die einzelnen Bäume im gemeinsamen Netz. */
+export class Waldarbeit {
+  constructor() { this.hilf = new THREE.Object3D(); this.achse = new THREE.Vector3(); this.q = new THREE.Quaternion(); this.oben = new THREE.Vector3(0, 1, 0); }
+  zeichne(baeume) {
+    for (const b of baeume.aktiv) if (b.neu) {
+      const h = this.hilf; h.position.set(b.x, b.y, b.z); h.scale.setScalar(b.s * b.gross);
+      h.quaternion.setFromAxisAngle(this.achse.set(b.dz, 0, -b.dx), b.kipp).multiply(this.q.setFromAxisAngle(this.oben, b.w)); h.updateMatrix();
+      b.netz.setMatrixAt(b.nr, h.matrix); b.netz.instanceMatrix.needsUpdate = true;
+      if (!b.netz.userData.weiter) { b.netz.userData.weiter = true; b.netz.boundingSphere.radius += 12; }
+    }
+    baeume.aufraeumen();
+  }
+}
+/** Armaturenbrett mit Lenkrad für die Ich-Sicht; hängt an der Kamera und liegt immer obenauf. */
+export class Lenkrad {
+  constructor(kamera) {
+    this.gruppe = new THREE.Group(); this.rad = new THREE.Group(); let ordnung = 900;
+    const dazu = (ziel, geo, farbe, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: farbe, roughness: 0.55, depthTest: false, depthWrite: false, transparent: true, fog: false })); m.position.set(x, y, z); m.renderOrder = ordnung++; m.frustumCulled = false; ziel.add(m); return m; };
+    this.brett = dazu(this.gruppe, new THREE.CylinderGeometry(3.2, 3.2, 0.5, 48, 1).rotateX(Math.PI / 2).scale(1, 0.12, 1), '#23272e', 0, -0.93, -1.05);
+    for (const w of [0, 2.2, -2.2]) dazu(this.rad, new THREE.BoxGeometry(0.06, 0.27, 0.03).translate(0, -0.14, 0).rotateZ(w), '#3b4148');
+    dazu(this.rad, new THREE.TorusGeometry(0.29, 0.034, 10, 40), '#15181d'); dazu(this.rad, new THREE.CylinderGeometry(0.085, 0.085, 0.04, 24).rotateX(Math.PI / 2), '#ff5a13');
+    dazu(this.rad, new THREE.BoxGeometry(0.05, 0.075, 0.075), '#ffd23c', 0, 0.29, 0);       // Marke oben, damit man die Drehung sieht
+    this.rad.position.set(0, -0.5, -1); this.gruppe.add(this.rad); kamera.add(this.gruppe);
+  }
+  zeichne(sichtbar, lenk, seiten) { this.gruppe.visible = sichtbar; this.rad.scale.setScalar(Math.min(1, 0.35 + seiten * 0.6)); this.rad.rotation.z = -lenk * 1.5; }
+}
+
 /** Luftblasen auf dem Grund des Sees. */
 export class Blasen {
   constructor(szene, unterwasser) {

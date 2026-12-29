@@ -33,7 +33,7 @@ Was die Automatik nicht sieht. Der Reihe nach abhaken, Abweichungen unten unter 
 - [ ] 2.2.2 (T, H) Gas und Lenken gleichzeitig mit zwei Daumen, keine Taste bleibt hängen, die Seite zoomt und scrollt nicht
 - [ ] 2.2.3 Kind kommt ohne Hilfe zurecht: Dorf, Ringstraße, Rampe
 - [ ] 2.2.4 Alle drei Rampen: Sprung klappt, Landung wirkt glaubwürdig, Luftzeit wird gemeldet
-- [ ] 2.2.5 Gegen Haus, Baum, großen Stein und an den Weltrand fahren: Auto prallt ab und bleibt nicht stecken
+- [ ] 2.2.5 Gegen Haus, großen Stein und an den Weltrand fahren: Auto prallt ab und bleibt nicht stecken
 - [ ] 2.2.18 Mehrmals gegen Haus, Scheune und Windmühle fahren: Risse sind zu sehen, Ton passt, Einsturz macht Spaß und ruckelt nicht (T, H)
 - [ ] 2.2.19 Durch die Trümmer fahren, wegfahren, nach einer Minute zurückkommen: Haus steht wieder
 - [ ] 2.2.6 In den See fahren: Auto taucht, Luftbalken ist verständlich, Blasen helfen, Herausfahren klappt; ohne Luft zurück auf die Straße
@@ -63,10 +63,13 @@ Was die Automatik nicht sieht. Der Reihe nach abhaken, Abweichungen unten unter 
 - [ ] 2.2.25 Achterbahn: Tor ist über den gelben Punkt auf der Karte zu finden, Fahrt macht Spaß, niemandem wird schwindlig
 - [ ] 2.2.26 Spukland ist hell genug und nicht zu gruselig
 
+- [ ] 2.2.27 Baum anfahren: fällt in Fahrtrichtung um, Ton passt, Auto fährt weiter; im Wald ruckelt nichts (T, H)
+- [ ] 2.2.28 Ich-Sicht (Kamera viermal wechseln): Lenkrad dreht richtig herum, niemandem wird schwindlig
+
 ### 2.3 Anzeige und Ton
 
 - [ ] 2.3.1 Pfeil auf der Karte zeigt in Fahrtrichtung und stimmt mit der Straße überein
-- [ ] 2.3.2 Alle drei Kameras, die Kamera taucht nicht in Hügel oder Häuser ein
+- [ ] 2.3.2 Alle vier Kameras, die Kamera taucht nicht in Hügel oder Häuser ein
 - [ ] 2.3.3 Motor, Reifen, Hupe je Auto und Stummschalten; Lautstärke angenehm
 - [ ] 2.3.4 (T, H) Ton kommt nach „Losfahren“ (auf iPhone und iPad auch mit Stummschalter prüfen)
 

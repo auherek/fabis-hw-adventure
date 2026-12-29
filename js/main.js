@@ -6,7 +6,8 @@ import { Fahrzeug, Hindernisse, SCHRITT, BOOST, FLUG, LUFT } from './fahren.js';
 import { Sammlung, STERNE_FUER_BOOST, FLUEGEL_PREIS } from './sammeln.js';
 import { Unterwasser } from './tauchen.js';
 import { Bahn, TOR } from './bahn.js';
-import { Dinge, Extras, Himmel, Blasen } from './dinge.js';
+import { Baeume } from './baeume.js';
+import { Dinge, Extras, Himmel, Blasen, Waldarbeit, Lenkrad } from './dinge.js';
 import { Luftraum } from './luft.js';
 import { Haeuser } from './haeuser.js';
 import { Abriss } from './abriss.js';
@@ -36,10 +37,10 @@ sonne.castShadow = true; sonne.shadow.mapSize.set(2048, 2048); sonne.shadow.norm
 Object.assign(sonne.shadow.camera, { left: -65, right: 65, top: 65, bottom: -65, near: 10, far: 260 });
 szene.add(sonne, sonne.target);
 
-const klang = new Klang(), extras = new Extras();
+const klang = new Klang(), extras = new Extras(), waldarbeit = new Waldarbeit(), lenkrad = new Lenkrad(kamera); szene.add(kamera);
 // Alles, was zur gewählten Welt gehört. Beim Wechsel wird es weggeworfen und neu gebaut.
 let T, weltNr = Math.max(0, THEMEN.findIndex(t => t.id === speicher.lies('welt')));
-let boden, hindernisse, welt, sammlung, dinge, luft, himmel, haeuser, abriss, bahn, unterwasser, blasen;
+let boden, hindernisse, welt, sammlung, dinge, luft, himmel, haeuser, abriss, bahn, unterwasser, blasen, baeume;
 function wegwerfen(gruppe) {
   gruppe.removeFromParent();
   gruppe.traverse(o => {
@@ -59,7 +60,7 @@ function oeffneWelt(neu) {
   sammlung = new Sammlung(tauchbar); if (boosts !== undefined) Object.assign(sammlung, { boosts, sterne, gesamt, fluegel });
   dinge = new Dinge(boden, sammlung.dinge); luft = new Luftraum(); himmel = new Himmel(boden, luft);
   unterwasser = tauchbar && T.umwelt.see !== 'frei' ? new Unterwasser() : null; blasen = unterwasser && new Blasen(boden, unterwasser);
-  haeuser = new Haeuser(welt.bauten); abriss = new Abriss(boden, haeuser);
+  haeuser = new Haeuser(welt.bauten); abriss = new Abriss(boden, haeuser); baeume = new Baeume();
   const [sf, ss, oben, unten, hs] = T.licht;
   sonne.color.set(sf); sonne.intensity = ss; himmelslicht.color.set(oben); himmelslicht.groundColor.set(unten); himmelslicht.intensity = hs;
   szene.fog = new THREE.Fog(...T.nebel); document.body.style.background = T.himmel[1];
@@ -76,11 +77,17 @@ let zustand = 'garage', nr = Math.max(0, AUTOS.findIndex(a => a.id === speicher.
 let auto, fahrzeug;
 const gebaut = new Map();
 
+/** Platz der Ich-Sicht: über der Windschutzscheibe, gemessen am fertigen Auto, damit nichts vor der Kamera steht. */
+function augenhoehe({ gruppe }, plan) {
+  const z = plan.raeder.vorn - 0.9, strahl = new THREE.Raycaster(); let y = 1.1; gruppe.updateMatrixWorld(true);
+  for (let l = -0.35; l <= 1; l += 0.15) for (const x of [-0.3, 0, 0.3]) { strahl.set(new THREE.Vector3(x, 9, z + l), new THREE.Vector3(0, -1, 0)); const t = strahl.intersectObject(gruppe, true)[0]; if (t) y = Math.max(y, t.point.y + 0.32 - Math.max(0, l) * 0.12); }
+  return new THREE.Vector3(0, y, z);
+}
 function waehle(neu) {
   nr = (neu + AUTOS.length) % AUTOS.length;
   const plan = AUTOS[nr];
   if (auto) szene.remove(auto.gruppe);
-  if (!gebaut.has(plan.id)) gebaut.set(plan.id, baueAuto(plan));
+  if (!gebaut.has(plan.id)) { const neu = baueAuto(plan); neu.auge = augenhoehe(neu, plan); gebaut.set(plan.id, neu); }
   auto = gebaut.get(plan.id); extras.gruppe.removeFromParent(); szene.add(auto.gruppe); extras.anbauen(auto, plan);
   fahrzeug = new Fahrzeug(plan.werte, hindernisse, T.umwelt); fahrzeug.strecke = bahn; fahrzeug.setze(START.x, START.z, START.w);
   Object.assign(optik, { nick: 0, roll: 0, neigung: 0, seit: 0, feder: 0, federV: 0 });
@@ -111,7 +118,7 @@ function eingabe() {
 const aktionen = {
   KeyR: () => { fahrzeug.zurueckAufStrasse(); kameraSprung = true; },
   ShiftLeft: () => boosten(), ShiftRight: () => boosten(), Enter: () => boosten(), KeyF: () => kaufen(),
-  KeyC: () => { sicht = (sicht + 1) % SICHTEN.length; },
+  KeyC: () => { sicht = (sicht + 1) % SICHTEN.length; kameraSprung = true; melde(SICHTEN[sicht].name); },
   KeyH: () => AUTOS[nr].id === 'katze' ? klang.miau() : klang.ton(...HUPEN[AUTOS[nr].id] ?? [[440], 0.4]),
   KeyM: () => { const aus = klang.an; klang.stumm(aus); speicher.schreib('stumm', aus ? '1' : ''); $('ton').setAttribute('aria-pressed', String(aus)); $('ton').classList.toggle('aus', aus); },
   Escape: () => zurGarage(),
@@ -211,7 +218,7 @@ let naechstes = 0, staubRest = 0;
 function korn(x, y, z, art, wucht = 1) {
   const k = koerner[naechstes], r = () => Math.random() - 0.5;
   Object.assign(k, { t: 0, x: x + r() * 0.6, y: y + 0.2, z: z + r() * 0.6, vx: r() * 3 * wucht, vy: 1 + Math.random() * 1.6 * wucht, vz: r() * 3 * wucht, gr: (0.2 + Math.random() * 0.35) * (wucht < 1 ? 0.45 : 1) });
-  staub.setColorAt(naechstes, ton.set(art === 'rauch' ? '#f2f2f2' : art === 'wasser' ? '#bfeaff' : art === 'putz' ? '#ddd3c2' : T.staub)); staub.instanceColor.needsUpdate = true;
+  staub.setColorAt(naechstes, ton.set(art === 'rauch' ? '#f2f2f2' : art === 'wasser' ? '#bfeaff' : art === 'putz' ? '#ddd3c2' : art === 'laub' ? '#7fa04a' : T.staub)); staub.instanceColor.needsUpdate = true;
   naechstes = (naechstes + 1) % ST;
 }
 function stauben(dt) {
@@ -230,7 +237,8 @@ function stauben(dt) {
 }
 
 // ---------- Kamera ----------
-const SICHTEN = [{ weit: 8.2, hoch: 3.3, blick: 1.3 }, { weit: 14, hoch: 6.5, blick: 1 }, { weit: 5.4, hoch: 2, blick: 1.5 }];
+const SICHTEN = [{ name: 'Kamera: hinter dem Auto', weit: 8.2, hoch: 3.3, blick: 1.3 }, { name: 'Kamera: weit weg', weit: 14, hoch: 6.5, blick: 1 }, { name: 'Kamera: ganz nah', weit: 5.4, hoch: 2, blick: 1.5 }, { name: 'Du sitzt am Steuer!', weit: 5.4, hoch: 2, blick: 1.5, innen: true }];
+const wende = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.07, Math.PI, 0, 'YXZ'));
 let sicht = 0, kameraSprung = true, kw = 0, kreis = 2.5, kh = 0;
 const ziel = new THREE.Vector3(), ziel2 = new THREE.Vector3(), zuschauer = new THREE.Vector3(), mitte = new THREE.Vector3();
 let schau = 0, wackeln = 0, schiene = 0;
@@ -263,7 +271,13 @@ function fuehreKamera(dt) {
     if (schiene > 0.01) { kamera.position.lerp(schienenOrt, schiene); if (f.bahn) { ziel.lerp(ziel2.copy(p).addScaledVector(schienenOben, 1.2), schiene); kamera.up.lerp(schienenOben, schiene).normalize(); } } else { schiene = 0; schienenOben.set(0, 1, 0); }
     if (wackeln > 0) { wackeln = Math.max(0, wackeln - dt); ziel.x += Math.sin(zeit * 60) * wackeln * 0.6; ziel.y += Math.cos(zeit * 47) * wackeln * 0.6; }
     kamera.lookAt(ziel);
+    // Ich-Sicht: fest im Auto, auch im Looping und auf der Achterbahn
+    if (S.innen) {
+      const g = auto.gruppe; g.updateMatrixWorld(); kamera.position.copy(auto.auge).applyMatrix4(g.matrixWorld); kamera.quaternion.copy(g.quaternion).multiply(wende);
+      if (wackeln > 0) kamera.position.y += Math.sin(zeit * 60) * wackeln * 0.12;
+    }
   }
+  lenkrad.zeichne(zustand === 'fahrt' && !!SICHTEN[sicht].innen, f.lenk, kamera.aspect);
   const fov = zustand === 'garage' ? 45 : 58 + 16 * klemm(f.tempo / 44, 0, 1) + (f.boost > 0 ? 9 : 0);
   if (Math.abs(fov - kamera.fov) > 0.05) { kamera.fov += (fov - kamera.fov) * (1 - Math.exp(-dt * 4)); kamera.updateProjectionMatrix(); }
   // In der Garage rückt das Auto nach oben, darunter steht die Auswahl
@@ -343,6 +357,11 @@ function getroffen({ art, haus, noch }, e) {
 function verarbeite(ereignisse) {
   for (const e of ereignisse.splice(0)) {
     if (e.art === 'stoss') { const t = haeuser.treffer(e); if (t) getroffen(t, e); else klang.rumms(e.wucht); optik.federV += Math.min(1.5, e.wucht * 0.1); }
+    if (e.art === 'baum') {
+      const b = baeume.faelle(e); klang.brich(); optik.federV += Math.min(1.2, e.wucht * 0.05);
+      for (let i = 0; i < 8; i++) korn(b.x, b.y + 1 + Math.random() * 2, b.z, 'laub', 1.4);
+      if (baeume.gefaellt === 1) melde('Baum fällt!'); else if (baeume.gefaellt % 10 === 0) melde(`${baeume.gefaellt} Bäume umgefahren!`);
+    }
     if (e.art === 'looping') { klang.ton([523, 659, 784, 1047], 0.1); melde('Looping geschafft!'); }
     if (e.art === 'abgestuerzt' || e.art === 'zurueckgerollt') melde('Zu langsam! Mit Superboost klappt es.');
     if (e.art === 'abgehoben') { sammlung.abgehoben(); klang.ton([392, 523, 659, 784], 0.09, 0.12, 'triangle'); melde('Du fliegst! Durch die Ringe lenken'); }
@@ -380,7 +399,7 @@ function bild(jetzt) {
     $('tacho').textContent = Math.round(fahrzeug.tempo * 3.6); zeichneKarte();
   }
   if (meldungEnde && jetzt > meldungEnde) { $('meldung').classList.remove('da'); meldungEnde = 0; }
-  zeigeAuto(Math.max(dt, 1e-3), e); stauben(dt); dinge.zeichne(dt, zeit, fahrzeug.x, fahrzeug.z); extras.zeichne(dt, zeit, fahrzeug, sammlung.fluegel); himmel.zeichne(dt, zeit); haeuser.schritt(dt, fahrzeug); abriss.zeichne(dt, zeit); fuehreKamera(dt); blasen?.zeichne(zeit); welt.aktualisiere(dt, zeit, kamera, fahrzeug);
+  zeigeAuto(Math.max(dt, 1e-3), e); stauben(dt); dinge.zeichne(dt, zeit, fahrzeug.x, fahrzeug.z); extras.zeichne(dt, zeit, fahrzeug, sammlung.fluegel); himmel.zeichne(dt, zeit); for (const b of baeume.schritt(dt, fahrzeug)) { if (Math.hypot(b.x - fahrzeug.x, b.z - fahrzeug.z) < 60) klang.rumms(5, 90); for (let i = 1; i < 6; i++) { const l = i / 5 * b.hoch * b.s; korn(b.x + b.dx * l, bodenHoehe(b.x + b.dx * l, b.z + b.dz * l), b.z + b.dz * l, 'staub', 1.3); } } waldarbeit.zeichne(baeume); haeuser.schritt(dt, fahrzeug); abriss.zeichne(dt, zeit); fuehreKamera(dt); blasen?.zeichne(zeit); welt.aktualisiere(dt, zeit, kamera, fahrzeug);
   renderer.render(szene, kamera);
 }
 
@@ -391,7 +410,7 @@ if (location.hash === '#test') {
   // Für automatische Prüfungen: Bilder nur auf Abruf, mit fester Zeitfolge
   let t = zuletzt;
   window.spiel = {
-    get fahrzeug() { return fahrzeug; }, get sammlung() { return sammlung; }, get luft() { return luft; }, get haeuser() { return haeuser; }, get welt() { return welt; }, get bahn() { return bahn; }, get unterwasser() { return unterwasser; }, kamera,
+    get fahrzeug() { return fahrzeug; }, get sammlung() { return sammlung; }, get luft() { return luft; }, get haeuser() { return haeuser; }, get welt() { return welt; }, get bahn() { return bahn; }, get baeume() { return baeume; }, get hindernisse() { return hindernisse; }, sehe: n => { sicht = n; kameraSprung = true; }, get unterwasser() { return unterwasser; }, kamera,
     waehle, losfahren, renderer, tasten, THEMEN, betrete: id => { wunschWelt = THEMEN.findIndex(t => t.id === id); zeigeWelt(); betreteWelt(); },
     kreis: v => { kreis = v; }, springe: () => { kameraSprung = true; },
     /** Auto frei ansehen, z. B. zum Vergleich mit den Fotos: Winkel um das Auto, Höhenwinkel, Bildbreite in Metern; welt = Landschaft mitzeichnen */

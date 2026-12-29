@@ -24,6 +24,10 @@ Sammeln: Blitze geben Superboosts, 10 Sterne ebenfalls. Für 10 Sterne gibt es e
 
 Welten: Land, Stadt, Weltraum, Wüste, Winter, Achterbahn, Wolkenland, Unter Wasser, Dinoland, Bonbonland, Kinderzimmer, Spukland und Pirateninsel, wählbar in der Garage. Das Straßennetz ist überall gleich, Landschaft und Fahrgefühl sind verschieden.
 
+Bäume: Wer einen Baum anfährt, wirft ihn um und wird etwas langsamer. Später wächst er nach.
+
+Kamera: C schaltet zwischen hinter dem Auto, weit weg, ganz nah und Ich-Sicht am Steuer um.
+
 Tauchen: Im See fährt das Auto unter Wasser weiter, solange die Luft reicht (15 Sekunden). Luftblasen füllen sie auf, jede einmal je Tauchgang. Ist sie leer, geht es zurück auf die Straße. In der Unterwasserwelt gibt es keine Luftgrenze, Lava setzt sofort zurück.
 
 Achterbahn: In der gleichnamigen Welt führt ein Tor (gelber Punkt auf der Karte) auf die Schienen. Gas macht schneller, Bremse langsamer, R steigt aus.
@@ -39,6 +43,7 @@ Häuser: Wer gegen ein Haus, die Scheune oder die Windmühle fährt, macht Risse
 - js/fahren.js: Fahrphysik und Zusammenstöße (nur Rechnung)
 - js/sammeln.js: Plätze, Vorrat und Nachwachsen der Sammelstücke (nur Rechnung)
 - js/luft.js: Himmelsrunde mit Ringen, Wolken und Ballons (nur Rechnung)
+- js/baeume.js: umfallende Bäume (nur Rechnung)
 - js/tauchen.js: Luftblasen im See; js/bahn.js: Verlauf der Achterbahn (beides nur Rechnung)
 - js/haeuser.js: Schaden, Risse und Trümmer der Häuser (nur Rechnung), js/abriss.js zeichnet sie
 - js/themen.js: die Welten als Daten (hier kommen neue Welten dazu)

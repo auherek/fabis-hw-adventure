@@ -58,6 +58,8 @@ export class Klang {
     this.rumms(Math.min(12, 5 + wucht * 0.4), 120);
     if (this.k) for (const [t, hz] of [[60, 900], [130, 700], [230, 1100]]) setTimeout(() => this.rumms(3.5, hz), t);
   }
+  /** Ein Baum bricht ab */
+  brich() { this.rumms(6, 260); if (this.k) for (const [t, hz] of [[50, 1200], [120, 800]]) setTimeout(() => this.rumms(3, hz), t); }
   /** Poltern beim Einsturz */
   poltern() {
     this.rumms(13, 45);

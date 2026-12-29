@@ -1,6 +1,6 @@
 // Screenshots und Startprüfung im echten Browser. Aufruf: npm run shots
-// Nur einzelne Gruppen: npm run shots -- vergleich garage orte momente handy schleife haus welten wechsel abenteuer
-// Ergebnis in tools/shots/: Einzelbilder und Übersichten (_autos, _orte, _momente, _haus, _welten, _abenteuer, _bildschirme),
+// Nur einzelne Gruppen: npm run shots -- vergleich garage orte momente handy schleife haus welten wechsel abenteuer baum innen
+// Ergebnis in tools/shots/: Einzelbilder und Übersichten (_autos, _orte, _momente, _haus, _welten, _abenteuer, _baum, _innen, _bildschirme),
 // dazu _vergleich-<foto-ordner>: oben das Foto, darunter das Modell aus gleicher Richtung.
 // Bricht mit Fehlercode ab, wenn die Seite JavaScript-Fehler meldet oder das Auto nicht losfährt.
 import { chromium } from 'playwright';
@@ -26,7 +26,7 @@ const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignor
 const browser = await chromium.launch({ channel: 'chrome', args }).catch(() => chromium.launch({ args }));
 fs.rmSync(ZIEL, { recursive: true, force: true }); fs.mkdirSync(ZIEL, { recursive: true });
 
-const fehler = [], bilder = { autos: [], orte: [], momente: [], haus: [], welten: [], bildschirme: [], abenteuer: [] };
+const fehler = [], bilder = { autos: [], orte: [], momente: [], haus: [], welten: [], bildschirme: [], abenteuer: [], baum: [], innen: [] };
 async function seite(groesse, hash = '#test') {
   const p = await (await browser.newContext(groesse)).newPage();
   p.on('console', m => m.type() === 'error' && fehler.push(m.text()));
@@ -230,6 +230,33 @@ const aufgaben = {
       await bis(b); await foto(p, 'abenteuer', 'bahn-' + n);
       if (n === 'kopf-1') { await p.evaluate(() => spiel.ansicht(1.3, 0.1, 20, true)); await foto(p, 'abenteuer', 'bahn-raeder'); }
     }
+  },
+  baum: async () => { // in mehreren Welten einen echten Baum anfahren
+    const p = await unterwegs();
+    for (const [welt, i] of [['land', 1], ['pirat', 3], ['bonbon', 9]]) {
+      const lauf = n => p.evaluate(([n, i, welt]) => {
+        const r = spiel.renderer.render; spiel.renderer.render = () => {};
+        if (!n) {
+          spiel.betrete(welt); spiel.waehle(i); const alle = [...new Set([...spiel.hindernisse.zellen.values()].flat())], f = spiel.fahrzeug;
+          // freistehender Baum mit Platz davor
+          const h = alle.find(h => h.baum && h.baum.s > 1.1 && Math.hypot(h.x, h.z) < 330 && !alle.some(o => o !== h && Math.abs(o.x - h.x) < 7 && o.z < h.z + 12 && o.z > h.z - 26)); f.setze(h.x, h.z - 18, 0); f.vz = 12; spiel.springe(); spiel.tasten.add('ArrowUp');
+          let k = 0; for (; k < 200 && !h.weg; k++) spiel.bilder(1); if (!h.weg) throw new Error('Baum steht noch: ' + welt);
+          spiel.tasten.clear(); spiel.tasten.add('ArrowDown'); spiel.bilder(20);
+        } else { spiel.bilder(n); spiel.tasten.clear(); }
+        spiel.renderer.render = r; spiel.bilder(1); const b = spiel.baeume.aktiv[0]; if (n) spiel.ansicht(1.2, 0.35, 26, true); return b.kipp;
+      }, [n, i, welt]);
+      await lauf(0); await foto(p, 'baum', `baum-${welt}-faellt`); const k = await lauf(60); if (k < 1) throw new Error('Baum liegt nicht'); await foto(p, 'baum', `baum-${welt}-liegt`);
+    }
+  },
+  innen: async () => { // Ich-Sicht aus jedem Auto, dazu Looping, Achterbahn, Tauchen
+    const p = await unterwegs();
+    for (let i = 0; i < AUTOS.length; i++) {
+      await p.evaluate(i => { spiel.waehle(i); spiel.sehe(3); spiel.fahrzeug.setze(-60, -14, 1.35); spiel.tasten.add(i % 2 ? 'ArrowLeft' : 'ArrowUp'); spiel.bilder(12); spiel.tasten.clear(); }, i); await foto(p, 'innen', 'innen-' + AUTOS[i].id);
+    }
+    await p.evaluate(async () => { const { LOOPING: L } = await import('./js/gelaende.js'); const f = spiel.fahrzeug; f.setze(L.x, L.z, L.w); f.looping = { richtung: 1, runde: 1.2, v: 18, daneben: 0 }; spiel.bilder(3); }); await foto(p, 'innen', 'innen-looping');
+    await p.evaluate(() => { spiel.fahrzeug.setze(125, -175, -0.785); spiel.bilder(30); }); await foto(p, 'innen', 'innen-tauchen');
+    await p.evaluate(() => { spiel.betrete('achterbahn'); spiel.fahrzeug.bahn = { s: 230, v: 18 }; spiel.bilder(20); }); await foto(p, 'innen', 'innen-bahn');
+    const h = await seite({ viewport: { width: 390, height: 780 }, isMobile: true, hasTouch: true }); await h.tap('#los'); await h.evaluate(() => { spiel.sehe(3); spiel.bilder(5); }); await foto(h, 'innen', 'innen-handy');
   },
   handy: async () => { // Handy hochkant und quer
     const p = await seite({ viewport: { width: 390, height: 780 }, isMobile: true, hasTouch: true });

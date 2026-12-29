@@ -4,6 +4,7 @@ import { RASTER, STRASSEN, RAMPEN, LOOPING, loopingSpur, SEE, MEER, ZELLE, boden
 import { FORMEN, verschmelze, eckig, box, rohr, kugel, kegel, klumpen, instanzen, kachel } from './formen.js';
 import { schmuecke } from './deko.js';
 import { abstandRunde } from './luft.js';
+import { FAELLT } from './baeume.js';
 
 const farbe = f => new THREE.Color(f);
 
@@ -157,8 +158,9 @@ function bepflanzen(szene, hindernisse, belegt, liste) {
       if (R > 440 || abstandStrasse(x, z) < luft || !orte[wo](x, z, R) || !freieBahn(x, z) || belegt.some(b => Math.hypot(x - b.x, z - b.z) < b.r + luft)) continue;
       const s = misch(gr[0], gr[1], r()), y = bodenHoehe(x, z) - 0.12 * s;
       if (y > 60) continue;
-      plaetze[i++ % plaetze.length].push({ x, y, z, w: r() * 6.3, s, hell: 0.85 + r() * 0.3 });
-      if (radius && radius * s > 0.3) hindernisse.dazu({ x, z, r: radius * s * (radius > 0.6 && s < 0.9 ? 0.8 : 1), oben: y + (radius > 0.6 ? 1 : 5) * s });
+      const p = { x, y, z, w: r() * 6.3, s, hell: 0.85 + r() * 0.3 }; plaetze[i++ % plaetze.length].push(p);
+      if (radius && FAELLT[form]) { p.hoch = FAELLT[form]; hindernisse.dazu({ x, z, r: radius * s, oben: y + p.hoch * 0.8 * s, baum: p }); }
+      else if (radius && radius * s > 0.3) hindernisse.dazu({ x, z, r: radius * s * (radius > 0.6 && s < 0.9 ? 0.8 : 1), oben: y + (radius > 0.6 ? 1 : 5) * s });
     }
     plaetze.forEach((l, i) => instanzen(szene, verschmelze(FORMEN[form](farben?.[i])), l, !/blume|farn|seegras|schneehaufen/.test(form)));
   }
