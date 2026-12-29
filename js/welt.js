@@ -249,7 +249,7 @@ function himmel(szene) {
 /** Spiegelbild für Lack und Chrom: heller Himmel mit zwei weichen Lampen. */
 export function umgebung(renderer) {
   const s = new THREE.Scene(), kugel = new THREE.SphereGeometry(50, 24, 16), p = kugel.attributes.position, col = [], c = new THREE.Color();
-  for (let i = 0; i < p.count; i++) { const y = p.getY(i) / 50; y < 0 ? c.set('#5c7042') : c.set('#e9f5fb').lerp(farbe('#5aa3df'), weich(0, 0.7, y)); col.push(c.r, c.g, c.b); }
+  for (let i = 0; i < p.count; i++) { const y = p.getY(i) / 50; y < 0 ? c.set('#33363c').lerp(farbe('#a8a394'), weich(-0.1, -0.7, y)) : c.set('#e9f5fb').lerp(farbe('#5aa3df'), weich(0, 0.7, y)); col.push(c.r, c.g, c.b); }
   kugel.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   s.add(new THREE.Mesh(kugel, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
   for (const [x, z] of [[18, 10], [-20, -8]]) { const l = new THREE.Mesh(new THREE.BoxGeometry(14, 1, 7), new THREE.MeshBasicMaterial({ color: new THREE.Color(6, 6, 5.6) })); l.position.set(x, 28, z); s.add(l); }

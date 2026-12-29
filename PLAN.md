@@ -15,7 +15,7 @@ Vorgabe:
 | Phase | Inhalt | Stand |
 |---|---|---|
 | 1 | Grundspiel: Welt, Fahrphysik, drei Platzhalter-Autos, Garage, Touch, Ton | fertig, Gerätetest offen |
-| 2 | Erstes echtes Auto nach Fotos | wartet auf Fotos |
+| 2 | Drei echte Autos nach Fotos: Blauer Van, Roter Flitzer, Gelbe Katze | fertig, Urteil von Fabian offen |
 | 3 | Weitere echte Autos, Platzhalter ersetzen oder behalten | geplant |
 | 4 | Spannende und witzige Elemente | Ideensammlung, Auswahl offen |
 | 5 | Feinschliff | Ideensammlung |
@@ -30,11 +30,12 @@ Vorgabe:
 - [x] Tastatur und Touch-Tasten
 - [ ] Auf echtem Tablet und Handy prüfen (TESTPLAN.md, Abschnitte 2 bis 5)
 
-## Phase 2: Erstes echtes Auto
+## Phase 2: Echte Autos nach Fotos
 
-- [ ] Ein Auto fotografieren (fotos/LIESMICH.md), Seitenansicht ist am wichtigsten
-- [ ] Bauplan abmessen und eintragen (Ablauf in CLAUDE.md)
-- [ ] Mit den Fotos vergleichen. Danach entscheiden, ob die Ähnlichkeit reicht oder ob Details oder aufprojizierte Fotos nötig sind
+- [x] Drei Autos fotografiert
+- [x] Baukasten erweitert: Räder vorn und hinten verschieden groß, Mulde zwischen Kotflügeln, Aufdrucke, frei geformte Teile (`platte`, `schlauch`)
+- [x] Van, Flitzer und Katze gebaut und mit den Fotos verglichen (`npm run shots`, `_vergleich-…`)
+- [ ] Fabian entscheidet, ob die Ähnlichkeit reicht, und sucht Namen aus (bisher die Ordnernamen)
 
 Ziel ist ein erkennbarer, leicht vereinfachter Nachbau, kein exakter 3D-Scan.
 
@@ -63,12 +64,13 @@ Ziel ist ein erkennbarer, leicht vereinfachter Nachbau, kein exakter 3D-Scan.
 | 29.12.2026 | three.js ohne Build | wie bei den anderen Projekten: einfach zu starten und zu ändern |
 | 29.12.2026 | Eigene, einfache Fahrphysik statt Physik-Bibliothek | gutmütiges Spielzeug-Gefühl, klein, in Node testbar |
 | 29.12.2026 | Autos aus Bauplänen statt fertiger 3D-Dateien | lassen sich von Fotos abmessen, kleine Dateien, leicht zu ändern |
+| 29.12.2026 | Aufdrucke im Code nachzeichnen, ohne Hot-Wheels-Logo | scharf aus der Nähe, keine Fotos und keine Markenlogos im Spiel |
 | 29.12.2026 | Welt aus fester Zufallssaat | immer gleiche Landschaft, keine großen Dateien |
 | 29.12.2026 | Name „Fabians Hot Wheels Adventure“ | Vorgabe; bei öffentlicher Veröffentlichung umbenennen (Marke) |
 
 ## Offene Fragen
 
-- Welches Auto kommt zuerst, und was soll es besonders gut können?
+- Wie heißen die drei Autos im Spiel, und was sollen sie besonders gut können?
 - Welche Ideen aus Phase 4 zuerst?
 - Auf welchem Gerät wird hauptsächlich gespielt?
 - Bleiben die drei Platzhalter-Autos im Spiel?

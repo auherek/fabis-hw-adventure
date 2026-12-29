@@ -21,6 +21,7 @@ Auf Tablet und Handy erscheinen Tasten auf dem Bildschirm.
 
 - js/autos.js: Baupläne und Fahrwerte der Autos (hier kommen neue Autos dazu)
 - js/autobau.js: macht aus einem Bauplan ein 3D-Auto
+- js/aufdrucke.js: Muster und Schriftzüge auf den Autos
 - js/gelaende.js: Höhen, Straßenverlauf, See, Rampen (nur Rechnung)
 - js/fahren.js: Fahrphysik und Zusammenstöße (nur Rechnung)
 - js/welt.js: sichtbare Landschaft, Dorf, Bäume, Himmel

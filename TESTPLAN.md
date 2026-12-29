@@ -1,15 +1,15 @@
 # Testplan: Fabians Hot Wheels Adventure
 
-Stand: 29.12.2026, Phase 1
+Stand: 29.12.2026, Phase 2
 
 ## 1. Automatische Prüfungen
 
 Vor jedem Commit ausführen.
 
 - `npm test` (Node, unter 1 Sekunde): Steigung und Lage der Straßen, Lenkrichtung, Bremsen und Rückwärtsfahren, Stillstand, Hindernisse, See. Für **jedes** Auto: Sprung über jede Rampe und eine Runde Ringstraße per Autopilot (nie länger als 3 Sekunden neben der Straße).
-- `npm run shots` (Browser, rund 20 Sekunden, einmalig vorher `npm install`): lädt das Spiel, meldet JavaScript-Fehler, prüft, dass das Auto in der echten Spielschleife losfährt, und legt Bilder in `tools/shots/` ab. Nutzt das installierte Chrome, sonst `npx playwright install chromium`.
+- `npm run shots` (Browser, rund 30 Sekunden, einmalig vorher `npm install`): lädt das Spiel, meldet JavaScript-Fehler, prüft, dass das Auto in der echten Spielschleife losfährt, und legt Bilder in `tools/shots/` ab. Nutzt das installierte Chrome, sonst `npx playwright install chromium`.
 
-Die Bilder selbst muss jemand ansehen, am schnellsten `_autos.png`, `_orte.png` und `_bildschirme.png`:
+Die Bilder selbst muss jemand ansehen, am schnellsten `_autos.png`, `_orte.png`, `_bildschirme.png` und je Fotoauto `_vergleich-….png`:
 
 - Räder stehen auf dem Boden, nichts Dunkles ragt durch die Karosserie, Streifen und Scheiben sitzen richtig
 - Kein Gras auf der Fahrbahn, keine flackernden Flächen an Kreuzungen

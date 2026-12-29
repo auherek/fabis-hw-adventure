@@ -11,7 +11,7 @@ const speicher = {
   lies: k => { try { return localStorage.getItem('fahr-' + k); } catch { return null; } },
   schreib: (k, v) => { try { localStorage.setItem('fahr-' + k, v); } catch { /* ohne Speicher geht es auch */ } },
 };
-const HUPEN = { blitz: [[[740, 932]], 0.35], kraxler: [[[196, 247, 294]], 0.7], eiswagen: [[523, 659, 784, 1047, 784, 1047], 0.13] };
+const HUPEN = { van: [[[392, 494], [392, 494]], 0.22], flitzer: [[[587, 740]], 0.4], blitz: [[[740, 932]], 0.35], kraxler: [[[196, 247, 294]], 0.7], eiswagen: [[523, 659, 784, 1047, 784, 1047], 0.13] };
 
 // ---------- Aufbau ----------
 const renderer = new THREE.WebGLRenderer({ canvas: $('bild'), antialias: true, powerPreference: 'high-performance' });
@@ -63,7 +63,7 @@ function eingabe() {
 const aktionen = {
   KeyR: () => { fahrzeug.zurueckAufStrasse(); kameraSprung = true; },
   KeyC: () => { sicht = (sicht + 1) % SICHTEN.length; },
-  KeyH: () => klang.ton(...HUPEN[AUTOS[nr].id] ?? [[440], 0.4]),
+  KeyH: () => AUTOS[nr].id === 'katze' ? klang.miau() : klang.ton(...HUPEN[AUTOS[nr].id] ?? [[440], 0.4]),
   KeyM: () => { const aus = klang.an; klang.stumm(aus); speicher.schreib('stumm', aus ? '1' : ''); $('ton').setAttribute('aria-pressed', String(aus)); $('ton').classList.toggle('aus', aus); },
   Escape: () => zurGarage(),
 };
@@ -122,7 +122,7 @@ function zeigeAuto(dt, e) {
   auto.aufbau.position.y = optik.feder;
   auto.aufbau.rotation.set(optik.neigung, 0, optik.seit);
   const vf = f.vx * s + f.vz * c;
-  for (const r of auto.raeder) { r.dreh.rotation.x += (e.hand && !r.vorn ? 0 : vf) / auto.r * dt; if (r.vorn) r.lenk.rotation.y = -f.lenk * 0.45; }
+  for (const r of auto.raeder) { r.dreh.rotation.x += (e.hand && !r.vorn ? 0 : vf) / r.r * dt; if (r.vorn) r.lenk.rotation.y = -f.lenk * 0.45; }
   auto.ruecklicht.emissiveIntensity = e.bremse || e.hand ? 2.5 : 0.35;
 }
 
@@ -159,10 +159,10 @@ function fuehreKamera(dt) {
   const f = fahrzeug, p = auto.gruppe.position;
   if (zustand === 'garage') {
     kreis += dt * 0.25;
-    const hochkant = innerHeight > innerWidth, r = (hochkant ? 10.5 : 8) + (AUTOS[nr].id === 'blitz' ? 0 : 2);
+    const hochkant = innerHeight > innerWidth, r = (hochkant ? 10.5 : 8) + klemm((auto.hoch - 1.3) * 1.6, 0, 2.2);
     kamera.position.set(f.x + Math.sin(kreis) * r, f.y + 2.5, f.z + Math.cos(kreis) * r);
     kamera.position.y = Math.max(kamera.position.y, bodenHoehe(kamera.position.x, kamera.position.z) + 1);
-    ziel.set(f.x, f.y + (AUTOS[nr].id === 'blitz' ? 0.7 : 1.4), f.z); kamera.lookAt(ziel); kameraSprung = true;
+    ziel.set(f.x, f.y + klemm(auto.hoch / 2, 0.7, 1.4), f.z); kamera.lookAt(ziel); kameraSprung = true;
   } else {
     const S = SICHTEN[sicht];
     let d = f.w - kw; d = Math.atan2(Math.sin(d), Math.cos(d));
@@ -240,6 +240,16 @@ if (location.hash === '#test') {
   window.spiel = {
     get fahrzeug() { return fahrzeug; }, waehle, losfahren, renderer, tasten,
     kreis: v => { kreis = v; }, springe: () => { kameraSprung = true; },
+    /** Auto frei ansehen, z. B. zum Vergleich mit den Fotos: Winkel um das Auto, Höhenwinkel, Bildbreite in Metern */
+    ansicht: (um, auf, breit) => {
+      const f = fahrzeug, d = 40, w = f.w + um, mitte = f.y + (auf > 1 ? 0 : auto.hoch / 2);
+      kamera.clearViewOffset(); kamera.fov = 2 * Math.atan(breit / kamera.aspect / 2 / d) * 180 / Math.PI; kamera.updateProjectionMatrix();
+      const versteckt = szene.children.filter(o => o !== auto.gruppe && !o.isLight && o.visible); versteckt.forEach(o => { o.visible = false; });
+      const nebel = szene.fog; szene.fog = null; szene.background = new THREE.Color('#dfe6ee');
+      kamera.position.set(f.x + Math.sin(w) * Math.cos(auf) * d, mitte + Math.sin(auf) * d, f.z + Math.cos(w) * Math.cos(auf) * d); kamera.lookAt(f.x, mitte, f.z);
+      renderer.render(szene, kamera);
+      versteckt.forEach(o => { o.visible = true; }); szene.fog = nebel; szene.background = null;
+    },
     bilder: n => { for (let i = 0; i < n; i++) bild(t += 1000 / 60); },
   };
 } else renderer.setAnimationLoop(bild);

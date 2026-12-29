@@ -31,16 +31,16 @@ Im Browser spielbares 3D-Spiel: mit Spielzeugautos über Straßen und durch eine
 - **Sprünge** entstehen von selbst, wenn der Boden schneller abfällt als das Auto. Es gibt keinen eigenen Sprungcode.
 - **Physik** läuft mit festem Schritt (`SCHRITT`, 1/120 s), unabhängig von der Bildrate.
 - **Zufall** beim Weltaufbau immer über `zufall(saat)`, damit die Welt gleich bleibt.
-- **Radkästen:** Der Bogen wird aus der Karosserie ausgespart. Die Oberkante im `profil` muss über den Rädern höher liegen als `2 × r + 0,05`.
+- **Radkästen:** Der Bogen wird aus der Karosserie ausgespart. Die Oberkante im `profil` muss über den Rädern höher liegen als `2 × r + 0,05` (vorn zählt `rVorn`, falls gesetzt).
 - **Testmodus:** Mit `#test` an der Adresse zeichnet das Spiel nur auf Abruf (`window.spiel.bilder(n)`).
 
 ## Neues Auto nach Fotos
 
-1. Fotos in `fotos/<name>/` ansehen: Seite, vorn, hinten, oben, schräg.
+1. Fotos in `fotos/<name>/` ansehen: links, rechts, vorne, hinten, oben.
 2. In der Seitenansicht Umriss, Kabine und Radmitten abmessen und auf rund 4,3 m Länge umrechnen (z = 0 ist die Automitte).
-3. Eintrag in `AUTOS` in `js/autos.js` ergänzen. Aufbau siehe Kommentar am Dateianfang und vorhandene Autos.
+3. Eintrag in `AUTOS` in `js/autos.js` ergänzen, mit `foto: '<name>'` für das Vergleichsbild. Aufbau siehe Kommentar am Dateianfang. Vorbilder: `van` (kantig, mit Anbauplatten), `flitzer` (geschwungen, `mulde` und Aufdrucke), `katze` (Figur aus `schlauch`-Teilen, ohne `profil`). Aufdrucke in Foto-Pixeln in `js/aufdrucke.js` zeichnen.
 4. Fehlt eine Form, in `anbau()` in `js/autobau.js` ergänzen.
-5. `npm test` prüft jedes Auto automatisch auf Ringstraße und Rampen. Danach `npm run shots` und mit den Fotos vergleichen.
+5. `npm test` prüft jedes Auto automatisch auf Ringstraße und Rampen. Danach `npm run shots` und `tools/shots/_vergleich-<name>.png` ansehen: oben Foto, darunter Modell.
 
 ## Online-Fassung
 

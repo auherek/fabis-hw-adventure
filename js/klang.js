@@ -40,6 +40,16 @@ export class Klang {
     s.buffer = this.puffer; f.type = 'lowpass'; f.frequency.value = hz * 4; g.gain.setValueAtTime(Math.min(0.9, wucht * 0.07), t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
     s.connect(f).connect(g).connect(this.aus); s.start(t); s.stop(t + 0.32);
   }
+  /** Katzenhupe */
+  miau() {
+    if (!this.k) return;
+    const k = this.k, t = k.currentTime, o = k.createOscillator(), f = k.createBiquadFilter(), g = k.createGain();
+    o.type = 'sawtooth'; f.type = 'bandpass'; f.Q.value = 3;
+    o.frequency.setValueAtTime(420, t); o.frequency.linearRampToValueAtTime(760, t + 0.22); o.frequency.linearRampToValueAtTime(330, t + 0.85);
+    f.frequency.setValueAtTime(700, t); f.frequency.linearRampToValueAtTime(1900, t + 0.28); f.frequency.linearRampToValueAtTime(600, t + 0.85);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.55, t + 0.1); g.gain.setValueAtTime(0.5, t + 0.45); g.gain.linearRampToValueAtTime(0, t + 0.88);
+    o.connect(f).connect(g).connect(this.aus); o.start(t); o.stop(t + 0.9);
+  }
   ton(noten, dauer, laut = 0.14, typ = 'square') {
     if (!this.k) return;
     const k = this.k; let t = k.currentTime;
