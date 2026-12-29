@@ -1,6 +1,6 @@
 # Testplan: Fabians Hot Wheels Adventure
 
-Stand: 29.12.2026, Phase 4a
+Stand: 29.12.2026, Phase 4b
 
 ## 1. Automatische Prüfungen
 
@@ -44,6 +44,9 @@ Was die Automatik nicht sieht. Der Reihe nach abhaken, Abweichungen unten unter 
 - [ ] 2.2.10 Looping mit Schwung aus beiden Richtungen, Kamera zeigt ihn gut und kommt ruhig zurück
 - [ ] 2.2.11 Looping zu langsam: Auto rollt zurück oder fällt, danach geht es normal weiter
 - [ ] 2.2.12 Flügel holen und über die Rampe: Flug beginnt von selbst, lenken, steigen und sinken sind verständlich, Landung klappt überall
+- [ ] 2.2.14 Durch die Ringe fliegen: gut zu treffen, Zeitbalken wächst, Blau beschleunigt, Töne steigen an
+- [ ] 2.2.15 Gewitterwolke und Ballon: Wirkung ist verständlich und macht Spaß
+- [ ] 2.2.16 Räder im Looping stehen sichtbar auf der Bahn
 - [ ] 2.2.13 Kind findet Looping und Flügel ohne Hilfe
 
 ### 2.3 Anzeige und Ton
@@ -71,3 +74,4 @@ Was die Automatik nicht sieht. Der Reihe nach abhaken, Abweichungen unten unter 
 |---|---|---|---|---|
 | 29.12.2026 | – | – | Bisher nur automatisch und über Screenshots geprüft (Chromium mit Software-Grafik). Bildrate und Ton sind auf echten Geräten noch ungeprüft | offen |
 | 29.12.2026 | 2.1 | R (Mac) | Spiel startet lokal, die drei Fotoautos sehen gut aus. Fahren, Ton, Tablet und Handy noch nicht zurückgemeldet | in Ordnung |
+| 29.12.2026 | 2.2.10 | R (Mac) | Kamera im Looping gut. Räder schienen durch die Bahn | behoben, bitte noch einmal ansehen |

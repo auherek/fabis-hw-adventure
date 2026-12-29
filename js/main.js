@@ -4,8 +4,9 @@ import { baueAuto } from './autobau.js';
 import { baueWelt, umgebung } from './welt.js';
 import { Fahrzeug, Hindernisse, SCHRITT, BOOST, FLUG } from './fahren.js';
 import { Sammlung, STERNE_FUER_BOOST } from './sammeln.js';
-import { Dinge, Extras } from './dinge.js';
-import { STRASSEN, SEE, LOOPING, hoehe, bodenHoehe, klemm } from './gelaende.js';
+import { Dinge, Extras, Himmel } from './dinge.js';
+import { Luftraum } from './luft.js';
+import { STRASSEN, SEE, LOOPING, loopingLage, hoehe, bodenHoehe, klemm } from './gelaende.js';
 import { Klang } from './klang.js';
 
 const $ = id => document.getElementById(id);
@@ -32,6 +33,7 @@ szene.add(sonne, sonne.target);
 
 const hindernisse = new Hindernisse(), welt = baueWelt(szene, hindernisse), klang = new Klang();
 const sammlung = new Sammlung(), dinge = new Dinge(szene, sammlung.dinge), extras = new Extras();
+const luft = new Luftraum(), himmel = new Himmel(szene, luft);
 
 // Startplatz: Dorfstraße, rechte Spur
 const dorf = STRASSEN[1].stellen, start = dorf.reduce((a, q) => Math.hypot(q.x + 24, q.z) < Math.hypot(a.x + 24, a.z) ? q : a);
@@ -123,7 +125,8 @@ function zeigeAuto(dt, e) {
   const roll = f.flug ? f.lenk * 0.55 : flug ? optik.roll * 0.98 : Math.atan2(z(0, a.spur) - z(0, -a.spur), 2 * a.spur);
   const t = 1 - Math.exp(-dt * (f.flug ? 4 : flug ? 3 : 14));
   optik.nick += (nick - optik.nick) * t; optik.roll += (roll - optik.roll) * t;
-  if (f.looping) { optik.nick = Math.atan2(Math.sin(f.looping.runde), Math.cos(f.looping.runde)); optik.roll = 0; }
+  const { vorn, hinten } = AUTOS[nr].raeder, lage = f.looping && loopingLage(f.looping.runde, vorn, hinten);
+  if (lage) { optik.nick = lage.nick; optik.roll = 0; }
   const tw = 1 - Math.exp(-dt * 7);
   optik.seit += (klemm(f.quer * 0.0035, -0.09, 0.09) - optik.seit) * tw;
   optik.neigung += (klemm(-f.laengs * 0.0028, -0.05, 0.06) - optik.neigung) * tw;
@@ -132,6 +135,10 @@ function zeigeAuto(dt, e) {
   // Mitte der vier Räder statt Bodenmitte: so sinkt auf Kuppen kein Rad ein
   const y = flug || f.looping ? f.y : Math.max(f.y, (z(L, a.spur) + z(L, -a.spur) + z(-L, a.spur) + z(-L, -a.spur)) / 4);
   g.position.set(f.x, y, f.z);
+  if (lage) {
+    const vor = lage.vor - LOOPING.r * Math.sin(f.looping.runde);
+    g.position.set(f.x + s * vor, LOOPING.y + lage.hoch, f.z + c * vor);
+  }
   g.rotation.set(-optik.nick, f.w, optik.roll, 'YXZ');
   auto.aufbau.position.y = optik.feder;
   auto.aufbau.rotation.set(optik.neigung, 0, optik.seit);
@@ -170,7 +177,7 @@ function stauben(dt) {
 const SICHTEN = [{ weit: 8.2, hoch: 3.3, blick: 1.3 }, { weit: 14, hoch: 6.5, blick: 1 }, { weit: 5.4, hoch: 2, blick: 1.5 }];
 let sicht = 0, kameraSprung = true, kw = 0, kreis = 2.5, kh = 0;
 const ziel = new THREE.Vector3(), zuschauer = new THREE.Vector3(), mitte = new THREE.Vector3();
-let schau = 0;
+let schau = 0, wackeln = 0;
 function fuehreKamera(dt) {
   const f = fahrzeug, p = auto.gruppe.position;
   if (zustand === 'garage') {
@@ -182,7 +189,7 @@ function fuehreKamera(dt) {
   } else {
     const S = SICHTEN[sicht];
     let d = f.w - kw; d = Math.atan2(Math.sin(d), Math.cos(d));
-    if (kameraSprung) { kw = f.w; kh = p.y; kameraSprung = false; } else { kw += d * (1 - Math.exp(-dt * 5)); kh += (p.y - kh) * (1 - Math.exp(-dt * 9)); }
+    if (kameraSprung) { kw = f.w; kh = p.y; schau = 0; kameraSprung = false; } else { kw += d * (1 - Math.exp(-dt * 5)); kh += (p.y - kh) * (1 - Math.exp(-dt * 9)); }
     const v = f.tempo / 44, weit = S.weit + v * 2;
     kamera.position.set(f.x - Math.sin(kw) * weit, kh + S.hoch, f.z - Math.cos(kw) * weit);
     kamera.position.y = Math.max(kamera.position.y, hoehe(kamera.position.x, kamera.position.z) + 1.1);
@@ -191,6 +198,7 @@ function fuehreKamera(dt) {
     schau += ((f.looping ? 1 : 0) - schau) * (1 - Math.exp(-dt * (f.looping ? 5 : 2.5)));
     if (f.looping) { const r = f.looping.richtung, s = Math.sin(LOOPING.w) * r, c = Math.cos(LOOPING.w) * r; zuschauer.set(LOOPING.x - s * 21 + c * 13, LOOPING.y + 8, LOOPING.z - c * 21 - s * 13); }
     if (schau > 0.01) { kamera.position.lerp(zuschauer, schau); ziel.lerp(mitte.set(LOOPING.x, LOOPING.y + LOOPING.r * 0.9, LOOPING.z), schau * 0.75); } else schau = 0;
+    if (wackeln > 0) { wackeln = Math.max(0, wackeln - dt); ziel.x += Math.sin(zeit * 60) * wackeln * 0.6; ziel.y += Math.cos(zeit * 47) * wackeln * 0.6; }
     kamera.lookAt(ziel);
   }
   const fov = zustand === 'garage' ? 45 : 58 + 16 * klemm(f.tempo / 44, 0, 1) + (f.boost > 0 ? 9 : 0);
@@ -216,6 +224,7 @@ const karte = $('karte'), kk = karte.getContext('2d'), grundkarte = document.cre
 function zeichneKarte() {
   const n = karte.width, m = n / 740, f = fahrzeug;
   kk.clearRect(0, 0, n, n); kk.drawImage(grundkarte, 0, 0);
+  if (f.flug || sammlung.fluegel) for (const d of luft.ringe) if (!d.weg) { kk.fillStyle = d.art === 'gold' ? '#ffe04a' : '#4fd6ff'; kk.beginPath(); kk.arc((370 - d.x) * m, (370 - d.z) * m, 4.5, 0, 7); kk.fill(); }
   kk.save(); kk.translate((370 - f.x) * m, (370 - f.z) * m); kk.rotate(-f.w);
   kk.fillStyle = '#ff4a12'; kk.strokeStyle = '#fff'; kk.lineWidth = 3; kk.beginPath(); kk.moveTo(0, -14); kk.lineTo(10, 11); kk.lineTo(0, 5); kk.lineTo(-10, 11); kk.closePath(); kk.stroke(); kk.fill(); kk.restore();
 }
@@ -224,9 +233,17 @@ function zeichneKarte() {
 const GEFUNDEN = {
   stern: () => klang.ton([988, 1319], 0.07, 0.09, 'triangle'),
   blitz: () => { klang.ton([330, 494, 740], 0.07, 0.12); melde('Superboost! Zünden mit ' + (beruehrung ? 'der Boost-Taste' : 'Umschalt')); },
-  fluegel: () => { klang.ton([659, 784, 988, 1319], 0.08, 0.1, 'triangle'); melde('Flügel! Jetzt über eine Rampe springen'); },
+  fluegel: () => { klang.ton([659, 784, 988, 1319], 0.08, 0.1, 'triangle'); melde(sammlung.fluegel > 1 ? `${sammlung.fluegel} Paar Flügel: noch länger fliegen!` : 'Flügel! Jetzt über eine Rampe springen'); },
   sternboost: () => melde(`${STERNE_FUER_BOOST} Sterne: ein Superboost extra!`),
   sternfluegel: () => melde('20 Sterne: Flügel und ein Superboost!'),
+  ring: e => {
+    const hoch = 2 ** (Math.min(e.nummer, 14) / 12);
+    klang.ton(e.farbe === 'gold' ? [660 * hoch, 990 * hoch] : [440 * hoch, 880 * hoch, 1320 * hoch], 0.07, 0.12, 'triangle');
+    if (e.farbe === 'blau') klang.zisch(1.6);
+    if (e.nummer % 5 === 0) melde(`${e.nummer} Ringe!`);
+  },
+  gewitter: () => { klang.donner(); wackeln = 0.6; melde('Gewitter! Das kostet Flugzeit'); },
+  ballon: () => { klang.ton([220, 440, 330], 0.08, 0.16, 'sine'); melde('Boing!'); },
 };
 const beruehrung = matchMedia('(pointer: coarse)').matches;
 let letzterStand = '';
@@ -235,9 +252,9 @@ function zeigeVorrat() {
   if (stand !== letzterStand) {
     letzterStand = stand; $('sterne').textContent = sammlung.sterne;
     [...$('boosts').children].forEach((b, i) => b.classList.toggle('voll', i < sammlung.boosts));
-    $('boosts').setAttribute('aria-label', `${sammlung.boosts} von ${BOOST.vorrat} Superboosts`); $('fluegel').classList.toggle('voll', !!sammlung.fluegel);
+    $('boosts').setAttribute('aria-label', `${sammlung.boosts} von ${BOOST.vorrat} Superboosts`); $('fluegel').classList.toggle('voll', !!sammlung.fluegel); $('paare').textContent = sammlung.fluegel > 1 ? '×' + sammlung.fluegel : '';
   }
-  const rest = f.flug ? f.flug.rest / FLUG.dauer : f.boost / BOOST.dauer;
+  const rest = f.flug ? f.flug.rest / FLUG.laengstens : f.boost / BOOST.dauer;
   $('kraft').style.visibility = rest > 0 ? 'visible' : 'hidden'; $('kraft').firstElementChild.style.width = rest * 100 + '%'; $('kraft').classList.toggle('fliegt', !!f.flug);
 }
 
@@ -247,12 +264,12 @@ function verarbeite(ereignisse) {
     if (e.art === 'stoss') { klang.rumms(e.wucht); optik.federV += Math.min(1.5, e.wucht * 0.1); }
     if (e.art === 'looping') { klang.ton([523, 659, 784, 1047], 0.1); melde('Looping geschafft!'); }
     if (e.art === 'abgestuerzt' || e.art === 'zurueckgerollt') melde('Zu langsam! Mit Superboost klappt es.');
-    if (e.art === 'abgehoben') { sammlung.abgehoben(); klang.ton([392, 523, 659, 784], 0.09, 0.12, 'triangle'); melde('Du fliegst! Gas: steigen, Bremse: sinken'); }
+    if (e.art === 'abgehoben') { sammlung.abgehoben(); klang.ton([392, 523, 659, 784], 0.09, 0.12, 'triangle'); melde('Du fliegst! Durch die Ringe lenken'); }
     if (e.art === 'flugende') melde('Die Flügel werden müde …');
     if (e.art === 'landung') {
       klang.rumms(e.wucht, 90); optik.federV -= Math.min(3, e.wucht * 0.25);
       for (let i = 0; i < 12; i++) korn(fahrzeug.x, fahrzeug.y, fahrzeug.z, 'staub', 2);
-      if (e.luftzeit > 0.7) melde(`${e.luftzeit.toFixed(1).replace('.', ',')} Sekunden ${e.geflogen ? 'geflogen' : 'in der Luft'}!`);
+      if (e.luftzeit > 0.7) melde(`${e.luftzeit.toFixed(1).replace('.', ',')} Sekunden ${e.geflogen ? `geflogen, ${e.ringe} ${e.ringe === 1 ? 'Ring' : 'Ringe'}` : 'in der Luft'}!`);
     }
     if (e.art === 'wasser') { klang.rumms(9, 300); melde('Platsch! Zurück auf die Straße.'); kameraSprung = true; }
   }
@@ -269,12 +286,13 @@ function bild(jetzt) {
   const e = zustand === 'fahrt' ? eingabe() : { gas: 0, bremse: 0, lenk: 0, hand: false };
   if (zustand === 'fahrt') {
     for (rest += dt; rest >= SCHRITT; rest -= SCHRITT) fahrzeug.schritt(SCHRITT, e);
-    for (const g of sammlung.schritt(dt, fahrzeug)) GEFUNDEN[g.art]();
+    for (const g of sammlung.schritt(dt, fahrzeug)) GEFUNDEN[g.art](g);
+    for (const g of luft.schritt(dt, fahrzeug)) GEFUNDEN[g.art](g);
     verarbeite(fahrzeug.ereignisse); zeigeVorrat(); klang.fahrt(fahrzeug, e.gas, AUTOS[nr].id === 'kraxler' ? 0.62 : 1);
     $('tacho').textContent = Math.round(fahrzeug.tempo * 3.6); zeichneKarte();
   }
   if (meldungEnde && jetzt > meldungEnde) { $('meldung').classList.remove('da'); meldungEnde = 0; }
-  zeigeAuto(Math.max(dt, 1e-3), e); stauben(dt); dinge.zeichne(dt, zeit, fahrzeug.x, fahrzeug.z); extras.zeichne(dt, zeit, fahrzeug, sammlung.fluegel); fuehreKamera(dt); welt.aktualisiere(dt, zeit, kamera);
+  zeigeAuto(Math.max(dt, 1e-3), e); stauben(dt); dinge.zeichne(dt, zeit, fahrzeug.x, fahrzeug.z); extras.zeichne(dt, zeit, fahrzeug, sammlung.fluegel); himmel.zeichne(dt, zeit); fuehreKamera(dt); welt.aktualisiere(dt, zeit, kamera);
   renderer.render(szene, kamera);
 }
 
@@ -285,14 +303,14 @@ if (location.hash === '#test') {
   // Für automatische Prüfungen: Bilder nur auf Abruf, mit fester Zeitfolge
   let t = zuletzt;
   window.spiel = {
-    get fahrzeug() { return fahrzeug; }, waehle, losfahren, renderer, tasten, sammlung,
+    get fahrzeug() { return fahrzeug; }, waehle, losfahren, renderer, tasten, sammlung, luft,
     kreis: v => { kreis = v; }, springe: () => { kameraSprung = true; },
-    /** Auto frei ansehen, z. B. zum Vergleich mit den Fotos: Winkel um das Auto, Höhenwinkel, Bildbreite in Metern */
-    ansicht: (um, auf, breit) => {
-      const f = fahrzeug, d = 40, w = f.w + um, mitte = f.y + (auf > 1 ? 0 : auto.hoch / 2);
+    /** Auto frei ansehen, z. B. zum Vergleich mit den Fotos: Winkel um das Auto, Höhenwinkel, Bildbreite in Metern; welt = Landschaft mitzeichnen */
+    ansicht: (um, auf, breit, welt = false) => {
+      const f = fahrzeug, d = welt ? 14 : 40, w = f.w + um, mitte = f.y + (auf > 1 ? 0 : auto.hoch / 2);
       kamera.clearViewOffset(); kamera.fov = 2 * Math.atan(breit / kamera.aspect / 2 / d) * 180 / Math.PI; kamera.updateProjectionMatrix();
-      const versteckt = szene.children.filter(o => o !== auto.gruppe && !o.isLight && o.visible); versteckt.forEach(o => { o.visible = false; });
-      const nebel = szene.fog; szene.fog = null; szene.background = new THREE.Color('#dfe6ee');
+      const versteckt = welt ? [] : szene.children.filter(o => o !== auto.gruppe && !o.isLight && o.visible); versteckt.forEach(o => { o.visible = false; });
+      const nebel = szene.fog; szene.fog = null; if (!welt) szene.background = new THREE.Color('#dfe6ee');
       kamera.position.set(f.x + Math.sin(w) * Math.cos(auf) * d, mitte + Math.sin(auf) * d, f.z + Math.cos(w) * Math.cos(auf) * d); kamera.lookAt(f.x, mitte, f.z);
       renderer.render(szene, kamera);
       versteckt.forEach(o => { o.visible = true; }); szene.fog = nebel; szene.background = null;

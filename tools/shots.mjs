@@ -91,7 +91,7 @@ const aufgaben = {
   momente: async () => {
     const p = await unterwegs();
     // Besondere Momente: Looping, Flug, Boost. Fährt ohne zu zeichnen, bis die Bedingung stimmt.
-    for (const [n, id, ort, stoff, bis] of [['looping-1', 'flitzer', 'loop', 0, 'f.looping?.runde > 1.3'], ['looping-2', 'katze', 'loop', 0, 'f.looping?.runde > 3'], ['looping-anfahrt', 'van', 'loop', 0, 'f.tempo > 11'], ['flug', 'katze', 'rampe', 1, 'f.flug && f.flug.rest < 6.5'], ['boost', 'flitzer', 'ring', 0, 'f.tempo > 30']]) {
+    for (const [n, id, ort, , bis] of [['looping-1', 'flitzer', 'loop', 0, 'f.looping?.runde > 1.3'], ['looping-2', 'katze', 'loop', 0, 'f.looping?.runde > 3'], ['looping-anfahrt', 'van', 'loop', 0, 'f.tempo > 11'], ['flug', 'katze', 'rampe', 1, 'f.flug && f.flug.zeit > 2.4'], ['boost', 'flitzer', 'ring', 0, 'f.tempo > 30']]) {
       await p.evaluate(async ([i, ort, bis]) => {
         const g = await import('./js/gelaende.js'), pr = new Function('f', 'return ' + bis);
         spiel.waehle(i); const f = spiel.fahrzeug;
@@ -104,6 +104,22 @@ const aufgaben = {
         spiel.renderer.render = r; const ok = pr(f); spiel.bilder(1); spiel.tasten.clear();
         if (!ok) throw new Error('Moment nicht erreicht: ' + bis);
       }, [AUTOS.findIndex(a => a.id === id), ort, bis]);
+      await foto(p, 'momente', n);
+    }
+    // Räder im Looping aus der Nähe, je einmal unten, seitlich und oben
+    for (const [n, id, runde] of [['raeder-1', 'flitzer', 0.8], ['raeder-2', 'kraxler', 1.6], ['raeder-3', 'katze', 3.1]]) {
+      await p.evaluate(async ([i, runde]) => {
+        const { LOOPING: L } = await import('./js/gelaende.js');
+        spiel.waehle(i); const f = spiel.fahrzeug; f.setze(L.x, L.z, L.w); f.looping = { richtung: 1, runde, v: 20, daneben: 0 }; f.schritt(0, {}); spiel.bilder(1); spiel.ansicht(1.35, 0.05, 11, true);
+      }, [AUTOS.findIndex(a => a.id === id), runde]);
+      await foto(p, 'momente', n);
+    }
+    // Auf Ringe, Wolke und Ballon zufliegen
+    for (const [n, id, art, nr] of [['ringe', 'flitzer', 'ringe', 11], ['wolke', 'van', 'wolken', 1], ['ballon', 'eiswagen', 'ballons', 1]]) {
+      await p.evaluate(([i, art, nr]) => {
+        spiel.waehle(i); const f = spiel.fahrzeug, d = spiel.luft[art][nr], w = d.w; f.setze(d.x - Math.sin(w) * 24, d.z - Math.cos(w) * 24, w); f.y = d.y - 1; f.flug = { rest: 9, zeit: 3, ringe: 0 };
+        f.vx = Math.sin(w) * 27; f.vz = Math.cos(w) * 27; spiel.springe(); spiel.tasten.add('ArrowUp'); spiel.bilder(6); spiel.tasten.clear();
+      }, [AUTOS.findIndex(a => a.id === id), art, nr]);
       await foto(p, 'momente', n);
     }
   },

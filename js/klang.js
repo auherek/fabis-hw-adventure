@@ -49,6 +49,10 @@ export class Klang {
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.6, t + 0.08); g.gain.linearRampToValueAtTime(0, t + dauer);
     s.connect(f).connect(g).connect(this.aus); s.start(t); s.stop(t + dauer);
   }
+  donner() {
+    this.rumms(12, 60);
+    if (this.k) setTimeout(() => this.rumms(8, 40), 180);
+  }
   /** Katzenhupe */
   miau() {
     if (!this.k) return;

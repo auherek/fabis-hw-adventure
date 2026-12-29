@@ -4,6 +4,8 @@ import * as g from '../js/gelaende.js';
 import { Fahrzeug, Hindernisse, SCHRITT } from '../js/fahren.js';
 import { AUTOS } from '../js/autos.js';
 import { Sammlung } from '../js/sammeln.js';
+import { Luftraum } from '../js/luft.js';
+import { FLUG } from '../js/fahren.js';
 
 const fahre = (f, sek, eingabe) => { for (let i = 0; i < sek / SCHRITT; i++) f.schritt(SCHRITT, typeof eingabe === 'function' ? eingabe(f) : eingabe); };
 const auf = (werte, i = 0) => {
@@ -139,13 +141,13 @@ test('Sammeln: Blitze füllen den Vorrat, zehn Sterne geben einen Boost, alles w
 });
 for (const auto of AUTOS) test(`${auto.name}: mit Flügeln wird der Rampensprung zum lenkbaren Flug`, () => {
   for (const p of g.RAMPEN) {
-    const flieg = (eingabe, bereit = true) => {
+    const flieg = (eingabe, bereit = 1) => {
       const f = new Fahrzeug(auto.werte); f.setze(p.x - Math.sin(p.w) * 30, p.z - Math.cos(p.w) * 30, p.w); f.fluegelBereit = bereit;
       let hoch = 0, zeit = 0; const w = f.w;
       while (zeit < 25 && !arten(f).includes('landung')) { f.schritt(SCHRITT, f.flug ? eingabe : { gas: 1 }); zeit += SCHRITT; hoch = Math.max(hoch, f.y - g.hoehe(f.x, f.z)); assert.ok(f.y >= g.hoehe(f.x, f.z) - 0.01); }
       return { f, hoch, gedreht: f.w - w, luft: f.ereignisse.find(e => e.art === 'landung')?.luftzeit };
     };
-    const lang = flieg({ gas: 1, lenk: 1 }), kurz = flieg({ bremse: 1 }), ohne = flieg({ gas: 1 }, false);
+    const lang = flieg({ gas: 1, lenk: 1 }), kurz = flieg({ bremse: 1 }), ohne = flieg({ gas: 1 }, 0);
     assert.ok(arten(lang.f).includes('abgehoben') && lang.luft > 7 && lang.luft < 24, `Luftzeit ${lang.luft}`);
     assert.ok(lang.hoch > 15 && lang.gedreht < -2);
     assert.ok(kurz.luft < lang.luft && ohne.luft < 4);
@@ -158,5 +160,70 @@ test('Alles zum Sammeln liegt erreichbar', () => {
   for (const d of dinge) {
     assert.ok(Math.hypot(d.x - g.SEE.x, d.z - g.SEE.z) > g.SEE.r + 10);
     assert.ok(g.abstandStrasse(d.x, d.z) < 0 || g.RAMPEN.some(p => Math.hypot(p.x - d.x, p.z - d.z) < 45));
+  }
+});
+
+/** Sprung über Rampe p mit Flügeln; lenkt nach Wahl den nächsten Ring an. */
+function rundflug(p, { paare = 1, werte = AUTOS[0].werte, ringe = true, hoechstens = 90 } = {}) {
+  const luft = new Luftraum(), f = new Fahrzeug(werte); f.setze(p.x - Math.sin(p.w) * 30, p.z - Math.cos(p.w) * 30, p.w); f.fluegelBereit = paare;
+  const gesehen = []; let zeit = 0;
+  while (zeit < hoechstens && !arten(f).includes('landung')) {
+    let e = { gas: 1 };
+    if (f.flug && ringe) {
+      const vorn = luft.ringe.filter(d => !d.weg).map(d => ({ d, w: Math.hypot(d.x - f.x, d.z - f.z), a: Math.atan2(d.x - f.x, d.z - f.z) - f.w })).map(o => ({ ...o, a: Math.atan2(Math.sin(o.a), Math.cos(o.a)) })).filter(o => Math.abs(o.a) < 1.6 && o.w > 9).sort((a, b) => a.w - b.w)[0];
+      if (vorn) e = { gas: 1, lenk: g.klemm(-vorn.a * 3, -1, 1) };
+    }
+    f.schritt(SCHRITT, e); zeit += SCHRITT;
+    if (Math.round(zeit / SCHRITT) % 2 === 0) gesehen.push(...luft.schritt(SCHRITT * 2, f));
+  }
+  return { f, zeit, gesehen, ringe: gesehen.filter(e => e.art === 'ring').length, luft: f.ereignisse.find(e => e.art === 'landung')?.luftzeit ?? zeit };
+}
+test('Himmelsrunde: Ringe hängen frei über dem Boden und in Flughöhe', () => {
+  const { ringe, wolken, ballons } = new Luftraum();
+  console.log(`  ${ringe.length} Ringe, ${wolken.length} Wolken, ${ballons.length} Ballons`);
+  for (const d of [...ringe, ...wolken, ...ballons]) {
+    const ueber = d.y - g.bodenHoehe(d.x, d.z);
+    assert.ok(ueber > 12 && ueber < FLUG.hoechstens - 3, `${d.x.toFixed()},${d.z.toFixed()}: ${ueber.toFixed(1)} m`);
+    assert.ok(Math.hypot(d.x - g.LOOPING.x, d.z - g.LOOPING.z) > 25);
+  }
+});
+test('Ringe verlängern den Flug von jeder Rampe aus', () => {
+  g.RAMPEN.forEach((p, i) => {
+    const mit = rundflug(p), ohne = rundflug(p, { ringe: false, hoechstens: 60 });
+    console.log(`  Rampe ${i + 1}: ${mit.ringe} Ringe, ${mit.luft.toFixed(0)} s mit Ringen, ${ohne.luft.toFixed(0)} s geradeaus`);
+    assert.ok(mit.ringe >= 6 && mit.luft > 20);
+  });
+});
+test('Mehr Flügelpaare fliegen länger', () => {
+  const start = n => { const f = new Fahrzeug(AUTOS[0].werte), p = g.RAMPEN[0]; f.setze(p.x - Math.sin(p.w) * 30, p.z - Math.cos(p.w) * 30, p.w); f.fluegelBereit = n; while (!f.flug) f.schritt(SCHRITT, { gas: 1 }); return f.flug.rest; };
+  assert.deepEqual([1, 2, 3].map(start), [9, 14, 19]);
+});
+test('Gewitterwolke kostet Flugzeit, Ballon wirft nach oben, am Boden wirkt nichts', () => {
+  const luft = new Luftraum(), f = new Fahrzeug(AUTOS[0].werte), zu = d => { f.x = d.x + 1; f.y = d.y; f.z = d.z; };
+  zu(luft.wolken[0]); assert.deepEqual(luft.schritt(0.01, f), []);
+  f.flug = { rest: 9, zeit: 2, ringe: 0 };
+  assert.deepEqual(luft.schritt(0.01, f).map(e => e.art), ['gewitter']); assert.equal(f.flug.rest, 6.5);
+  assert.deepEqual(luft.schritt(0.01, f), []);
+  zu(luft.ballons[0]); assert.deepEqual(luft.schritt(0.01, f).map(e => e.art), ['ballon']); assert.ok(f.vy > 10);
+});
+test('Am Weltrand kehrt ein fliegendes Auto um', () => {
+  for (const w of [0, 1.5, 3, 4.5]) {
+    const f = new Fahrzeug(AUTOS[0].werte); f.setze(Math.sin(w) * 330, Math.cos(w) * 330, w + 0.2); f.y += 25;
+    Object.assign(f, { flug: { rest: 12, zeit: 2, ringe: 0 }, vx: Math.sin(f.w) * 27, vz: Math.cos(f.w) * 27 });
+    let weit = 0, langsam = 99;
+    for (let i = 0; i < 9 / SCHRITT && f.flug; i++) { f.schritt(SCHRITT, { gas: 1 }); weit = Math.max(weit, Math.hypot(f.x, f.z)); langsam = Math.min(langsam, f.tempo); }
+    assert.ok(weit < g.RAND && langsam > 15, `${weit.toFixed()} m, ${langsam.toFixed()} m/s`);
+  }
+});
+test('Räder stehen im Looping auf der Bahn, nicht darin', () => {
+  const { r } = g.LOOPING, bild = 0.06;                       // so hoch liegt die sichtbare Bahn über der gerechneten
+  for (const { name, raeder: R } of AUTOS) for (let w = 0; w <= 2 * Math.PI; w += 0.05) {
+    const l = g.loopingLage(w, R.vorn, R.hinten), s = Math.sin(l.nick), c = Math.cos(l.nick);
+    for (const [z, rad] of [[R.vorn, R.rVorn ?? R.r], [R.hinten, R.r]]) {
+      const vor = l.vor + c * z - s * rad, hoch = l.hoch + s * z + c * rad;     // Radmitte
+      const a = w + z / r; if (a < 0.15 || a > 2 * Math.PI - 0.15) continue;    // dort steht das Rad noch auf der Straße
+      const luft = r - bild - (Math.hypot(vor, hoch - r) + rad);
+      assert.ok(luft > -0.01 && luft < 0.12, `${name} bei ${w.toFixed(2)}: ${luft.toFixed(3)} m`);
+    }
   }
 });

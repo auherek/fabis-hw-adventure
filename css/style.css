@@ -31,7 +31,7 @@ dd i { display: block; height: 100%; background: var(--orange); border-radius: 6
 #vorrat svg { margin: 0; fill: rgb(20 38 59 / .35); stroke: var(--weiss); stroke-width: 1.8; }
 #vorrat .voll { fill: #25c8ff; } #vorrat #fluegel { margin-left: 6px; } #vorrat #fluegel.voll { fill: var(--weiss); stroke: #2f6fe0; }
 #vorrat #sternzahl svg { fill: var(--gelb); stroke: var(--tinte); }
-#sterne { margin-left: 4px; font: 400 26px/1.2 'Lilita One', 'Arial Black', sans-serif; color: var(--weiss); -webkit-text-stroke: 5px var(--tinte); paint-order: stroke fill; }
+#sterne, #paare { margin-left: 4px; font: 400 26px/1.2 'Lilita One', 'Arial Black', sans-serif; color: var(--weiss); -webkit-text-stroke: 5px var(--tinte); paint-order: stroke fill; }
 #kraft { position: fixed; left: 50%; top: 76px; width: min(34vw, 300px); height: 16px; transform: translateX(-50%); padding: 3px; border-radius: 8px; background: var(--tinte); visibility: hidden; }
 #kraft i { display: block; height: 100%; border-radius: 5px; background: #25c8ff; } #kraft.fliegt i { background: var(--weiss); }
 nav { position: fixed; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); display: flex; gap: 8px; }

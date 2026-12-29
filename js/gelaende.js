@@ -89,6 +89,8 @@ function abtasten({ punkte, zu, ...rest }) {
   return { ...rest, zu, laenge, stellen };
 }
 export const STRASSEN = PLAN.map(abtasten);
+/** Geschlossener Kurvenzug, z. B. für die Ringe in der Luft. */
+export const kurvenzug = punkte => abtasten({ punkte, zu: true });
 
 export const SEE = { x: 95, z: -145, r: 58 };
 
@@ -99,6 +101,20 @@ const bahnStelle = STRASSEN[3].stellen.reduce((a, q) => Math.abs(q.z - 165) < Ma
 export const LOOPING = { x: bahnStelle.x, z: bahnStelle.z, w: Math.atan2(bahnStelle.dx, bahnStelle.dz), r: 8, breite: 4.6, versatz: 6 };
 /** Querlage der Fahrspur im Looping; runde = zurückgelegter Winkel, richtung = 1 oder -1. */
 export const loopingSpur = (runde, richtung) => richtung * LOOPING.versatz * (runde / (2 * Math.PI) - 0.5);
+
+/** Punkt der Bahn [vor, hoch] beim Winkel a, davor und danach eben; innen = Abstand zur Bahn nach innen. */
+const loopingPunkt = (a, innen) => {
+  const { r } = LOOPING, k = klemm(a, 0, 2 * Math.PI), eben = (a - k) * r;
+  return [(r - innen) * Math.sin(k) + eben, r - (r - innen) * Math.cos(k)];
+};
+/**
+ * Lage eines Autos im Looping: Beide Achsen stehen auf der Bahn, das Auto dazwischen ist gerade.
+ * vorn, hinten = Achsen längs vom Bezugspunkt aus. Liefert { vor, hoch, nick }.
+ */
+export function loopingLage(runde, vorn, hinten) {
+  const { r } = LOOPING, a = loopingPunkt(runde + vorn / r, 0.1), b = loopingPunkt(runde + hinten / r, 0.1), t = -hinten / (vorn - hinten);
+  return { vor: misch(b[0], a[0], t), hoch: misch(b[1], a[1], t), nick: Math.atan2(a[1] - b[1], a[0] - b[0]) };
+}
 
 /** Sanfte Grundform der Landschaft, auf der auch die Straßen liegen. Rund um den Looping ist sie eben. */
 const huegelland = (x, z) => 11 * rauschen(x / 195 + 7.3, z / 195 + 2.1) + 2 * rauschen(x / 85 + 31, z / 85 + 11);

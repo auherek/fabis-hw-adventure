@@ -5,7 +5,8 @@ export const SCHRITT = 1 / 120;
 const G = 20;                // kräftiger als echt, damit Sprünge knackig bleiben
 const G_LOOPING = 9;         // im Looping milder, sonst schaffen ihn nur die schnellsten Autos
 export const BOOST = { dauer: 2.6, tempo: 1.45, kraft: 24, vorrat: 3 };
-export const FLUG = { dauer: 9, tempo: 27, hoechstens: 38 };
+/** Dauer mit einem Paar Flügel, je weiteres Paar kommt extra dazu; hoechstens = Meter über dem Boden. */
+export const FLUG = { dauer: 9, extra: 5, laengstens: 20, paare: 3, tempo: 27, hoechstens: 38 };
 const HAFT_HOEHE = 0.15;     // so dicht am Boden greifen die Räder noch
 
 /** Hindernisse in einem groben Raster, damit nur nahe geprüft werden. */
@@ -50,7 +51,7 @@ export class Fahrzeug {
     this.setze(0, 0, 0);
   }
   setze(x, z, w) {
-    Object.assign(this, { x, z, y: hoehe(x, z), vx: 0, vy: 0, vz: 0, w, lenk: 0, laengs: 0, quer: 0, amBoden: true, luftzeit: 0, rutscht: 0, neben: false, looping: null, boost: 0, flug: null, fluegelBereit: false, vonRampe: false });
+    Object.assign(this, { x, z, y: hoehe(x, z), vx: 0, vy: 0, vz: 0, w, lenk: 0, laengs: 0, quer: 0, amBoden: true, luftzeit: 0, rutscht: 0, neben: false, looping: null, boost: 0, flug: null, fluegelBereit: 0, zielhoehe: null, vonRampe: false });
     this.ereignisse = [];
   }
   /** Auf die nächste Straße zurück, möglichst in der bisherigen Richtung. */
@@ -135,7 +136,7 @@ export class Fahrzeug {
       this.luftzeit += dt;
       // Mit Flügeln wird aus dem Rampensprung ein Flug
       if (this.fluegelBereit && this.vonRampe && this.luftzeit > 0.1) {
-        this.flug = { rest: FLUG.dauer }; this.fluegelBereit = false; this.vonRampe = false;
+        this.flug = { rest: FLUG.dauer + FLUG.extra * (this.fluegelBereit - 1), zeit: 0, ringe: 0 }; this.fluegelBereit = 0; this.vonRampe = false;
         this.ereignisse.push({ art: 'abgehoben' });
       }
     }
@@ -152,13 +153,20 @@ export class Fahrzeug {
   /** Gas = steigen, loslassen = langsam sinken, Bremse = schneller sinken. Nach Ablauf gleitet das Auto sanft aus. */
   #fliegen(dt, gas, bremse) {
     const u = this.flug, zeitVorher = u.rest;
-    u.rest = Math.max(0, u.rest - dt);
+    u.rest = Math.max(0, u.rest - dt); u.zeit += dt;
     if (zeitVorher > 0 && !u.rest) this.ereignisse.push({ art: 'flugende' });
-    this.w -= this.lenk * 1.15 * dt;
+    this.w -= this.lenk * 1.3 * dt;
+    // Am Weltrand dreht das Auto von selbst zur Mitte um
+    if (Math.hypot(this.x, this.z) > RAND - 55) {
+      let d = Math.atan2(-this.x, -this.z) - this.w; d = Math.atan2(Math.sin(d), Math.cos(d));
+      this.w += klemm(d * 3, -2, 2) * dt;
+    }
     const v = Math.hypot(this.vx, this.vz), soll = FLUG.tempo * (this.boost > 0 ? 1.6 : 1), neu = v + (soll - v) * (1 - Math.exp(-1.5 * dt));
     this.vx = Math.sin(this.w) * neu; this.vz = Math.cos(this.w) * neu;
-    const ueber = this.y - hoehe(this.x, this.z), anfang = u.rest > FLUG.dauer - 1.3;
+    const ueber = this.y - hoehe(this.x, this.z), anfang = u.zeit < 1.3;
     let steigen = !u.rest ? -5 : bremse ? -9 : gas || anfang ? 8 : -2.5;
+    // Zielhilfe: Liegt ein Ring voraus, hält das Auto von selbst auf dessen Höhe zu
+    if (this.zielhoehe !== null && u.rest && !bremse) steigen = klemm((this.zielhoehe - this.y) * 1.5, -8, 12);
     if (ueber > FLUG.hoechstens) steigen = Math.min(steigen, -1);
     this.vy += (steigen - this.vy) * (1 - Math.exp(-3 * dt));
     this.rutscht = 0; this.quer = 0; this.laengs = 0; this.neben = false; this.amBoden = false; this.luftzeit += dt;
@@ -167,7 +175,7 @@ export class Fahrzeug {
     const h = hoehe(this.x, this.z);
     if (this.y <= h) {
       this.y = h; this.vy = 0; this.amBoden = true; this.flug = null;
-      this.ereignisse.push({ art: 'landung', wucht: 4, luftzeit: this.luftzeit, geflogen: true }); this.luftzeit = 0;
+      this.ereignisse.push({ art: 'landung', wucht: 4, luftzeit: this.luftzeit, geflogen: true, ringe: u.ringe }); this.luftzeit = 0;
     }
     this.#wasser();
   }

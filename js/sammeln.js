@@ -1,6 +1,6 @@
 // Dinge zum Einsammeln: wo sie liegen, wer sie bekommt, wann sie wiederkommen. Ohne Browser testbar.
 import { STRASSEN, LOOPING, RAMPEN, hoehe, zufall } from './gelaende.js';
-import { BOOST } from './fahren.js';
+import { BOOST, FLUG } from './fahren.js';
 
 export const STERNE_FUER_BOOST = 10, STERNE_FUER_FLUEGEL = 20;
 const WIEDER = { blitz: 20, stern: 45, fluegel: 30 };   // Sekunden bis zum Nachwachsen
@@ -19,7 +19,7 @@ function plaetze() {
     const auf = (i, q) => { const p = s.stellen[Math.min(i, s.stellen.length - 1)]; return [p.x + p.dz * q, p.z - p.dx * q]; };
     for (let i = 14, nr = 0; i < s.stellen.length - 14; i += 30, nr++) {
       const q = (r() - 0.5) * (s.breite - 4);
-      if (nr % 2) dazu('blitz', ...auf(i, q)); else for (let k = 0; k < 5; k++) dazu('stern', ...auf(i + k * 3, q));
+      if (nr % 8 === 5) dazu('fluegel', ...auf(i, q), 1.3); else if (nr % 2) dazu('blitz', ...auf(i, q)); else for (let k = 0; k < 5; k++) dazu('stern', ...auf(i + k * 3, q));
     }
   }
   for (const p of RAMPEN) for (const [l, h] of [[p.auf + 6, 3.2], [p.auf + 13, 3.4], [p.auf + 20, 2.6]])
@@ -46,20 +46,21 @@ export class Sammlung {
         if (this.boosts >= BOOST.vorrat) continue;       // voll: liegen lassen
         this.boosts++;
       } else if (d.art === 'fluegel') {
-        if (this.fluegel) continue;                      // ein Paar reicht
-        this.fluegel = 1;
+        if (this.fluegel >= FLUG.paare) continue;
+        this.fluegel++;
       } else if (++this.sterne % STERNE_FUER_BOOST === 0) {
         this.boosts = Math.min(BOOST.vorrat, this.boosts + 1);
-        const paar = this.sterne % STERNE_FUER_FLUEGEL === 0 && !this.fluegel;
-        if (paar) this.fluegel = 1;
+        const paar = this.sterne % STERNE_FUER_FLUEGEL === 0 && this.fluegel < FLUG.paare;
+        if (paar) this.fluegel++;
         ereignisse.push({ art: paar ? 'sternfluegel' : 'sternboost' });
       }
       d.weg = WIEDER[d.art];
       ereignisse.push({ art: d.art, ding: d });
     }
-    f.fluegelBereit = this.fluegel > 0 && !f.flug;
+    f.fluegelBereit = f.flug ? 0 : this.fluegel;
     return ereignisse;
   }
+  /** Ein Flug verbraucht alle Paare: je mehr, desto länger. */
   abgehoben() { this.fluegel = 0; }
   /** Zündet einen Boost, falls einer da ist. */
   zuende(f) {

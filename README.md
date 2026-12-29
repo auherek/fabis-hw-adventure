@@ -18,7 +18,7 @@ Weiterarbeiten: [CLAUDE.md](CLAUDE.md) (Regeln und Technik), [PLAN.md](PLAN.md) 
 
 Im Flug: Gas steigt, Bremse sinkt. Auf Tablet und Handy erscheinen Tasten auf dem Bildschirm.
 
-Sammeln: Blitze geben Superboosts, 10 Sterne ebenfalls. Mit Flügeln (vor den Rampen oder für 20 Sterne) wird der nächste Rampensprung zum Flug. Der Looping steht auf der orangen Rennbahn.
+Sammeln: Blitze geben Superboosts, 10 Sterne ebenfalls. Mit Flügeln (vor den Rampen oder für 20 Sterne) wird der nächste Rampensprung zum Flug, bis zu drei Paare machen ihn länger. In der Luft verlängern goldene Ringe den Flug, blaue beschleunigen, Gewitterwolken kosten Zeit und Ballons werfen nach oben. Der Looping steht auf der orangen Rennbahn.
 
 ## Dateien
 
@@ -28,7 +28,8 @@ Sammeln: Blitze geben Superboosts, 10 Sterne ebenfalls. Mit Flügeln (vor den Ra
 - js/gelaende.js: Höhen, Straßenverlauf, See, Rampen (nur Rechnung)
 - js/fahren.js: Fahrphysik und Zusammenstöße (nur Rechnung)
 - js/sammeln.js: Plätze, Vorrat und Nachwachsen der Sammelstücke (nur Rechnung)
-- js/dinge.js: Sammelstücke, Flügel und Flammen sichtbar machen
+- js/luft.js: Himmelsrunde mit Ringen, Wolken und Ballons (nur Rechnung)
+- js/dinge.js: Sammelstücke, Himmelsrunde, Flügel und Flammen sichtbar machen
 - js/welt.js: sichtbare Landschaft, Dorf, Bäume, Himmel
 - js/klang.js: Motor, Reifen, Hupe (im Browser erzeugt)
 - js/main.js: Ablauf, Eingabe, Kamera, Anzeige. Mit `#test` an der Adresse zeichnet das Spiel nur auf Abruf (`window.spiel`), für automatische Screenshots

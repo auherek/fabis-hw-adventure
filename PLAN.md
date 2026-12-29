@@ -18,7 +18,8 @@ Vorgabe:
 | 2 | Drei echte Autos nach Fotos: Blauer Van, Roter Flitzer, Gelbe Katze | fertig, Aussehen abgenommen, Namen offen |
 | 3 | Weitere echte Autos, Platzhalter ersetzen oder behalten | geplant |
 | 4a | Sammeln, Superboost, Fliegen, Looping, fünf neue Straßen | fertig, Praxistest offen |
-| 4b | Weitere spannende und witzige Elemente | Ideensammlung, Auswahl offen |
+| 4b | Himmelsrunde: Ringe, Gewitterwolken, Ballons, Flügel stapeln | fertig, Praxistest offen |
+| 4c | Weitere spannende und witzige Elemente | Ideensammlung, Auswahl offen |
 | 5 | Feinschliff | Ideensammlung |
 
 ## Phase 1: Grundspiel
@@ -50,13 +51,21 @@ Ziel ist ein erkennbarer, leicht vereinfachter Nachbau, kein exakter 3D-Scan.
 - [x] Neue Straßen: Rennbahn, Seestraße, Ostufer, Bergstraße, Waldweg (zusammen 4,3 km)
 - [ ] Mit Fabian ausprobieren: Flugdauer, Boost-Stärke, Zahl der Sterne (Werte: `BOOST`, `FLUG` in `fahren.js`, `STERNE_…` in `sammeln.js`)
 
-## Phase 4b: Ideen (noch nicht entschieden)
+## Phase 4b: Himmelsrunde (29.12.2026)
+
+- [x] Flügel stapeln: bis zu drei Paare, Flug dauert 9, 14 oder 19 Sekunden; mehr Flügel auch auf den Straßen
+- [x] 31 Ringe als geschlossene Runde hinter allen drei Rampen: Gold verlängert den Flug, Blau beschleunigt
+- [x] Gewitterwolken kosten Flugzeit und Tempo, Ballons werfen nach oben
+- [x] Zielhilfe für die Höhe, automatisches Umkehren am Weltrand
+- [x] Rückmeldung „Kamera im Looping gut, Räder scheinen durch die Bahn“: Räder stehen jetzt auf der Bahn
+- [ ] Mit Fabian ausprobieren. Wer alle Ringe trifft, fliegt endlos; falls das langweilig wird, `RING.gold` in `luft.js` senken
+
+## Phase 4c: Ideen (noch nicht entschieden)
 
 - Steilkurven und zweiter Looping
 - Umwerfbare Kegel, Heuballen, Kartons
 - Kühe auf der Straße, die muhen und ausweichen
 - Mit Sternen neue Autos freischalten
-- Ringe in der Luft zum Durchfliegen
 - Turbo-Felder, Riesenfön, Trampolin
 - Zeitrennen auf der Ringstraße, Geisterauto der besten Runde
 - Sprungwertung: Weite und Luftzeit
@@ -83,6 +92,6 @@ Ziel ist ein erkennbarer, leicht vereinfachter Nachbau, kein exakter 3D-Scan.
 ## Offene Fragen
 
 - Wie heißen die drei Autos im Spiel, und was sollen sie besonders gut können?
-- Welche Ideen aus Phase 4b zuerst?
+- Welche Ideen aus Phase 4c zuerst?
 - Auf welchem Gerät wird hauptsächlich gespielt?
 - Bleiben die drei Platzhalter-Autos im Spiel?
