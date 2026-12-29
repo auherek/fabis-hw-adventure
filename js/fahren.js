@@ -45,7 +45,8 @@ function beruehrung(h, x, z, r) {
 
 export class Fahrzeug {
   /** werte: { tempo (m/s), kraft (m/s²), grip, gelaende 0..1, radstand, spur, radius } */
-  constructor(werte, hindernisse = new Hindernisse()) {
+  constructor(werte, hindernisse = new Hindernisse(), umwelt = {}) {
+    this.umwelt = { schwerkraft: 1, griff: 1, eis: 1, ...umwelt };       // siehe themen.js
     this.werte = werte;
     this.hindernisse = hindernisse;
     this.setze(0, 0, 0);
@@ -93,7 +94,8 @@ export class Fahrzeug {
       vf += 0.55 * G * (nx * s + nz * c) * dt * (gas || bremse || Math.abs(vf) > 2 ? 1 : 0);
       vf -= Math.sign(vf) * Math.min(Math.abs(vf), roll);
 
-      const griff = hand ? 1.5 : a.grip * (this.neben ? 0.6 : 1);
+      const eis = this.umwelt.eis < 1 && this.y < SEE.y + 0.1 && Math.hypot(this.x - SEE.x, this.z - SEE.z) < SEE.r + 20 ? this.umwelt.eis : 1;
+      const griff = hand ? 1.5 : a.grip * (this.neben ? 0.6 : 1) * this.umwelt.griff * eis;
       vr *= Math.exp(-griff * dt);
       this.rutscht = Math.abs(vr);
 
@@ -120,7 +122,7 @@ export class Fahrzeug {
     this.#anstossen();
 
     // Höhe: frei fallen, bis der Boden im Weg ist. Kuppen und Rampen ergeben so von selbst Sprünge.
-    this.vy -= G * dt;
+    this.vy -= G * this.umwelt.schwerkraft * dt;
     this.y += this.vy * dt;
     const h = hoehe(this.x, this.z), steig = -(nx * this.vx + nz * this.vz);
     if (this.y <= h) {

@@ -1,6 +1,6 @@
 // Screenshots und Startprüfung im echten Browser. Aufruf: npm run shots
-// Nur einzelne Gruppen: npm run shots -- vergleich garage orte momente handy schleife haus
-// Ergebnis in tools/shots/: Einzelbilder und Übersichten (_autos, _orte, _momente, _haus, _bildschirme),
+// Nur einzelne Gruppen: npm run shots -- vergleich garage orte momente handy schleife haus welten wechsel
+// Ergebnis in tools/shots/: Einzelbilder und Übersichten (_autos, _orte, _momente, _haus, _welten, _bildschirme),
 // dazu _vergleich-<foto-ordner>: oben das Foto, darunter das Modell aus gleicher Richtung.
 // Bricht mit Fehlercode ab, wenn die Seite JavaScript-Fehler meldet oder das Auto nicht losfährt.
 import { chromium } from 'playwright';
@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { AUTOS } from '../js/autos.js';
+import { THEMEN } from '../js/themen.js';
 
 const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), ZIEL = path.join(WURZEL, 'tools/shots');
 const TYPEN = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
@@ -25,7 +26,7 @@ const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignor
 const browser = await chromium.launch({ channel: 'chrome', args }).catch(() => chromium.launch({ args }));
 fs.rmSync(ZIEL, { recursive: true, force: true }); fs.mkdirSync(ZIEL, { recursive: true });
 
-const fehler = [], bilder = { autos: [], orte: [], momente: [], haus: [], bildschirme: [] };
+const fehler = [], bilder = { autos: [], orte: [], momente: [], haus: [], welten: [], bildschirme: [] };
 async function seite(groesse, hash = '#test') {
   const p = await (await browser.newContext(groesse)).newPage();
   p.on('console', m => m.type() === 'error' && fehler.push(m.text()));
@@ -153,6 +154,52 @@ const aufgaben = {
       await foto(p, 'haus', name + '-faellt'); await lauf(240); await foto(p, 'haus', name + '-truemmer');
     }
   },
+  welten: async () => { // jede Welt: im Dorf, auf der Ringstraße und von oben; in zwei Seiten gleichzeitig
+    const alle = THEMEN.map(t => t.id), fertig = {};
+    await Promise.all([0, 1].map(async teil => {
+      const p = await unterwegs();
+      for (let i = teil; i < alle.length; i += 2) {
+        const id = alle[i], ms = await p.evaluate(id => { const t = performance.now(); spiel.betrete(id); return performance.now() - t; }, id);
+        fertig[id] = { ms, l: [] };
+        // Schaustück: das größte der Welt, sonst eine Stelle mit Blick auf Achterbahn, Saturn oder Schwarm
+        const schau = await p.evaluate(id => {
+          const g = spiel.welt.schaustuecke.sort((a, b) => b.r - a.r)[0];
+          return g ? [g.x - g.r * 1.2 - 16, g.z - g.r * 1.2 - 16, Math.PI / 4, 2] : ({ achterbahn: [60, 0, -0.9, 14], weltraum: [40, 0, -0.45, 5] })[id] ?? [-160, 40, 0.8, 9];
+        }, id);
+        for (const [n, x, z, w, hoch] of [['dorf', -40, -12, 1.5, 0], ['weit', -52, 150, 2.6, 26], ['see', 150, -215, -0.75, 12], ['schau', ...schau], ['bahn', 128, 118, -0.16, 0]]) {
+          await p.evaluate(([i, x, z, w, hoch]) => {
+            spiel.waehle(i); const f = spiel.fahrzeug; f.setze(x, z, w); if (hoch) { f.y += hoch; f.flug = { rest: 9, zeit: 3, ringe: 0 }; }
+            const r = spiel.renderer.render; spiel.renderer.render = () => {}; spiel.springe(); spiel.bilder(3); spiel.renderer.render = r; spiel.bilder(1);
+          }, [i % AUTOS.length, x, z, w, hoch]);
+          if (n === 'dorf') fertig[id].last = await p.evaluate(() => { const i = spiel.renderer.info.render; return `${i.calls}, ${Math.round(i.triangles / 1000)}k`; });
+          fertig[id].l.push((await p.screenshot({ path: path.join(ZIEL, `welt-${id}-${n}.png`) })).toString('base64'));
+        }
+      }
+    }));
+    for (const id of alle) bilder.welten.push(...fertig[id].l);
+    console.log('Welt: Aufbau in ms, Zeichenaufrufe, Dreiecke\n' + alle.map(id => `${id}: ${fertig[id].ms.toFixed(0)}, ${fertig[id].last}`).join('\n'));
+  },
+  wechsel: async () => { // Welt über die Knöpfe wechseln, Sterne behalten, Speicher prüfen, Hochhaus umfahren
+    const p = await seite({ viewport: { width: 640, height: 480 } });
+    await p.evaluate(() => { spiel.sammlung.sterne = 7; }); await p.click('#welt-vor'); await p.waitForTimeout(500);
+    const da = await p.evaluate(() => { spiel.bilder(2); return [document.getElementById('welt').textContent, localStorage.getItem('fahr-welt'), spiel.sammlung.sterne].join(); });
+    if (da !== 'Stadt,stadt,7') throw new Error('Weltwechsel über Knopf: ' + da);
+    await foto(p, 'haus', 'garage-stadt');
+    await p.click('#welt-vor'); await p.click('#los');     // sofort losfahren, ohne zu warten
+    if (await p.evaluate(() => localStorage.getItem('fahr-welt')) !== 'weltraum') throw new Error('Losfahren übernimmt die gewählte Welt nicht');
+    const speicher = () => p.evaluate(() => { spiel.bilder(1); const m = spiel.renderer.info.memory; return [m.geometries, m.textures]; });
+    const runde = async () => { for (const id of THEMEN.slice(0, 4).map(t => t.id)) { await p.evaluate(id => spiel.betrete(id), id); await speicher(); } await p.evaluate(() => spiel.betrete('stadt')); return speicher(); };
+    const a = await runde(), b = await runde(); console.log('Speicher nach 1 und 2 Runden (Geometrien, Texturen): ' + a + ' | ' + b);
+    if (b[0] > a[0] + 5 || b[1] > a[1] + 2) throw new Error('Beim Weltwechsel bleibt Speicher liegen');
+    for (const [n, k] of [['risse', 1], ['faellt', 30], ['truemmer', 260]]) {
+      await p.evaluate(([n, k]) => {
+        const h = spiel.haeuser.liste.filter(h => h.plan.h > 18)[0], q = h.plan, w = q.w + Math.PI, f = spiel.fahrzeug, r = spiel.renderer.render;
+        if (n !== 'truemmer') { h.schaden = n === 'risse' ? 2 : 4; h.pause = 0; f.setze(q.x - Math.sin(w) * (q.t / 2 + 12), q.z - Math.cos(w) * (q.t / 2 + 12), w); f.vx = Math.sin(w) * 9; f.vz = Math.cos(w) * 9; spiel.springe(); const vor = h.schaden; spiel.tasten.add('ArrowUp'); spiel.renderer.render = () => {}; for (let i = 0; i < 200 && h.schaden === vor; i++) spiel.bilder(1); spiel.tasten.clear(); }
+        spiel.renderer.render = () => {}; spiel.bilder(k); spiel.renderer.render = r; spiel.bilder(1); spiel.ansicht(Math.PI + 0.5, 0.35, 34, true);
+      }, [n, k]);
+      await foto(p, 'haus', 'hochhaus-' + n);
+    }
+  },
   handy: async () => { // Handy hochkant und quer
     const p = await seite({ viewport: { width: 390, height: 780 }, isMobile: true, hasTouch: true });
     for (const [n, width, height] of [['hoch', 390, 780], ['quer', 780, 360]]) {
@@ -177,7 +224,7 @@ for (const r of await Promise.allSettled(Object.entries(aufgaben).filter(([n]) =
 
 for (const [name, liste] of Object.entries(bilder)) {
   if (!liste.length) continue;
-  const p = await browser.newPage({ viewport: { width: 1300, height: 400 } });
+  const p = await browser.newPage({ viewport: { width: name === 'welten' ? 2170 : 1300, height: 400 } });
   await p.setContent('<body style="margin:0;display:flex;flex-wrap:wrap;gap:4px;align-items:flex-start">' + liste.map(d => `<img style="${name === 'bildschirme' ? 'height:400px' : 'width:430px'}" src="data:image/png;base64,${d}">`).join(''));
   await p.screenshot({ path: path.join(ZIEL, `_${name}.png`), fullPage: true });
 }

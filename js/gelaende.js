@@ -117,10 +117,11 @@ export function loopingLage(runde, vorn, hinten) {
 }
 
 /** Sanfte Grundform der Landschaft, auf der auch die Straßen liegen. Rund um den Looping ist sie eben. */
-const huegelland = (x, z) => 11 * rauschen(x / 195 + 7.3, z / 195 + 2.1) + 2 * rauschen(x / 85 + 31, z / 85 + 11);
-LOOPING.y = huegelland(LOOPING.x, LOOPING.z);
+const LAND = { grund: 1, huegel: 1, berge: 1, wellen: 0, krater: 0, eis: false };
+let relief = LAND;
+const huegelland = (x, z) => relief.grund * (11 * rauschen(x / 195 + 7.3, z / 195 + 2.1) + 2 * rauschen(x / 85 + 31, z / 85 + 11))
+  + (relief.wellen ? relief.wellen * Math.sin(x / 17) * Math.sin(z / 17 + 1) : 0);
 const grund = (x, z) => misch(LOOPING.y, huegelland(x, z), weich(22, 95, Math.hypot(x - LOOPING.x, z - LOOPING.z)));
-SEE.y = grund(SEE.x, SEE.z) - 2;
 
 // Rampen: (x, z) ist die Mitte der Anfahrkante, w die Fahrtrichtung.
 export const RAMPEN = [
@@ -143,22 +144,35 @@ for (const str of STRASSEN) for (const q of str.stellen) {
   }
 }
 
-for (let k = 0; k <= N; k++) for (let i = 0; i <= N; i++) {
-  const x = weltX(i), z = weltX(k), j = k * (N + 1) + i, r = Math.hypot(x, z);
-  let huegel = 9 * rauschen(x / 62 + 3, z / 62 + 9) + 2.2 * rauschen(x / 23, z / 23) + 5;
-  huegel *= weich(5, 45, strassenAbstand[j]) * weich(55, 110, r);
-  for (const p of RAMPEN) huegel *= weich(18, 45, Math.hypot(x - p.x - 8 * Math.sin(p.w), z - p.z - 8 * Math.cos(p.w)));
-  let h = grund(x, z) + huegel;
-  // Berge als natürliche Grenze der Welt
-  h += weich(372, 470, r) * (75 + 35 * rauschen(x / 55, z / 55));
-  // See mit flachem Ufer
-  const d = Math.hypot(x - SEE.x, z - SEE.z) + 9 * rauschen(x / 26 + 5, z / 26);
-  if (d < SEE.r + 45) {
-    const ufer = SEE.y + misch(-7, 1.4, weich(SEE.r * 0.35, SEE.r + 6, d));
-    h = misch(ufer, h, weich(SEE.r + 4, SEE.r + 45, d));
+/** Formt die Landschaft einer Welt (relief aus themen.js) in dasselbe Höhenfeld. Straßen, Rampen und Looping bleiben am Ort. */
+export function praege(neu = {}) {
+  relief = { ...LAND, ...neu };
+  LOOPING.y = 0; LOOPING.y = huegelland(LOOPING.x, LOOPING.z);
+  SEE.y = grund(SEE.x, SEE.z) - 2;
+  const r0 = zufall(61), krater = Array.from({ length: relief.krater }, () => ({ x: (r0() - 0.5) * 760, z: (r0() - 0.5) * 760, r: 8 + r0() * 20 }));
+  for (let k = 0; k <= N; k++) for (let i = 0; i <= N; i++) {
+    const x = weltX(i), z = weltX(k), j = k * (N + 1) + i, r = Math.hypot(x, z);
+    let huegel = relief.huegel * (9 * rauschen(x / 62 + 3, z / 62 + 9) + 2.2 * rauschen(x / 23, z / 23) + 5);
+    for (const l of krater) {
+      const d = Math.hypot(x - l.x, z - l.z) / l.r;
+      if (d < 1.5) huegel += l.r * 0.22 * (d < 1 ? d * d * 1.25 - 1 : 0.25 * (1 - weich(1, 1.5, d)));
+    }
+    huegel *= weich(5, 45, strassenAbstand[j]) * weich(55, 110, r);
+    for (const p of RAMPEN) huegel *= weich(18, 45, Math.hypot(x - p.x - 8 * Math.sin(p.w), z - p.z - 8 * Math.cos(p.w)));
+    let h = grund(x, z) + huegel;
+    // Berge als natürliche Grenze der Welt
+    h += relief.berge * weich(372, 470, r) * (75 + 35 * rauschen(x / 55, z / 55));
+    // See mit flachem Ufer
+    const d = Math.hypot(x - SEE.x, z - SEE.z) + 9 * rauschen(x / 26 + 5, z / 26);
+    if (d < SEE.r + 45) {
+      const ufer = SEE.y + misch(-7, 1.4, weich(SEE.r * 0.35, SEE.r + 6, d));
+      h = misch(ufer, h, weich(SEE.r + 4, SEE.r + 45, d));
+      if (relief.eis && d < SEE.r) h = Math.max(h, SEE.y);
+    }
+    hoehen[j] = h;
   }
-  hoehen[j] = h;
 }
+praege();
 
 export const RASTER = { N, hoehen, strassenAbstand, weltX };
 

@@ -48,17 +48,19 @@ export function zerlege(p) {
   if (p.rund) {
     for (let y = 0.75; y < 12; y += 1.5) for (let i = 0; i < 10; i++) { const a = (i + (y % 3 > 1 ? 0.5 : 0)) * Math.PI / 5, r = turmRadius(y) - 0.2; dazu(Math.sin(a) * r, y, Math.cos(a) * r, r * 0.6, 1.45, 0.4, p.wand, a); }
     for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; dazu(Math.sin(a) * 1.4, 13.2, Math.cos(a) * 1.4, 1.5, 0.25, 2.2, p.dach, a); }
-    for (let i = 0; i < 4; i++) for (const l of [2.6, 6]) { const a = i * Math.PI / 2; dazu(Math.sin(a) * l, 10.6 + Math.cos(a) * l, 3.7, i % 2 ? 3 : 1.5, i % 2 ? 1.5 : 3, 0.12, i % 2 ? '#e2532f' : '#fffaf0'); }
+    if (p.rotor === 'riesenrad') for (let i = 0; i < 20; i++) { const a = i * Math.PI / 10; dazu(Math.sin(a) * 9, 10.6 + Math.cos(a) * 9, 4.3, 1.5, i % 2 ? 1.5 : 0.4, i % 2 ? 1.5 : 0.4, ['#ff4f6b', '#ffffff', '#38b6ff', '#ffffff', '#7ed957', '#ffffff', '#ffd23c'][i % 7]); }
+    if (p.rotor === 'muehle') for (let i = 0; i < 4; i++) for (const l of [2.6, 6]) { const a = i * Math.PI / 2; dazu(Math.sin(a) * l, 10.6 + Math.cos(a) * l, 3.7, i % 2 ? 3 : 1.5, i % 2 ? 1.5 : 3, 0.12, i % 2 ? '#e2532f' : '#fffaf0'); }
     return teile;
   }
-  const reihen = Math.round(p.h / 1.5), hoch = p.h / reihen;
+  const g = p.h > 8 ? 2.4 : 1.6;                      // Hochhäuser in größeren Brocken, sonst werden es zu viele
+  const reihen = Math.round(p.h / (g - 0.1)), hoch = p.h / reihen;
   for (const seite in LAGEN) {
-    const quer = LAGEN[seite][0] !== 0, breit = quer ? p.t : p.b, n = Math.round(breit / 1.6), l = breit / n;
+    const quer = LAGEN[seite][0] !== 0, breit = quer ? p.t : p.b, n = Math.round(breit / g), l = breit / n;
     const stein = (u, y, bb, farbe) => { const [x, , z] = wandPunkt(p, seite, u, y, -0.2); dazu(x, y, z, quer ? 0.4 : bb, hoch * 0.97, quer ? bb : 0.4, farbe); };
-    for (let k = 0; k < reihen; k++) for (let i = 0; i < n; i++) stein((i + 0.5) * l - breit / 2, (k + 0.5) * hoch, l * 0.97, p.fenster && k % 2 && i % 3 === 1 ? '#4c7f9e' : p.wand);
+    for (let k = 0; k < reihen; k++) for (let i = 0; i < n; i++) stein((i + 0.5) * l - breit / 2, (k + 0.5) * hoch, l * 0.97, p.fenster && k % 2 && i % 3 === 1 ? p.fenster : p.wand);
     if (!quer) for (let y = hoch / 2; y < p.first; y += hoch) { const w = breit * (1 - y / p.first), m = Math.max(1, Math.round(w / 1.6)); for (let i = 0; i < m; i++) stein((i + 0.5) * w / m - w / 2, p.h + y, w / m * 0.97, p.wand); }
   }
-  const lang = Math.hypot(p.b / 2, p.first) + 0.5, kipp = Math.atan2(p.first, p.b / 2), m = Math.round(lang / 1.7), n = Math.round((p.t + 1.2) / 1.9);
+  const lang = Math.hypot(p.b / 2, p.first) + 0.5, kipp = Math.atan2(p.first, p.b / 2), m = Math.round(lang / (g + 0.1)), n = Math.round((p.t + 1.2) / (g + 0.3));
   for (const s of [-1, 1]) for (let i = 0; i < m; i++) for (let k = 0; k < n; k++) {
     const l = (i + 0.5) * lang / m;
     dazu(s * l * Math.cos(kipp), p.h + p.first + 0.12 - l * Math.sin(kipp), ((k + 0.5) / n - 0.5) * (p.t + 1.2), lang / m * 0.97, 0.26, (p.t + 1.2) / n * 0.97, p.dach, 0, -s * kipp);

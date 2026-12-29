@@ -15,9 +15,9 @@ Im Browser spielbares 3D-Spiel: mit Spielzeugautos über Straßen und durch eine
 
 - **Sprache:** Alles auf Deutsch: Spieltexte, Doku, Commits und auch Namen im Code (ohne Umlaute: `hoehe`, `strasse`). Im sichtbaren Text typografische Zeichen „ “ ’ … verwenden.
 - **Kein Build:** ES-Module direkt im Browser, alle Pfade relativ, keine Laufzeit-Abhängigkeit außer `lib/` (three.js 0.188, unverändert, nicht bearbeiten). `playwright` ist nur für Screenshots da.
-- **Rechnung und Darstellung trennen:** `gelaende.js`, `fahren.js` und `autos.js` bleiben ohne Browser und ohne three.js, damit sie in Node testbar sind.
+- **Rechnung und Darstellung trennen:** `gelaende.js`, `fahren.js`, `autos.js`, `themen.js`, `sammeln.js`, `luft.js` und `haeuser.js` bleiben ohne Browser und ohne three.js, damit sie in Node testbar sind.
 - **Eigene Bilder und Töne:** Texturen und Geräusche werden im Code erzeugt. Fremdes Material nur mit passender Lizenz.
-- **Tablet und Handy mitdenken:** Alles muss auch per Touch gehen, Tippflächen mindestens 44 px, viele gleiche Körper über `instanzen()` in `welt.js` zeichnen.
+- **Tablet und Handy mitdenken:** Alles muss auch per Touch gehen, Tippflächen mindestens 44 px, viele gleiche Körper über `instanzen()` in `formen.js` zeichnen.
 - **Vor jedem Commit:** `npm test`. Bei sichtbaren Änderungen zusätzlich `npm run shots` und die Übersichten in `tools/shots/` ansehen.
 - **Nach jeder Phase:** PLAN.md und TESTPLAN.md nachführen.
 - **Name:** „Hot Wheels“ ist eine Marke von Mattel. Privat in Ordnung, vor einer öffentlichen Veröffentlichung umbenennen. Keine Markenlogos nachbauen.
@@ -32,11 +32,18 @@ Im Browser spielbares 3D-Spiel: mit Spielzeugautos über Straßen und durch eine
 - **Looping** fährt nicht über `hoehe()`, sondern auf einer festen Bahn (`#imLooping` in `fahren.js`). `LOOPING` und `loopingSpur()` in `gelaende.js` gelten für Physik und Bild, `loopingLage()` setzt beide Achsen auf die Bahn. Rundherum macht `grund()` das Gelände eben.
 - **Fliegen** beginnt nur, wenn das Auto von einer Rampe abhebt und `fluegelBereit` gesetzt ist. Der Vorrat liegt in `Sammlung`, nicht im Fahrzeug, und bleibt beim Autowechsel erhalten. Ringe, Wolken und Ballons regelt `luft.js`; Strecke dort in `RUNDE`, sie muss hinter jeder Rampe in Flugrichtung vorbeiführen.
 - **Häuser** haben neben dem Netz einen Bauplan (`bauten` in `welt.js`), aus dem `haeuser.js` Risse und Trümmer berechnet. Wer `hausGeo()` ändert, muss Maße im Bauplan mitziehen. Eingestürzt heißt `hindernis.weg = true`.
+- **Welten:** `oeffneWelt()` in `main.js` ruft `praege(T.relief)` auf (formt das eine Höhenfeld um, `LOOPING.y` und `SEE.y` ändern sich mit) und baut dann alles in die Gruppe `boden` neu. Was zur Welt gehört, muss in diese Gruppe, sonst bleibt es beim Wechsel stehen. Nie Höhen beim Laden eines Moduls merken.
 - **Touch-Knöpfe** lösen bei `pointerdown` aus, weil `click` ausbleibt, solange ein anderer Finger auf dem Gas liegt.
 - **Physik** läuft mit festem Schritt (`SCHRITT`, 1/120 s), unabhängig von der Bildrate.
 - **Zufall** beim Weltaufbau immer über `zufall(saat)`, damit die Welt gleich bleibt.
 - **Radkästen:** Der Bogen wird aus der Karosserie ausgespart. Die Oberkante im `profil` muss über den Rädern höher liegen als `2 × r + 0,05` (vorn zählt `rVorn`, falls gesetzt).
 - **Testmodus:** Mit `#test` an der Adresse zeichnet das Spiel nur auf Abruf (`window.spiel.bilder(n)`).
+
+## Neue Welt
+
+1. Eintrag in `THEMEN` in `js/themen.js`, Felder sind am Dateianfang erklärt.
+2. Neue Pflanzen in `FORMEN` (`formen.js`), Schaustücke in `DEKO` (`deko.js`), Haus- und Turmaufbauten in `welt.js`.
+3. `npm test` prüft Fahrbarkeit mit jedem Auto, `npm run shots -- welten` macht Bilder und nennt Aufbauzeit und Zeichenaufwand.
 
 ## Neues Auto nach Fotos
 

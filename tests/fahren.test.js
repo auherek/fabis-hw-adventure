@@ -245,7 +245,7 @@ test('Kein endloser Flug, auch nicht mit drei Paar Flügeln durch alle Ringe', (
 /** Ein Haus und ein Auto, das 25 m davor steht. */
 function vorDemHaus(werte = AUTOS[0].werte, rund = false) {
   const h = new Hindernisse(), hindernis = { x: 0, z: 40, w: 0.3, hx: rund ? 2.9 : 5, hz: rund ? 2.9 : 4, oben: 99 }; h.dazu(hindernis);
-  const plan = { x: 0, y: g.bodenHoehe(0, 40), z: 40, w: 0.3, b: rund ? 5.8 : 10, t: rund ? 5.8 : 8, h: rund ? 12 : 6, first: 4, wand: '#ffffff', dach: '#aa3322', name: 'Das Haus', rund, hindernis };
+  const plan = { x: 0, y: g.bodenHoehe(0, 40), z: 40, w: 0.3, b: rund ? 5.8 : 10, t: rund ? 5.8 : 8, h: rund ? 12 : 6, first: 4, wand: '#ffffff', dach: '#aa3322', name: 'Das Haus', rund, rotor: 'muehle', hindernis };
   const f = new Fahrzeug(werte, h); f.setze(0, 15, 0);
   return { f, plan, haeuser: new Haeuser([plan]) };
 }

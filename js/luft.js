@@ -18,6 +18,8 @@ function hoehe(s) {
   for (let k = -3; k <= 3; k++) { const q = stelle(s + k * 14); h += bodenHoehe(q.x, q.z) / 7; }
   return h + 20 + 3 * Math.sin(s / 75);
 }
+/** Waagerechter Abstand zur Himmelsrunde: Hohe Bauten halten Abstand. */
+export const abstandRunde = (x, z) => RUNDE.stellen.reduce((a, q) => Math.min(a, Math.hypot(q.x - x, q.z - z)), Infinity);
 const punkt = (s, seite = 0) => { const q = stelle(s); return { x: q.x + q.dz * seite, z: q.z - q.dx * seite, y: hoehe(s), w: Math.atan2(q.dx, q.dz), s }; };
 
 export class Luftraum {

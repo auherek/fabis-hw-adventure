@@ -8,7 +8,8 @@ import { Dinge, Extras, Himmel } from './dinge.js';
 import { Luftraum } from './luft.js';
 import { Haeuser } from './haeuser.js';
 import { Abriss } from './abriss.js';
-import { STRASSEN, SEE, LOOPING, loopingLage, hoehe, bodenHoehe, klemm } from './gelaende.js';
+import { STRASSEN, SEE, LOOPING, loopingLage, hoehe, bodenHoehe, klemm, praege } from './gelaende.js';
+import { THEMEN } from './themen.js';
 import { Klang } from './klang.js';
 
 const $ = id => document.getElementById(id);
@@ -27,16 +28,41 @@ const szene = new THREE.Scene(), kamera = new THREE.PerspectiveCamera(60, 1, 0.3
 szene.fog = new THREE.Fog('#cdeafa', 200, 950);
 szene.environment = umgebung(renderer);
 szene.environmentIntensity = 0.45;
-szene.add(new THREE.HemisphereLight('#d8efff', '#7d9a4a', 0.9));
+const himmelslicht = new THREE.HemisphereLight('#d8efff', '#7d9a4a', 0.9); szene.add(himmelslicht);
 const sonne = new THREE.DirectionalLight('#fff3d6', 2.6), SONNE = new THREE.Vector3(70, 95, 45);
 sonne.castShadow = true; sonne.shadow.mapSize.set(2048, 2048); sonne.shadow.normalBias = 0.06; sonne.shadow.bias = -0.0004;
 Object.assign(sonne.shadow.camera, { left: -65, right: 65, top: 65, bottom: -65, near: 10, far: 260 });
 szene.add(sonne, sonne.target);
 
-const hindernisse = new Hindernisse(), welt = baueWelt(szene, hindernisse), klang = new Klang();
-const sammlung = new Sammlung(), dinge = new Dinge(szene, sammlung.dinge), extras = new Extras();
-const luft = new Luftraum(), himmel = new Himmel(szene, luft);
-const haeuser = new Haeuser(welt.bauten), abriss = new Abriss(szene, haeuser);
+const klang = new Klang(), extras = new Extras();
+// Alles, was zur gewählten Welt gehört. Beim Wechsel wird es weggeworfen und neu gebaut.
+let T, weltNr = Math.max(0, THEMEN.findIndex(t => t.id === speicher.lies('welt')));
+let boden, hindernisse, welt, sammlung, dinge, luft, himmel, haeuser, abriss;
+function wegwerfen(gruppe) {
+  gruppe.removeFromParent();
+  gruppe.traverse(o => {
+    o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose();
+    for (const m of [o.material ?? []].flat()) { m.map?.dispose(); m.dispose(); }
+  });
+}
+function oeffneWelt(neu) {
+  weltNr = neu; T = THEMEN[weltNr];
+  if (boden) wegwerfen(boden);
+  praege(T.relief);
+  boden = new THREE.Group(); szene.add(boden);
+  hindernisse = new Hindernisse(); welt = baueWelt(boden, hindernisse, T);
+  // Sterne, Boosts und Flügel darf man in die nächste Welt mitnehmen
+  const { boosts, sterne, gesamt, fluegel } = sammlung ?? {};
+  sammlung = new Sammlung(); if (boosts !== undefined) Object.assign(sammlung, { boosts, sterne, gesamt, fluegel });
+  dinge = new Dinge(boden, sammlung.dinge); luft = new Luftraum(); himmel = new Himmel(boden, luft);
+  haeuser = new Haeuser(welt.bauten); abriss = new Abriss(boden, haeuser);
+  const [sf, ss, oben, unten, hs] = T.licht;
+  sonne.color.set(sf); sonne.intensity = ss; himmelslicht.color.set(oben); himmelslicht.groundColor.set(unten); himmelslicht.intensity = hs;
+  szene.fog = new THREE.Fog(...T.nebel); document.body.style.background = T.himmel[1];
+  $('karte').style.background = T.boden.wiese + 'd9';
+  speicher.schreib('welt', T.id);
+}
+oeffneWelt(weltNr);
 
 // Startplatz: Dorfstraße, rechte Spur
 const dorf = STRASSEN[1].stellen, start = dorf.reduce((a, q) => Math.hypot(q.x + 24, q.z) < Math.hypot(a.x + 24, a.z) ? q : a);
@@ -52,11 +78,21 @@ function waehle(neu) {
   if (auto) szene.remove(auto.gruppe);
   if (!gebaut.has(plan.id)) gebaut.set(plan.id, baueAuto(plan));
   auto = gebaut.get(plan.id); extras.gruppe.removeFromParent(); szene.add(auto.gruppe); extras.anbauen(auto, plan);
-  fahrzeug = new Fahrzeug(plan.werte, hindernisse); fahrzeug.setze(START.x, START.z, START.w);
+  fahrzeug = new Fahrzeug(plan.werte, hindernisse, T.umwelt); fahrzeug.setze(START.x, START.z, START.w);
   Object.assign(optik, { nick: 0, roll: 0, neigung: 0, seit: 0, feder: 0, federV: 0 });
   $('name').textContent = plan.name; $('spruch').textContent = plan.spruch;
   $('w-tempo').style.width = plan.werte.tempo / 46 * 100 + '%'; $('w-grip').style.width = plan.werte.grip / 9.5 * 100 + '%'; $('w-gelaende').style.width = plan.werte.gelaende / 0.95 * 100 + '%';
   speicher.schreib('auto', plan.id);
+}
+
+// Beim schnellen Durchblättern zeigt sich nur der Name; gebaut wird, sobald man kurz stehen bleibt
+let wunschWelt = weltNr, weltUhr = 0;
+function zeigeWelt() { const t = THEMEN[wunschWelt]; $('welt').textContent = t.name; $('welt').style.setProperty('--punkt', t.punkt); }
+function waehleWelt(neu) { wunschWelt = (neu + THEMEN.length) % THEMEN.length; zeigeWelt(); clearTimeout(weltUhr); weltUhr = setTimeout(betreteWelt, 250); }
+function betreteWelt() {
+  clearTimeout(weltUhr);
+  if (wunschWelt === weltNr) return;
+  oeffneWelt(wunschWelt); zeichneGrundkarte(); waehle(nr); kameraSprung = true;
 }
 
 // ---------- Eingabe ----------
@@ -80,6 +116,7 @@ addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (zustand === 'garage') {
     if (e.code === 'ArrowLeft') waehle(nr - 1); else if (e.code === 'ArrowRight') waehle(nr + 1);
+    else if (e.code === 'ArrowUp') waehleWelt(wunschWelt - 1); else if (e.code === 'ArrowDown') waehleWelt(wunschWelt + 1);
     else if (e.code === 'Enter' && !(e.target instanceof HTMLButtonElement)) losfahren();
     return;
   }
@@ -103,8 +140,10 @@ for (const b of document.querySelectorAll('[data-taste]')) {
   b.addEventListener('click', e => { if (e.detail === 0) los(); b.blur(); });     // Tastatur und Vorlesehilfen
 }
 $('vor').onclick = () => waehle(nr + 1); $('zurueck').onclick = () => waehle(nr - 1); $('los').onclick = losfahren;
+$('welt-vor').onclick = () => waehleWelt(wunschWelt + 1); $('welt-zurueck').onclick = () => waehleWelt(wunschWelt - 1); zeigeWelt();
 
 function losfahren() {
+  betreteWelt();
   zustand = 'fahrt'; document.body.dataset.zustand = 'fahrt'; document.activeElement?.blur();
   klang.start(); melde(matchMedia('(pointer: coarse)').matches ? 'Gute Fahrt!' : 'Pfeiltasten: fahren, Umschalt: Superboost');
 }
@@ -164,7 +203,7 @@ let naechstes = 0, staubRest = 0;
 function korn(x, y, z, art, wucht = 1) {
   const k = koerner[naechstes], r = () => Math.random() - 0.5;
   Object.assign(k, { t: 0, x: x + r() * 0.6, y: y + 0.2, z: z + r() * 0.6, vx: r() * 3 * wucht, vy: 1 + Math.random() * 1.6 * wucht, vz: r() * 3 * wucht, gr: 0.2 + Math.random() * 0.35 });
-  staub.setColorAt(naechstes, ton.set(art === 'rauch' ? '#f2f2f2' : art === 'wasser' ? '#bfeaff' : art === 'putz' ? '#ddd3c2' : '#c9a873')); staub.instanceColor.needsUpdate = true;
+  staub.setColorAt(naechstes, ton.set(art === 'rauch' ? '#f2f2f2' : art === 'wasser' ? '#bfeaff' : art === 'putz' ? '#ddd3c2' : T.staub)); staub.instanceColor.needsUpdate = true;
   naechstes = (naechstes + 1) % ST;
 }
 function stauben(dt) {
@@ -219,16 +258,17 @@ function fuehreKamera(dt) {
 
 // ---------- Karte ----------
 const karte = $('karte'), kk = karte.getContext('2d'), grundkarte = document.createElement('canvas');
-{
+function zeichneGrundkarte() {
   grundkarte.width = grundkarte.height = karte.width;
   const k = grundkarte.getContext('2d'), m = karte.width / 740, q = v => (v + 370) * m;
   k.lineCap = k.lineJoin = 'round';
-  k.fillStyle = '#3aa6cf'; k.beginPath(); k.arc(q(-SEE.x), q(-SEE.z), SEE.r * m, 0, 7); k.fill();
+  k.fillStyle = T.see.farbe; k.beginPath(); k.arc(q(-SEE.x), q(-SEE.z), SEE.r * m, 0, 7); k.fill();
   // Karte zeigt +z nach oben und +x nach links, passend zum Blick in Fahrtrichtung
-  for (const [dick, f] of [[9, () => '#ffffff'], [5, s => ({ erde: '#c08a4a', bahn: '#ff6a13' })[s.art] ?? '#4a4f57']]) for (const s of STRASSEN) {
+  for (const [dick, f] of [[9, () => '#ffffff'], [5, s => T.strasse[s.art][0]]]) for (const s of STRASSEN) {
     k.strokeStyle = f(s); k.lineWidth = dick; k.beginPath(); s.stellen.forEach((p, i) => k[i ? 'lineTo' : 'moveTo'](q(-p.x), q(-p.z))); k.stroke();
   }
 }
+zeichneGrundkarte();
 function zeichneKarte() {
   const n = karte.width, m = n / 740, f = fahrzeug;
   kk.clearRect(0, 0, n, n); kk.drawImage(grundkarte, 0, 0);
@@ -291,7 +331,7 @@ function verarbeite(ereignisse) {
       for (let i = 0; i < 12; i++) korn(fahrzeug.x, fahrzeug.y, fahrzeug.z, 'staub', 2);
       if (e.luftzeit > 0.7) melde(`${e.luftzeit.toFixed(1).replace('.', ',')} Sekunden ${e.geflogen ? `geflogen, ${e.ringe} ${e.ringe === 1 ? 'Ring' : 'Ringe'}` : 'in der Luft'}!`);
     }
-    if (e.art === 'wasser') { klang.rumms(9, 300); melde('Platsch! Zurück auf die Straße.'); kameraSprung = true; }
+    if (e.art === 'wasser') { klang.rumms(9, 300); melde(T.see.text); kameraSprung = true; }
   }
 }
 function groesse() {
@@ -323,7 +363,8 @@ if (location.hash === '#test') {
   // Für automatische Prüfungen: Bilder nur auf Abruf, mit fester Zeitfolge
   let t = zuletzt;
   window.spiel = {
-    get fahrzeug() { return fahrzeug; }, waehle, losfahren, renderer, tasten, sammlung, luft, haeuser,
+    get fahrzeug() { return fahrzeug; }, get sammlung() { return sammlung; }, get luft() { return luft; }, get haeuser() { return haeuser; }, get welt() { return welt; },
+    waehle, losfahren, renderer, tasten, THEMEN, betrete: id => { wunschWelt = THEMEN.findIndex(t => t.id === id); zeigeWelt(); betreteWelt(); },
     kreis: v => { kreis = v; }, springe: () => { kameraSprung = true; },
     /** Auto frei ansehen, z. B. zum Vergleich mit den Fotos: Winkel um das Auto, Höhenwinkel, Bildbreite in Metern; welt = Landschaft mitzeichnen */
     ansicht: (um, auf, breit, welt = false) => {

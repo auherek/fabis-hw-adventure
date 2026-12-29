@@ -14,12 +14,15 @@ Weiterarbeiten: [CLAUDE.md](CLAUDE.md) (Regeln und Technik), [PLAN.md](PLAN.md) 
 | Umschalt oder Enter | Superboost zünden |
 | F | Flugzeugflügel kaufen (10 Sterne) |
 | Leertaste | driften |
+| Pfeil hoch/runter in der Garage | Welt wählen |
 | R | zurück auf die Straße |
 | C / H / M / Esc | Kamera / Hupe / Ton / Garage |
 
 Im Flug: Gas steigt, Bremse sinkt. Auf Tablet und Handy erscheinen Tasten auf dem Bildschirm.
 
 Sammeln: Blitze geben Superboosts, 10 Sterne ebenfalls. Für 10 Sterne gibt es ein Paar Flugzeugflügel zu kaufen, selten liegt eines auf der Straße. Damit wird der nächste Rampensprung zum Flug, bis zu drei Paare machen ihn länger. In der Luft verlängern goldene Ringe den Flug (jeder weitere etwas weniger), blaue beschleunigen, Gewitterwolken kosten Zeit und Ballons werfen nach oben. Der Looping steht auf der orangen Rennbahn.
+
+Welten: Land, Stadt, Weltraum, Wüste, Winter, Achterbahn, Wolkenland, Unter Wasser, Dinoland und Bonbonland, wählbar in der Garage. Das Straßennetz ist überall gleich, Landschaft und Fahrgefühl sind verschieden.
 
 Häuser: Wer gegen ein Haus, die Scheune oder die Windmühle fährt, macht Risse hinein. Nach drei bis fünf Treffern stürzt es ein, mit Schwung geht es schneller. Nach einer Minute steht es wieder.
 
@@ -33,6 +36,8 @@ Häuser: Wer gegen ein Haus, die Scheune oder die Windmühle fährt, macht Risse
 - js/sammeln.js: Plätze, Vorrat und Nachwachsen der Sammelstücke (nur Rechnung)
 - js/luft.js: Himmelsrunde mit Ringen, Wolken und Ballons (nur Rechnung)
 - js/haeuser.js: Schaden, Risse und Trümmer der Häuser (nur Rechnung), js/abriss.js zeichnet sie
+- js/themen.js: die Welten als Daten (hier kommen neue Welten dazu)
+- js/formen.js: Pflanzen und kleine Körper; js/deko.js: Schaustücke, Tiere, Schnee und Blasen
 - js/dinge.js: Sammelstücke, Himmelsrunde, Flügel und Flammen sichtbar machen
 - js/welt.js: sichtbare Landschaft, Dorf, Bäume, Himmel
 - js/klang.js: Motor, Reifen, Hupe (im Browser erzeugt)

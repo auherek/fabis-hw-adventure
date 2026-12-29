@@ -20,7 +20,8 @@ Vorgabe:
 | 4a | Sammeln, Superboost, Fliegen, Looping, fünf neue Straßen | fertig, Praxistest offen |
 | 4b | Himmelsrunde: Ringe, Gewitterwolken, Ballons, Flügel stapeln | fertig, Praxistest offen |
 | 4c | Häuser bekommen Risse und stürzen ein | fertig, Praxistest offen |
-| 4d | Weitere spannende und witzige Elemente | Ideensammlung, Auswahl offen |
+| 4d | Zehn Welten | fertig, Praxistest offen |
+| 4e | Weitere spannende und witzige Elemente | Ideensammlung, Auswahl offen |
 | 5 | Feinschliff | Ideensammlung |
 
 ## Phase 1: Grundspiel
@@ -72,7 +73,17 @@ Ziel ist ein erkennbarer, leicht vereinfachter Nachbau, kein exakter 3D-Scan.
 - [x] Nach einer Minute steht das Haus wieder, sobald das Auto 40 m weg ist
 - [ ] Mit Fabian ausprobieren: Zahl der Treffer, Wiederaufbau
 
-## Phase 4d: Ideen (noch nicht entschieden)
+## Phase 4d: Welten (29.12.2026)
+
+- [x] Zehn Welten, in der Garage wählbar: Land, Stadt, Weltraum, Wüste, Winter, Achterbahn, Wolkenland, Unter Wasser, dazu als eigene Ideen Dinoland und Bonbonland
+- [x] Jede mit eigenem Relief, Himmel, Licht, Straßenbelag, Pflanzen, Gebäuden, Schaustücken und teils Wetter
+- [x] Fahrgefühl: wenig Schwerkraft im Weltraum, in den Wolken und unter Wasser, rutschiger Winter mit befahrbarem Eissee, wellige Straßen in der Achterbahn-Welt
+- [x] Sterne, Boosts und Flügel bleiben beim Wechsel erhalten
+- [ ] Mit Fabian ausprobieren: Lieblingswelten, Bildrate auf Tablet und Handy
+
+Straßennetz, Rampen und Looping sind in allen Welten gleich. Weitere Ideen: Kinderzimmer (Spielzeugauto zwischen Bauklötzen), Spukland bei Nacht, Pirateninsel, Ritterland; eigene Strecken je Welt; auf den Schienen der Achterbahn mitfahren.
+
+## Phase 4e: Ideen (noch nicht entschieden)
 
 - Steilkurven und zweiter Looping
 - Umwerfbare Kegel, Heuballen, Kartons
@@ -100,12 +111,13 @@ Ziel ist ein erkennbarer, leicht vereinfachter Nachbau, kein exakter 3D-Scan.
 | 29.12.2026 | Aufdrucke im Code nachzeichnen, ohne Hot-Wheels-Logo | scharf aus der Nähe, keine Fotos und keine Markenlogos im Spiel |
 | 29.12.2026 | Sterne sind die Währung, Flügel kosten 10 Sterne, kein Endlosflug | Vorgabe; Sammeln bekommt einen Zweck |
 | 29.12.2026 | Eingestürzte Häuser stehen nach einer Weile wieder | sonst ist das Dorf schnell leer |
+| 29.12.2026 | Alle Welten teilen sich ein Straßennetz | Rampen, Looping, Ringe und Sterne sind so überall geprüft und fahrbar |
 | 29.12.2026 | Welt aus fester Zufallssaat | immer gleiche Landschaft, keine großen Dateien |
 | 29.12.2026 | Name „Fabians Hot Wheels Adventure“ | Vorgabe; bei öffentlicher Veröffentlichung umbenennen (Marke) |
 
 ## Offene Fragen
 
 - Wie heißen die drei Autos im Spiel, und was sollen sie besonders gut können?
-- Welche Ideen aus Phase 4d zuerst?
+- Welche Ideen aus Phase 4e zuerst?
 - Auf welchem Gerät wird hauptsächlich gespielt?
 - Bleiben die drei Platzhalter-Autos im Spiel?

@@ -1,15 +1,15 @@
 # Testplan: Fabians Hot Wheels Adventure
 
-Stand: 29.12.2026, Phase 4c
+Stand: 29.12.2026, Phase 4d
 
 ## 1. Automatische Prüfungen
 
 Vor jedem Commit ausführen.
 
-- `npm test` (Node, unter 1 Sekunde): Steigung und Lage der Straßen, Lenkrichtung, Bremsen und Rückwärtsfahren, Stillstand, Hindernisse, See. Für **jedes** Auto: Sprung über jede Rampe Looping aus beiden Richtungen, Flug mit Flügeln und eine Runde Ringstraße per Autopilot (nie länger als 3 Sekunden neben der Straße).
+- `npm test` (Node, unter 1 Sekunde): Steigung und Lage der Straßen, Lenkrichtung, Bremsen und Rückwärtsfahren, Stillstand, Hindernisse, See. Für **jedes** Auto: Sprung über jede Rampe Looping aus beiden Richtungen, Flug mit Flügeln und eine Runde Ringstraße per Autopilot (nie länger als 3 Sekunden neben der Straße). `welten.test.js` wiederholt Runde, Rampen und Looping für jedes Auto in jeder Welt.
 - `npm run shots` (Browser, rund 40 Sekunden, einzelne Gruppen mit `npm run shots -- momente handy`, einmalig vorher `npm install`): lädt das Spiel, meldet JavaScript-Fehler, prüft, dass das Auto in der echten Spielschleife losfährt, und legt Bilder in `tools/shots/` ab. Nutzt das installierte Chrome, sonst `npx playwright install chromium`.
 
-Die Bilder selbst muss jemand ansehen, am schnellsten `_autos.png`, `_orte.png`, `_momente.png`, `_haus.png`, `_bildschirme.png` und je Fotoauto `_vergleich-….png`:
+Die Bilder selbst muss jemand ansehen, am schnellsten `_autos.png`, `_orte.png`, `_momente.png`, `_haus.png`, `_welten.png`, `_bildschirme.png` und je Fotoauto `_vergleich-….png`:
 
 - Räder stehen auf dem Boden, nichts Dunkles ragt durch die Karosserie, Streifen und Scheiben sitzen richtig
 - Kein Gras auf der Fahrbahn, keine flackernden Flächen an Kreuzungen
@@ -51,6 +51,13 @@ Was die Automatik nicht sieht. Der Reihe nach abhaken, Abweichungen unten unter 
 - [ ] 2.2.15 Gewitterwolke und Ballon: Wirkung ist verständlich und macht Spaß
 - [ ] 2.2.16 Räder im Looping stehen sichtbar auf der Bahn
 - [ ] 2.2.13 Kind findet Looping und Flügel ohne Hilfe
+
+### 2.2b Welten
+
+- [ ] 2.2.20 Alle zehn Welten in der Garage durchblättern: Wechsel geht schnell, nichts flackert (R, T, H)
+- [ ] 2.2.21 In jeder Welt eine Runde fahren und einmal fliegen: läuft flüssig, vor allem Stadt und Unter Wasser (T, H)
+- [ ] 2.2.22 Fahrgefühl passt: Weltraum hüpft, Winter rutscht, Eissee ist befahrbar, Achterbahn-Straßen machen Spaß
+- [ ] 2.2.23 Karte ist auch in hellen Welten gut lesbar
 
 ### 2.3 Anzeige und Ton
 

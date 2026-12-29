@@ -1,31 +1,17 @@
-// Sichtbare Landschaft: Boden, Straßen, See, Bäume, Dorf, Himmel. Meldet Hindernisse an die Fahrphysik.
+// Sichtbare Landschaft nach einem Eintrag aus themen.js: Boden, Straßen, See, Pflanzen, Dorf, Himmel. Meldet Hindernisse an die Fahrphysik.
 import * as THREE from '../lib/three.module.js';
 import { RASTER, STRASSEN, RAMPEN, LOOPING, loopingSpur, SEE, ZELLE, bodenHoehe, abstandStrasse, rauschen, zufall, misch, weich } from './gelaende.js';
+import { FORMEN, verschmelze, eckig, box, rohr, kugel, kegel, klumpen, instanzen, kachel } from './formen.js';
+import { schmuecke } from './deko.js';
+import { abstandRunde } from './luft.js';
 
 const farbe = f => new THREE.Color(f);
 
-/** Mehrere einfarbige Körper zu einem Netz mit Eckfarben zusammenfassen. */
-function verschmelze(teile) {
-  const pos = [], nor = [], col = [];
-  for (const [geo, f] of teile) {
-    const g = geo.index ? geo.toNonIndexed() : geo, c = farbe(f);
-    pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array);
-    for (let i = 0; i < g.attributes.position.count; i++) col.push(c.r, c.g, c.b);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  return g;
-}
-const eckig = (flach = true) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: flach });
-const box = (w, h, d, x = 0, y = 0, z = 0) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
-
 // ---------- Boden ----------
-function boden() {
+function boden(F) {
   const { N, hoehen, strassenAbstand, weltX } = RASTER, B = N + 1;
   const pos = new Float32Array(B * B * 3), col = new Float32Array(B * B * 3), idx = new Uint32Array(N * N * 6);
-  const wiese = farbe('#6fb23c'), hell = farbe('#a3cc4e'), dunkel = farbe('#47902f'), fels = farbe('#8d8578'), schnee = farbe('#f6fafc'), sand = farbe('#e6d49a'), c = new THREE.Color();
+  const [wiese, hell, dunkel, fels, gipfel, ufer, saum] = ['wiese', 'hell', 'dunkel', 'fels', 'gipfel', 'ufer', 'saum'].map(k => farbe(F[k])), c = new THREE.Color();
   for (let k = 0; k < B; k++) for (let i = 0; i < B; i++) {
     const j = k * B + i, x = weltX(i), z = weltX(k), y = hoehen[j];
     pos.set([x, y, z], j * 3);
@@ -33,9 +19,9 @@ function boden() {
     const steil = Math.hypot(sx, sz) / (2 * ZELLE), n = rauschen(x / 38, z / 38), m = rauschen(x / 7, z / 7);
     c.copy(wiese).lerp(n > 0 ? hell : dunkel, Math.min(1, Math.abs(n) * 1.5)).offsetHSL(0, 0, m * 0.025);
     c.lerp(fels, weich(0.6, 0.95, steil + m * 0.1));
-    c.lerp(schnee, weich(62, 74, y + m * 6));
-    c.lerp(sand, weich(1.9, 0.9, y - SEE.y) * weich(SEE.r + 30, SEE.r + 12, Math.hypot(x - SEE.x, z - SEE.z)));
-    c.lerp(farbe('#b7a56c'), 0.6 * weich(2.2, 0, strassenAbstand[j]));
+    c.lerp(gipfel, weich(F.gipfelAb, F.gipfelAb + 12, y + m * 6));
+    c.lerp(ufer, weich(1.9, 0.9, y - SEE.y) * weich(SEE.r + 30, SEE.r + 12, Math.hypot(x - SEE.x, z - SEE.z)));
+    c.lerp(saum, 0.6 * weich(2.2, 0, strassenAbstand[j]));
     col.set([c.r, c.g, c.b], j * 3);
   }
   let o = 0;
@@ -50,26 +36,26 @@ function boden() {
 }
 
 // ---------- Straßen ----------
-function strassenBild(art) {
+function strassenBild(art, F) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 512;
-  const k = c.getContext('2d'), r = zufall(5);
-  k.fillStyle = art === 'erde' ? '#b48a58' : '#565a60'; k.fillRect(0, 0, 256, 512);
-  for (let i = 0; i < 5000; i++) { k.fillStyle = `rgba(${r() > 0.5 ? '255,255,255' : '0,0,0'},${r() * 0.07})`; k.fillRect(r() * 256, r() * 512, 2 + r() * 3, 2 + r() * 3); }
+  const k = c.getContext('2d'), r = zufall(5), [belag, zwei, drei] = F[art];
+  k.fillStyle = belag; k.fillRect(0, 0, 256, 512);
+  if (F.regenbogen && art === 'asphalt') ['#ff7a8a', '#ffb26b', '#ffe88a', '#9fe89a', '#8fc8ff', '#c0a4ff'].forEach((f, i) => { k.fillStyle = f; k.fillRect(i * 256 / 6, 0, 256 / 6 + 1, 512); });
+  if (art !== 'bahn') for (let i = 0; i < 5000; i++) { k.fillStyle = `rgba(${r() > 0.5 ? '255,255,255' : '0,0,0'},${r() * 0.07})`; k.fillRect(r() * 256, r() * 512, 2 + r() * 3, 2 + r() * 3); }
   if (art === 'erde') {
-    k.fillStyle = 'rgba(90,60,30,.28)'; k.fillRect(48, 0, 42, 512); k.fillRect(166, 0, 42, 512);
-    k.fillStyle = 'rgba(110,160,60,.55)'; for (let i = 0; i < 260; i++) k.fillRect(112 + r() * 30, r() * 512, 4, 9);
+    k.fillStyle = 'rgba(60,40,20,.22)'; k.fillRect(48, 0, 42, 512); k.fillRect(166, 0, 42, 512);
+    k.globalAlpha = 0.55; k.fillStyle = zwei; for (let i = 0; i < 260; i++) k.fillRect(112 + r() * 30, r() * 512, 4, 9); k.globalAlpha = 1;
   } else if (art === 'bahn') {
-    k.fillStyle = '#ff6a13'; k.fillRect(0, 0, 256, 512);
-    k.fillStyle = 'rgba(160,50,0,.35)'; for (const x of [36, 88, 160, 212]) k.fillRect(x, 0, 8, 512);
-    k.fillStyle = '#1a55c8'; k.fillRect(0, 0, 14, 512); k.fillRect(242, 0, 14, 512);
-    k.fillStyle = '#ffd23c'; k.fillRect(122, 0, 12, 270);
+    k.fillStyle = 'rgba(0,0,0,.18)'; for (const x of [36, 88, 160, 212]) k.fillRect(x, 0, 8, 512);
+    k.fillStyle = zwei; k.fillRect(0, 0, 14, 512); k.fillRect(242, 0, 14, 512);
+    k.fillStyle = drei; k.fillRect(122, 0, 12, 270);
   } else {
-    k.fillStyle = '#f4f4ee'; k.fillRect(12, 0, 7, 512); k.fillRect(237, 0, 7, 512); k.fillRect(125, 0, 6, 270);
+    k.fillStyle = zwei; k.fillRect(12, 0, 7, 512); k.fillRect(237, 0, 7, 512); k.fillRect(125, 0, 6, 270);
   }
   const t = new THREE.CanvasTexture(c); t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   return t;
 }
-function strassen() {
+function strassen(F) {
   const g = new THREE.Group();
   STRASSEN.forEach((s, nr) => {
     const Q = 6, pos = [], uv = [], idx = [], takt = Math.round(s.laenge / 14);
@@ -81,7 +67,7 @@ function strassen() {
     for (let i = 0; i < s.stellen.length - 1; i++) for (let j = 0; j < Q; j++) { const a = i * (Q + 1) + j, b = a + 1, c = a + Q + 1, d = c + 1; idx.push(a, b, c, b, d, c); }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
-    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: strassenBild(s.art), roughness: 0.95, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1 - (STRASSEN.length - nr), polygonOffsetUnits: -2 }));
+    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: strassenBild(s.art, F), roughness: 0.95, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1 - (STRASSEN.length - nr), polygonOffsetUnits: -2 }));
     m.receiveShadow = true; g.add(m);
   });
   return g;
@@ -112,7 +98,7 @@ function rampen() {
 }
 
 // ---------- Looping ----------
-function looping(hindernisse) {
+function looping(hindernisse, [belag, rand, linie]) {
   const { x, y, z, w, r, breite, versatz } = LOOPING, s = Math.sin(w), c = Math.cos(w), g = new THREE.Group(), T = 96;
   const band = (querschnitt, stoff) => {        // querschnitt: [quer, nach innen]
     const pos = [], idx = [], Q = querschnitt.length;
@@ -129,9 +115,9 @@ function looping(hindernisse) {
     const m = new THREE.Mesh(geo, stoff); m.castShadow = m.receiveShadow = true; g.add(m);
   };
   const lack = f => new THREE.MeshStandardMaterial({ color: f, roughness: 0.4, side: THREE.DoubleSide }), b = breite / 2;
-  band([[-b, 0], [b, 0]], lack('#ff6a13'));
-  band([[-0.35, 0.02], [0.35, 0.02]], lack('#ffd23c'));
-  for (const k of [-1, 1]) band([[k * b, -0.25], [k * b, 0.45], [k * (b + 0.22), 0.45], [k * (b + 0.22), -0.25], [k * b, -0.25]], lack('#1a55c8'));
+  band([[-b, 0], [b, 0]], lack(belag));
+  band([[-0.35, 0.02], [0.35, 0.02]], lack(linie));
+  for (const k of [-1, 1]) band([[k * b, -0.25], [k * b, 0.45], [k * (b + 0.22), 0.45], [k * (b + 0.22), -0.25], [k * b, -0.25]], lack(rand));
   // Stützen links und rechts, wo die Bahn senkrecht steht
   const pfosten = lack('#e8edf2');
   for (const [a, vor] of [[Math.PI / 2, r], [Math.PI * 1.5, -r]]) for (const k of [-1, 1]) {
@@ -151,68 +137,31 @@ function looping(hindernisse) {
 }
 
 // ---------- Pflanzen und Steine ----------
-/** Gleiche Körper vielfach zeichnen; in Kacheln, damit alles außerhalb des Bildes wegfällt. */
-function instanzen(szene, geo, plaetze, schatten = true) {
-  const kacheln = Map.groupBy ? Map.groupBy(plaetze, p => Math.floor(p.x / 150) * 100 + Math.floor(p.z / 150)) : new Map([[0, plaetze]]), stoff = eckig();
-  for (const liste of kacheln.values()) kachel(szene, geo, stoff, liste).castShadow = schatten;
-}
-function kachel(szene, geo, stoff, plaetze) {
-  const m = new THREE.InstancedMesh(geo, stoff, plaetze.length), d = new THREE.Object3D(), c = new THREE.Color();
-  plaetze.forEach((p, i) => {
-    d.position.set(p.x, p.y, p.z); d.rotation.set(0, p.w ?? 0, 0); d.scale.setScalar(p.s ?? 1); d.updateMatrix(); m.setMatrixAt(i, d.matrix);
-    m.setColorAt(i, c.setScalar(p.hell ?? 1));
+/** Kein Hindernis auf See, Looping, Anfahrt und Flugbahn der Rampen. */
+const freieBahn = (x, z, r = 0) => Math.hypot(x - SEE.x, z - SEE.z) > SEE.r + 14 + r
+  && Math.hypot(x - LOOPING.x, z - LOOPING.z) > 20 + r
+  && RAMPEN.every(p => {
+    const dx = x - p.x, dz = z - p.z, l = dx * Math.sin(p.w) + dz * Math.cos(p.w), q = dx * Math.cos(p.w) - dz * Math.sin(p.w);
+    return l < -35 - r || l > 95 + r || Math.abs(q) > 12 + r;
   });
-  m.castShadow = m.receiveShadow = true; m.computeBoundingSphere(); szene.add(m);
-  return m;
-}
-function verwackelt(geo, staerke, saat) {
-  const p = geo.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    // gleiche Ecke, gleicher Versatz: so reißt das Netz nicht auf
-    const f = a => 1 + staerke * rauschen(p.getX(i) * 1.7 + a + saat, p.getY(i) * 1.7 + p.getZ(i) * 2.3 + a);
-    p.setXYZ(i, p.getX(i) * f(1), p.getY(i) * f(5), p.getZ(i) * f(9));
-  }
-  geo.computeVertexNormals();
-  return geo;
-}
-const kegel = (r, h, y) => new THREE.ConeGeometry(r, h, 8).translate(0, y, 0);
-const klumpen = (r, x, y, z, saat) => verwackelt(new THREE.IcosahedronGeometry(r, 1), 0.25, saat).translate(x, y, z);
-
-const TANNE = () => verschmelze([[new THREE.CylinderGeometry(0.25, 0.35, 1.6, 6).translate(0, 0.6, 0), '#6d4a2c'], [kegel(2.1, 3.2, 2.7), '#2c6e3a'], [kegel(1.65, 2.8, 4.3), '#337a41'], [kegel(1.1, 2.4, 5.8), '#3d8a4a']]);
-const LAUB = () => verschmelze([[new THREE.CylinderGeometry(0.28, 0.42, 3, 6).translate(0, 1.2, 0), '#7a5635'], [klumpen(1.9, 0, 4.1, 0, 1), '#5da534'], [klumpen(1.3, 1.2, 3.4, 0.5, 2), '#549a30'], [klumpen(1.25, -1, 3.5, -0.7, 3), '#69b23d']]);
-const BUSCH = () => verschmelze([[klumpen(0.9, 0, 0.45, 0, 4), '#4f9434'], [klumpen(0.65, 0.8, 0.3, 0.2, 5), '#5ca23a']]);
-const STEIN = () => verschmelze([[verwackelt(new THREE.DodecahedronGeometry(1, 0), 0.4, 8).scale(1.2, 0.8, 1).translate(0, 0.35, 0), '#99958c']]);
-const BLUME = () => verschmelze([[box(0.05, 0.5, 0.05, 0, 0.25, 0), '#4d8f2f'], [new THREE.OctahedronGeometry(0.17).translate(0, 0.55, 0), '#ffffff'], [box(0.05, 0.4, 0.05, 0.4, 0.2, 0.3), '#4d8f2f'], [new THREE.OctahedronGeometry(0.15).translate(0.4, 0.45, 0.3), '#ffd84a'], [box(0.05, 0.45, 0.05, -0.3, 0.2, 0.35), '#4d8f2f'], [new THREE.OctahedronGeometry(0.16).translate(-0.3, 0.5, 0.35), '#ff7a9c']]);
-
-function bepflanzen(szene, hindernisse, belegt) {
-  const r = zufall(42), sorten = { tanne: [], laub: [], busch: [], stein: [], blume: [] };
-  const frei = (x, z, luft) => abstandStrasse(x, z) > luft
-    && Math.hypot(x - SEE.x, z - SEE.z) > SEE.r + 14
-    && Math.hypot(x - LOOPING.x, z - LOOPING.z) > 20
-    && RAMPEN.every(p => { // Anfahrt und Flugbahn der Rampen frei halten
-      const dx = x - p.x, dz = z - p.z, l = dx * Math.sin(p.w) + dz * Math.cos(p.w), q = dx * Math.cos(p.w) - dz * Math.sin(p.w);
-      return l < -35 || l > 95 || Math.abs(q) > 12;
-    })
-    && belegt.every(b => Math.hypot(x - b.x, z - b.z) > b.r + luft);
-  const pflanze = (sorte, n, luft, wo, gr) => {
+function bepflanzen(szene, hindernisse, belegt, liste) {
+  const r = zufall(42), wald = (x, z) => rauschen(x / 75 + 20, z / 75 + 4);
+  const orte = {
+    wald: (x, z, R) => wald(x, z) > 0.12 || R > 385, licht: (x, z, R) => wald(x, z) < 0.05 && wald(x, z) > -0.35 && R < 380,
+    wiese: (x, z, R) => wald(x, z) < 0 && R < 370, rand: (x, z, R) => R > 372, see: (x, z) => Math.hypot(x - SEE.x, z - SEE.z) < SEE.r + 40, '': (x, z, R) => R > 40 && R < 380,
+  };
+  for (const [form, n, luft, wo, gr, farben, radius] of liste) {
+    const plaetze = (farben ?? [undefined]).map(() => []);
     for (let i = 0, v = 0; i < n && v < n * 30; v++) {
       const x = (r() - 0.5) * 860, z = (r() - 0.5) * 860, R = Math.hypot(x, z);
-      if (R > 440 || !frei(x, z, luft) || !wo(x, z, R)) continue;
+      if (R > 440 || abstandStrasse(x, z) < luft || !orte[wo](x, z, R) || !freieBahn(x, z) || belegt.some(b => Math.hypot(x - b.x, z - b.z) < b.r + luft)) continue;
       const s = misch(gr[0], gr[1], r()), y = bodenHoehe(x, z) - 0.12 * s;
       if (y > 60) continue;
-      sorten[sorte].push({ x, y, z, w: r() * 6.3, s, hell: 0.85 + r() * 0.3 }); i++;
-      if (sorte === 'tanne' || sorte === 'laub') hindernisse.dazu({ x, z, r: 0.4 * s, oben: y + 5 * s });
-      if (sorte === 'stein' && s > 0.9) hindernisse.dazu({ x, z, r: 0.9 * s, oben: y + 0.9 * s });
+      plaetze[i++ % plaetze.length].push({ x, y, z, w: r() * 6.3, s, hell: 0.85 + r() * 0.3 });
+      if (radius && radius * s > 0.3) hindernisse.dazu({ x, z, r: radius * s * (radius > 0.6 && s < 0.9 ? 0.8 : 1), oben: y + (radius > 0.6 ? 1 : 5) * s });
     }
-  };
-  const wald = (x, z) => rauschen(x / 75 + 20, z / 75 + 4);
-  pflanze('tanne', 750, 4.5, (x, z, R) => wald(x, z) > 0.12 || R > 385, [0.8, 1.7]);
-  pflanze('laub', 330, 4.5, (x, z, R) => wald(x, z) < 0.05 && wald(x, z) > -0.35 && R < 380, [0.8, 1.5]);
-  pflanze('busch', 420, 2, (x, z, R) => R < 380, [0.45, 1]);
-  pflanze('stein', 170, 2.5, (x, z, R) => R > 60, [0.4, 1.9]);
-  pflanze('blume', 900, 1.2, (x, z, R) => wald(x, z) < 0 && R < 370, [0.8, 1.5]);
-  instanzen(szene, TANNE(), sorten.tanne); instanzen(szene, LAUB(), sorten.laub); instanzen(szene, BUSCH(), sorten.busch);
-  instanzen(szene, STEIN(), sorten.stein); instanzen(szene, BLUME(), sorten.blume, false);
+    plaetze.forEach((l, i) => instanzen(szene, verschmelze(FORMEN[form](farben?.[i])), l, !/blume|farn|seegras|schneehaufen/.test(form)));
+  }
 }
 
 // ---------- Dorf ----------
@@ -233,10 +182,39 @@ function hausGeo({ b, t, h, wand, dach, kamin = true }) {
   if (kamin) g.push([box(0.8, 2.6, 0.8, b * 0.24, h + b * 0.36, -t * 0.2), '#a4553c']);
   return g;
 }
-function dorf(szene, hindernisse, belegt) {
-  const r = zufall(11), strasse = STRASSEN[1].stellen, mitte = strasse.reduce((a, q, i) => Math.hypot(q.x, q.z) < Math.hypot(strasse[a].x, strasse[a].z) ? i : a, 0);
-  const waende = ['#f3e3c0', '#f0b98a', '#cfe0e6', '#f7d774', '#e9a59a', '#dfe7c9', '#ffffff'], daecher = ['#b5482f', '#8e3b2c', '#c96a38', '#5d6470'];
-  const stoff = eckig();
+/** Haus mit flachem Dach; zier bestimmt den Aufbau. */
+function flachGeo({ b, t, h, wand, dach, scheiben, zier }) {
+  const g = [[box(b, h + 3, t, 0, (h - 3) / 2, 0), wand], [box(b + 0.2, 0.5, t + 0.2, 0, 0.2, 0), '#8c8478'], [box(b + 0.3, 0.35, t + 0.3, 0, h + 0.12, 0), dach]];
+  g.push([box(1.8, 2.5, 0.12, 0, 1.45, t / 2), dach], [box(1.4, 2.2, 0.18, 0, 1.4, t / 2), scheiben]);
+  const nx = Math.max(2, Math.round(b / 2.6)), nz = Math.max(2, Math.round(t / 2.6));
+  for (let y = 2, k = 0; y < h - 0.8; y += 2.9, k++) {
+    for (const s of [1, -1]) for (let i = 0; i < nx; i++) { const x = ((i + 0.5) / nx - 0.5) * b; if (k || s < 0 || Math.abs(x) > 1.8) g.push([box(b / nx * 0.6, 1.5, 0.14, x, y, s * t / 2), scheiben]); }
+    for (const s of [1, -1]) for (let i = 0; i < nz; i++) g.push([box(0.14, 1.5, t / nz * 0.6, s * b / 2, y, ((i + 0.5) / nz - 0.5) * t), scheiben]);
+  }
+  const ecken = [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([x, z]) => [x * b / 2, z * t / 2]);
+  if (zier === 'technik') g.push([box(b * 0.3, 1.6, t * 0.3, b * 0.18, h + 0.9, -t * 0.15), '#9aa2aa'], [rohr(0.06, 0.1, 4, -b * 0.25, h + 2, t * 0.1, 5), '#d23a2e']);
+  if (zier === 'kuppel') g.push([kugel(Math.min(b, t) * 0.36, 0, h + 0.2, 0, 16).scale(1, 1, 1), scheiben], [rohr(0.05, 0.08, 2.4, b * 0.38, h + 1.2, t * 0.3, 5), '#ffffff'], [kugel(0.25, b * 0.38, h + 2.5, t * 0.3, 7), '#ff5bd0']);
+  if (zier === 'zinnen') for (const [x, z] of ecken) g.push([box(1, 1.1, 1, x * 0.92, h + 0.7, z * 0.92), wand]);
+  if (zier === 'zinnen') g.push([new THREE.SphereGeometry(Math.min(b, t) * 0.25, 14, 8, 0, 7, 0, Math.PI / 2).translate(0, h + 0.25, 0), dach]);
+  if (zier === 'saeulen') { for (let i = 0; i < 4; i++) g.push([rohr(0.32, 0.38, h, ((i + 0.5) / 4 - 0.5) * b * 1.15, h / 2, t / 2 + 0.9, 9), '#f4efdf']); g.push([box(b + 0.8, 0.6, 2.4, 0, h + 0.2, t / 2 + 0.3), dach], [giebel(b + 0.6, t + 1.6, h + 0.4, b * 0.18), dach]); }
+  if (zier === 'tuerme') for (const [x, z] of ecken) g.push([rohr(0.9, 0.9, h + 5, x, (h + 1) / 2, z, 10), wand], [kegel(1.35, 2.8, h + 4.3, x, z, 10), dach]);
+  return g;
+}
+/** Turm auf dem Hügel mit Aufbau je nach Welt. */
+function turmGeo({ wand, dach, rotor, streifen }) {
+  const g = [[rohr(2.4, 3.8, 14, 0, 5, 0, 10), wand], [kegel(3, 3, 13.4), dach], [box(1.4, 2.4, 0.4, 0, 1.2, 3.6), rotor === 'rakete' ? '#2d7be0' : '#7b4a2a']];
+  if (rotor === 'rakete') g.push([kegel(2.5, 4, 14, 0, 0, 14), dach], ...[0, 1, 2, 3].map(i => [box(0.35, 5, 2.6).translate(0, 1.5, 4.2).rotateY(Math.PI / 4 + i * Math.PI / 2), dach]), [kugel(0.95, 0, 8.4, 2.4, 14), '#2d7be0']);
+  else g.push([box(0.9, 0.9, 0.3, 0, 7, 2.95), '#4c7f9e']);
+  if (rotor === 'kugel') g.push([kugel(4, 0, 12.5, 0, 16).scale(1, 0.7, 1).translate(0, 3.75, 0), '#aebac4'], [rohr(0.15, 0.4, 12, 0, 20, 0, 6), dach]);
+  if (streifen) for (const y of [2.5, 5.5, 8.5]) { const r = 3.8 - (y + 2) * 0.1; g.push([rohr(r - 0.02, r + 0.13, 1.5, 0, y, 0, 10), streifen]); }
+  return g;
+}
+const ROTOR = {
+  muehle: () => [[box(0.7, 0.7, 1.6, 0, 0, -0.4), '#6d4a2c'], ...[0, 1, 2, 3].flatMap(i => [[box(0.22, 8, 0.2, 0, 4, 0).rotateZ(i * Math.PI / 2), '#6d4a2c'], [box(1.5, 6.2, 0.07, 0.8, 4.8, 0).rotateZ(i * Math.PI / 2), i % 2 ? '#e2532f' : '#fffaf0']])],
+  riesenrad: () => [[box(1, 1, 2, 0, 0, -0.6), '#23272e'], ...[0, 1.4].map(z => [new THREE.TorusGeometry(9, 0.16, 6, 40).translate(0, 0, z), '#ffffff']), ...Array.from({ length: 10 }, (_, i) => i * Math.PI / 5).flatMap((a, i) => [[box(0.14, 9, 0.14, 0, 4.5, 0.7).rotateZ(a), '#ffd23c'], [kugel(0.95, Math.sin(a) * 9, Math.cos(a) * 9, 0.7, 10), ['#ff4f6b', '#38b6ff', '#7ed957', '#ffd23c', '#b47aff'][i % 5]]])],
+};
+function dorf(szene, hindernisse, belegt, T) {
+  const D = T.dorf, r = zufall(11), stoff = eckig();
   const bauten = [];        // Baupläne für haeuser.js: Risse und Einsturz
   const stelle = (geo, x, z, w, hx, hz, oben, plan) => {
     const y = bodenHoehe(x, z), m = new THREE.Mesh(geo, stoff);
@@ -246,50 +224,69 @@ function dorf(szene, hindernisse, belegt) {
     return m;
   };
   let nr = 0;
-  for (const seite of [-1, 1]) for (let i = mitte - 42; i <= mitte + 42; i += 11) {
-    const q = strasse[i], b = 8 + r() * 3, t = 7 + r() * 3, h = r() > 0.5 ? 6 : 3.4, ab = 4.5 + 6 + t / 2 + r() * 3;
-    const x = q.x - q.dz * seite * ab, z = q.z + q.dx * seite * ab;
-    if (abstandStrasse(x, z) < Math.max(b, t) / 2 + 3 || belegt.some(o => Math.hypot(o.x - x, o.z - z) < o.r + b * 0.72)) continue;
-    const w = Math.atan2(q.dz * seite, -q.dx * seite);                 // Tür zur Straße
-    const plan = { b, t, h, wand: waende[nr % waende.length], dach: daecher[Math.floor(r() * 4)] };
-    stelle(verschmelze(hausGeo(plan)), x, z, w, b / 2, t / 2, h + 3, { ...plan, first: b * 0.42, fenster: true, name: 'Das Haus' }); nr++;
-  }
-  // Scheune am Feldweg
-  const f = STRASSEN[2].stellen[62], sx = f.x + f.dz * 17, sz = f.z - f.dx * 17;
-  const tor = [[box(4.4, 4.4, 0.16, 0, 2.4, 8), '#fbf7ea'], [box(4, 4.1, 0.2, 0, 2.3, 8), '#8c2f22'], ...[-1, 1].map(s => [new THREE.BoxGeometry(5.4, 0.3, 0.1).rotateZ(s * 0.78).translate(0, 2.3, 8.12), '#fbf7ea'])];
-  stelle(verschmelze([[box(11, 8.5, 16, 0, 1.25, 0), '#b23a2a'], [giebel(11, 16, 5.5, 4), '#b23a2a'], ...[-1, 1].map(s => [new THREE.BoxGeometry(7.4, 0.3, 17).translate(s * 3.7, 0, 0).rotateZ(-s * Math.atan2(4, 5.5)).translate(0, 9.65, 0), '#5d6470']), ...tor]), sx, sz, Math.atan2(-f.dz, f.dx), 5.5, 8, 9, { h: 5.5, first: 4, wand: '#b23a2a', dach: '#5d6470', name: 'Die Scheune' });
-  // Windmühle auf dem Hügel
-  const mx = 95, mz = 62, muehle = stelle(verschmelze([[new THREE.CylinderGeometry(2.4, 3.8, 14, 10).translate(0, 5, 0), '#fbf3e0'], [kegel(3, 3, 13.4), '#b5482f'], [box(1.4, 2.4, 0.4, 0, 1.2, 3.6), '#7b4a2a'], [box(0.9, 0.9, 0.3, 0, 7, 2.95), '#4c7f9e']]), mx, mz, 3.6, 2.9, 2.9, 14, { rund: true, h: 12, wand: '#fbf3e0', dach: '#b5482f', name: 'Die Windmühle' });
-  const fluegel = new THREE.Mesh(verschmelze([[box(0.7, 0.7, 1.6, 0, 0, -0.4), '#6d4a2c'], ...[0, 1, 2, 3].flatMap(i => [[box(0.22, 8, 0.2, 0, 4, 0).rotateZ(i * Math.PI / 2), '#6d4a2c'], [box(1.5, 6.2, 0.07, 0.8, 4.8, 0).rotateZ(i * Math.PI / 2), i % 2 ? '#e2532f' : '#fffaf0']])]), stoff);
-  fluegel.position.set(0, 10.6, 3.6); fluegel.castShadow = true; muehle.add(fluegel);
+  const zeile = (strasse, von, bis, takt) => {
+    for (const seite of [-1, 1]) for (let i = von; i <= bis; i += takt) {
+      const [b0, b1] = D.breit ?? [8, 11], q = strasse[i], b = b0 + r() * (b1 - b0), t = b0 - 1 + r() * (b1 - b0), los = r(), ab = 4.5 + 6 + t / 2 + r() * 3;
+      let h = D.hoch[Math.floor(los * D.hoch.length)];
+      const x = q.x - q.dz * seite * ab, z = q.z + q.dx * seite * ab;
+      if (abstandStrasse(x, z) < Math.max(b, t) / 2 + 3 || belegt.some(o => Math.hypot(o.x - x, o.z - z) < o.r + b * 0.72)) continue;
+      if (D.strassen && !freieBahn(x, z, b * 0.7)) continue;
+      if (h > 9 && abstandRunde(x, z) < 20) h = 9;                    // Platz für die Himmelsrunde
+      const w = Math.atan2(q.dz * seite, -q.dx * seite);              // Tür zur Straße
+      const plan = { b, t, h, wand: D.waende[nr % D.waende.length], dach: D.daecher[Math.floor(r() * D.daecher.length)], scheiben: D.scheiben, zier: D.zier };
+      const flach = D.art === 'flach';
+      stelle(verschmelze(flach ? flachGeo(plan) : hausGeo(plan)), x, z, w, b / 2, t / 2, h + (flach ? 1 : 3), { ...plan, first: flach ? 0 : b * 0.42, fenster: D.scheiben ?? '#4c7f9e', name: D.name }); nr++;
+    }
+  };
+  const haupt = STRASSEN[1].stellen, mitte = haupt.reduce((a, q, i) => Math.hypot(q.x, q.z) < Math.hypot(haupt[a].x, haupt[a].z) ? i : a, 0);
+  zeile(haupt, mitte - 42, mitte + 42, 11);
+  // Halle am Feldweg
+  const H = T.halle, f = STRASSEN[2].stellen[62], sx = f.x + f.dz * 17, sz = f.z - f.dx * 17;
+  const tor = [[box(4.4, 4.4, 0.16, 0, 2.4, 8), '#fbf7ea'], [box(4, 4.1, 0.2, 0, 2.3, 8), farbe(H.wand).multiplyScalar(0.55)], ...[-1, 1].map(s => [new THREE.BoxGeometry(5.4, 0.3, 0.1).rotateZ(s * 0.78).translate(0, 2.3, 8.12), '#fbf7ea'])];
+  const halle = () => stelle(verschmelze([[box(11, 8.5, 16, 0, 1.25, 0), H.wand], [giebel(11, 16, 5.5, 4), H.wand], ...[-1, 1].map(s => [new THREE.BoxGeometry(7.4, 0.3, 17).translate(s * 3.7, 0, 0).rotateZ(-s * Math.atan2(4, 5.5)).translate(0, 9.65, 0), H.dach]), ...tor]), sx, sz, Math.atan2(-f.dz, f.dx), 5.5, 8, 9, { h: 5.5, first: 4, wand: H.wand, dach: H.dach, name: H.name });
+  belegt.push({ x: sx, z: sz, r: 10 }, { x: 95, z: 62, r: 6 });
+  for (const [n, takt] of D.strassen ?? []) { const s = STRASSEN[n].stellen; zeile(s, 12, s.length - 12, takt); }
+  halle();
+  // Turm auf dem Hügel
+  const M = T.turm, turm = stelle(verschmelze(turmGeo(M)), 95, 62, 3.6, 2.9, 2.9, 14, { rund: true, h: 12, wand: M.wand, dach: M.dach, rotor: M.rotor, name: M.name });
+  if (!ROTOR[M.rotor]) return { bauten };
+  const fluegel = new THREE.Mesh(verschmelze(ROTOR[M.rotor]()), stoff);
+  fluegel.position.set(0, 10.6, 3.6); fluegel.castShadow = true; turm.add(fluegel);
   return { fluegel, bauten };
 }
 
-// ---------- Leitpfosten ----------
-function pfosten(szene) {
-  const p = [];
+// ---------- Leitpfosten, Laternen, Fahnen ----------
+function reihe(szene, [form, takt, neben, ab = 95, farben], belegt) {
+  const p = (farben ?? [undefined]).map(() => []); let nr = 0;
   for (const s of STRASSEN) if (s.art === 'asphalt') s.stellen.forEach((q, i) => {
-    if (i % 12) return;
+    if (i % takt) return;
     for (const v of [-1, 1]) {
-      const a = (s.breite / 2 + 1.2) * v, x = q.x - q.dz * a, z = q.z + q.dx * a;
-      if (abstandStrasse(x, z) > 0.7 && Math.hypot(x, z) > 95) p.push({ x, y: bodenHoehe(x, z), z, w: Math.atan2(q.dx, q.dz) });
+      const a = (s.breite / 2 + neben) * v, x = q.x - q.dz * a, z = q.z + q.dx * a;
+      if (abstandStrasse(x, z) > 0.7 && Math.hypot(x, z) > ab && !belegt.some(b => Math.hypot(b.x - x, b.z - z) < b.r * 0.8)) p[nr++ % p.length].push({ x, y: bodenHoehe(x, z), z, w: Math.atan2(q.dx, q.dz) + (v > 0 ? 0 : Math.PI) });
     }
   });
-  instanzen(szene, verschmelze([[box(0.18, 1, 0.12, 0, 0.5, 0), '#fafafa'], [box(0.19, 0.2, 0.13, 0, 0.78, 0), '#222222'], [box(0.08, 0.1, 0.15, 0, 0.78, 0), '#ff7a1a']]), p);
+  p.forEach((l, i) => instanzen(szene, verschmelze(FORMEN[form](farben?.[i])), l));
 }
 
 // ---------- Himmel ----------
-function himmel(szene) {
+function himmel(szene, T) {
   const g = new THREE.SphereGeometry(1400, 24, 16), p = g.attributes.position, col = [];
-  const unten = farbe('#cdeafa'), oben = farbe('#2583e0'), c = new THREE.Color();
+  const oben = farbe(T.himmel[0]), unten = farbe(T.himmel[1]), c = new THREE.Color();
   for (let i = 0; i < p.count; i++) { c.copy(unten).lerp(oben, weich(0.02, 0.6, p.getY(i) / 1400)); col.push(c.r, c.g, c.b); }
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   const kuppel = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }));
   szene.add(kuppel);
+  if (T.id === 'weltraum') {
+    const r = zufall(6), p = [];
+    for (let i = 0; i < 2200; i++) { const a = r() * 6.3, h = Math.asin(r() * 1.1 - 0.1); p.push(Math.sin(a) * Math.cos(h) * 1300, Math.sin(h) * 1300, Math.cos(a) * Math.cos(h) * 1300); }
+    const s = new THREE.BufferGeometry(); s.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+    kuppel.add(new THREE.Points(s, new THREE.PointsMaterial({ color: '#ffffff', size: 2.2, sizeAttenuation: false, fog: false })));
+  }
+  if (!T.wolken) return { kuppel };
   const r = zufall(77), wolken = [];
   const wolke = verschmelze([[klumpen(9, 0, 0, 0, 1), '#fff'], [klumpen(7, 9, -1, 2, 2), '#fff'], [klumpen(6.5, -9, -1.5, -1, 3), '#fff'], [klumpen(5, 3, 2, 6, 4), '#fff'], [klumpen(4.5, 16, -2, 0, 5), '#fff']]);
   for (let i = 0; i < 26; i++) wolken.push({ x: (r() - 0.5) * 1300, y: 150 + r() * 70, z: (r() - 0.5) * 1300, w: r() * 6, s: 0.9 + r() * 1.6 });
-  const m = kachel(szene, wolke, new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#a9c4d6', emissiveIntensity: 0.55, roughness: 1, fog: false }), wolken);
+  const m = kachel(szene, wolke, new THREE.MeshStandardMaterial({ color: T.wolken, emissive: farbe(T.wolken).multiply(farbe('#a9c4d6')), emissiveIntensity: 0.55, roughness: 1, fog: false }), wolken);
   m.castShadow = m.receiveShadow = false;
   return { kuppel, wolken: m };
 }
@@ -306,22 +303,24 @@ export function umgebung(renderer) {
   return t;
 }
 
-export function baueWelt(szene, hindernisse) {
+/** Baut die Welt T in die Gruppe szene. Vorher muss praege(T.relief) das Gelände geformt haben. */
+export function baueWelt(szene, hindernisse, T) {
   const belegt = [];
-  szene.add(boden(), strassen(), rampen(), looping(hindernisse));
-  const { fluegel, bauten } = dorf(szene, hindernisse, belegt);
-  bepflanzen(szene, hindernisse, belegt);
-  pfosten(szene);
-  const see = new THREE.Mesh(new THREE.CircleGeometry(SEE.r + 26, 48).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#2f9fc4', roughness: 0.12, metalness: 0.2, transparent: true, opacity: 0.86 }));
-  see.position.set(SEE.x, SEE.y, SEE.z); see.receiveShadow = true; szene.add(see);
-  const { kuppel, wolken } = himmel(szene);
+  szene.add(boden(T.boden), strassen(T.strasse), rampen(), looping(hindernisse, T.strasse.bahn));
+  const { fluegel, bauten } = dorf(szene, hindernisse, belegt, T), { kuppel, wolken } = himmel(szene, T);
+  const bewegt = schmuecke({ szene, hindernisse, belegt, kuppel, frei: freieBahn }, T);
+  bepflanzen(szene, hindernisse, belegt, T.pflanzen);
+  if (T.reihe) reihe(szene, T.reihe, belegt);
+  const S = T.see, see = new THREE.Mesh(new THREE.CircleGeometry(SEE.r + (S.eis ? 12 : 26), 48).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: S.farbe, emissive: S.leuchtet ? S.farbe : '#000000', emissiveIntensity: S.leuchtet ?? 0, roughness: S.dick ? 0.6 : S.eis ? 0.05 : 0.12, metalness: S.dick ? 0 : 0.2, envMapIntensity: S.dick ? 0.3 : 1, transparent: !S.dick, opacity: S.dick ? 1 : S.eis ? 0.8 : 0.86, polygonOffset: true, polygonOffsetFactor: -1 }));
+  see.position.set(SEE.x, SEE.y + 0.03, SEE.z); see.receiveShadow = true; szene.add(see);
   return {
-    bauten,
+    bauten, schaustuecke: belegt.filter(b => b.deko),
     aktualisiere(dt, zeit, kamera) {
-      fluegel.rotation.z -= dt * 0.7;
-      see.position.y = SEE.y + Math.sin(zeit * 0.8) * 0.05;
+      if (fluegel) fluegel.rotation.z -= dt * (T.turm.rotor === 'riesenrad' ? 0.25 : 0.7);
+      if (!S.eis) see.position.y = SEE.y + Math.sin(zeit * 0.8) * 0.05;
       kuppel.position.copy(kamera.position);
-      wolken.position.x = Math.sin(zeit * 0.01) * 80;
+      if (wolken) wolken.position.x = Math.sin(zeit * 0.01) * 80;
+      for (const f of bewegt) f(dt, zeit, kamera);
     },
   };
 }

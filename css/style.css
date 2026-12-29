@@ -21,6 +21,10 @@ h2 { font-size: 30px; line-height: 1.1; }
 dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; align-items: center; text-align: left; margin-bottom: 14px; }
 dd { height: 11px; border-radius: 6px; background: #dfe6ec; overflow: hidden; }
 dd i { display: block; height: 100%; background: var(--orange); border-radius: 6px; transition: width .3s; }
+#weltwahl { display: flex; align-items: center; margin-bottom: 12px; border-radius: 14px; background: #edf1f5; }
+#weltwahl button { flex: none; width: 48px; height: 44px; background: none; color: var(--orange); }
+#welt { flex: 1; font: 400 21px/1.1 'Lilita One', 'Arial Black', sans-serif; white-space: nowrap; }
+#welt::before { content: ''; display: inline-block; width: 18px; height: 18px; margin-right: 9px; border-radius: 50%; background: var(--punkt); vertical-align: -2px; }
 #los { width: 100%; min-height: 54px; font-size: 25px; background: var(--gelb); border-radius: 16px; }
 #los:hover { background: #ffdf70; }
 .pfeil { flex: none; width: 56px; height: 56px; border-radius: 50%; background: var(--orange); color: var(--weiss); }
@@ -65,6 +69,6 @@ body:not([data-zustand=fahrt]) #meldung { display: none; }
   #garage section { flex-wrap: wrap; } .karte { order: 3; } nav { gap: 6px; } nav button { width: 44px; height: 44px; }
 }
 @media (max-height: 520px) {
-  h1 { font-size: 34px; } #spruch { display: none; } .karte { padding: 8px 18px 12px; } h2 { font-size: 24px; } dl { margin-bottom: 8px; gap: 1px 12px; font-size: 14px; } #los { min-height: 46px; }
+  h1 { font-size: 34px; } #spruch, .karte dl { display: none; } .karte { padding: 8px 18px 12px; } h2 { font-size: 24px; } #los { min-height: 44px; } #weltwahl { margin-bottom: 6px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
