@@ -15,7 +15,7 @@ Vorgabe:
 | Phase | Inhalt | Stand |
 |---|---|---|
 | 1 | Grundspiel: Welt, Fahrphysik, drei Platzhalter-Autos, Garage, Touch, Ton | fertig, Gerätetest offen |
-| 2 | Drei echte Autos nach Fotos: Blauer Van, Roter Flitzer, Gelbe Katze | fertig, Urteil von Fabian offen |
+| 2 | Drei echte Autos nach Fotos: Blauer Van, Roter Flitzer, Gelbe Katze | fertig, Aussehen abgenommen, Namen offen |
 | 3 | Weitere echte Autos, Platzhalter ersetzen oder behalten | geplant |
 | 4 | Spannende und witzige Elemente | Ideensammlung, Auswahl offen |
 | 5 | Feinschliff | Ideensammlung |
@@ -35,7 +35,8 @@ Vorgabe:
 - [x] Drei Autos fotografiert
 - [x] Baukasten erweitert: Räder vorn und hinten verschieden groß, Mulde zwischen Kotflügeln, Aufdrucke, frei geformte Teile (`platte`, `schlauch`)
 - [x] Van, Flitzer und Katze gebaut und mit den Fotos verglichen (`npm run shots`, `_vergleich-…`)
-- [ ] Fabian entscheidet, ob die Ähnlichkeit reicht, und sucht Namen aus (bisher die Ordnernamen)
+- [x] Aussehen abgenommen: Die Ähnlichkeit reicht (29.12.2026)
+- [ ] Namen aussuchen (bisher die Ordnernamen)
 
 Ziel ist ein erkennbarer, leicht vereinfachter Nachbau, kein exakter 3D-Scan.
 

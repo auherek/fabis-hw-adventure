@@ -61,3 +61,4 @@ Was die Automatik nicht sieht. Der Reihe nach abhaken, Abweichungen unten unter 
 | Datum | Punkt | Gerät | Beschreibung | Stand |
 |---|---|---|---|---|
 | 29.12.2026 | – | – | Bisher nur automatisch und über Screenshots geprüft (Chromium mit Software-Grafik). Bildrate und Ton sind auf echten Geräten noch ungeprüft | offen |
+| 29.12.2026 | 2.1 | R (Mac) | Spiel startet lokal, die drei Fotoautos sehen gut aus. Fahren, Ton, Tablet und Handy noch nicht zurückgemeldet | in Ordnung |
