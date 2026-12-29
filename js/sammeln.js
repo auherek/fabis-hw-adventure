@@ -2,7 +2,7 @@
 import { STRASSEN, LOOPING, RAMPEN, hoehe, zufall } from './gelaende.js';
 import { BOOST, FLUG } from './fahren.js';
 
-export const STERNE_FUER_BOOST = 10, STERNE_FUER_FLUEGEL = 20;
+export const STERNE_FUER_BOOST = 10, FLUEGEL_PREIS = 10;
 const WIEDER = { blitz: 20, stern: 45, fluegel: 30 };   // Sekunden bis zum Nachwachsen
 
 /** Feste Plätze: Reihen auf allen Straßen, über den Rampen und hinter dem Looping. */
@@ -24,8 +24,8 @@ function plaetze() {
   }
   for (const p of RAMPEN) for (const [l, h] of [[p.auf + 6, 3.2], [p.auf + 13, 3.4], [p.auf + 20, 2.6]])
     dazu('stern', p.x + Math.sin(p.w) * l, p.z + Math.cos(p.w) * l, h);
-  // Flügel vor jeder Rampe, damit der Sprung zum Flug wird
-  for (const p of RAMPEN) dazu('fluegel', p.x - Math.sin(p.w) * 24, p.z - Math.cos(p.w) * 24, 1.3);
+  // Sterne auf der Anfahrt zu jeder Rampe
+  for (const p of RAMPEN) for (let l = 12; l <= 32; l += 5) dazu('stern', p.x - Math.sin(p.w) * l, p.z - Math.cos(p.w) * l);
   // Ein Blitz vor jeder Looping-Einfahrt
   for (const t of [1, -1]) {
     const s = Math.sin(LOOPING.w), c = Math.cos(LOOPING.w), q = -t * LOOPING.versatz / 2;
@@ -35,7 +35,7 @@ function plaetze() {
 }
 
 export class Sammlung {
-  constructor() { this.dinge = plaetze().map(p => ({ ...p, weg: 0 })); this.boosts = 1; this.sterne = 0; this.fluegel = 0; }
+  constructor() { this.dinge = plaetze().map(p => ({ ...p, weg: 0 })); this.boosts = 1; this.sterne = 0; this.gesamt = 0; this.fluegel = 0; }
   /** Einmal je Bild aufrufen; liefert die Ereignisse dieses Bildes. */
   schritt(dt, f) {
     const ereignisse = [];
@@ -48,17 +48,23 @@ export class Sammlung {
       } else if (d.art === 'fluegel') {
         if (this.fluegel >= FLUG.paare) continue;
         this.fluegel++;
-      } else if (++this.sterne % STERNE_FUER_BOOST === 0) {
+      } else if (this.sterne++, ++this.gesamt % STERNE_FUER_BOOST === 0) {   // Boost zählt alle je gesammelten Sterne
         this.boosts = Math.min(BOOST.vorrat, this.boosts + 1);
-        const paar = this.sterne % STERNE_FUER_FLUEGEL === 0 && this.fluegel < FLUG.paare;
-        if (paar) this.fluegel++;
-        ereignisse.push({ art: paar ? 'sternfluegel' : 'sternboost' });
+        ereignisse.push({ art: 'sternboost' });
       }
       d.weg = WIEDER[d.art];
       ereignisse.push({ art: d.art, ding: d });
     }
     f.fluegelBereit = f.flug ? 0 : this.fluegel;
     return ereignisse;
+  }
+  /** Kauft ein Paar Flugzeugflügel. Liefert null, wenn es geklappt hat, sonst den Grund. */
+  kaufe(f) {
+    if (f.flug) return 'fliegt';
+    if (this.fluegel >= FLUG.paare) return 'voll';
+    if (this.sterne < FLUEGEL_PREIS) return 'zuwenig';
+    this.sterne -= FLUEGEL_PREIS; this.fluegel++;
+    return null;
   }
   /** Ein Flug verbraucht alle Paare: je mehr, desto länger. */
   abgehoben() { this.fluegel = 0; }

@@ -12,13 +12,14 @@ Weiterarbeiten: [CLAUDE.md](CLAUDE.md) (Regeln und Technik), [PLAN.md](PLAN.md) 
 |---|---|
 | Pfeiltasten oder WASD | Gas, Bremse und rückwärts, lenken |
 | Umschalt oder Enter | Superboost zünden |
+| F | Flugzeugflügel kaufen (10 Sterne) |
 | Leertaste | driften |
 | R | zurück auf die Straße |
 | C / H / M / Esc | Kamera / Hupe / Ton / Garage |
 
 Im Flug: Gas steigt, Bremse sinkt. Auf Tablet und Handy erscheinen Tasten auf dem Bildschirm.
 
-Sammeln: Blitze geben Superboosts, 10 Sterne ebenfalls. Mit Flügeln (vor den Rampen oder für 20 Sterne) wird der nächste Rampensprung zum Flug, bis zu drei Paare machen ihn länger. In der Luft verlängern goldene Ringe den Flug, blaue beschleunigen, Gewitterwolken kosten Zeit und Ballons werfen nach oben. Der Looping steht auf der orangen Rennbahn.
+Sammeln: Blitze geben Superboosts, 10 Sterne ebenfalls. Für 10 Sterne gibt es ein Paar Flugzeugflügel zu kaufen, selten liegt eines auf der Straße. Damit wird der nächste Rampensprung zum Flug, bis zu drei Paare machen ihn länger. In der Luft verlängern goldene Ringe den Flug (jeder weitere etwas weniger), blaue beschleunigen, Gewitterwolken kosten Zeit und Ballons werfen nach oben. Der Looping steht auf der orangen Rennbahn.
 
 ## Dateien
 

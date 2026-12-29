@@ -2,7 +2,9 @@
 import { bodenHoehe, zufall, klemm, kurvenzug } from './gelaende.js';
 import { FLUG } from './fahren.js';
 
-export const RING = { r: 5.5, greift: 7, gold: 2.4, blau: 2 };       // greift = Fangradius; gold, blau = Sekunden
+// greift = Fangradius; gold = Sekunden Flugzeit, blau = Sekunden Boost. Jeder weitere Ring eines Flugs bringt
+// nur noch den Anteil schwund des vorigen, damit niemand endlos fliegt.
+export const RING = { r: 5.5, greift: 7, gold: 2.4, blau: 2, schwund: 0.87 };
 export const WOLKE = { r: 6, kostet: 2.5 };
 export const BALLON = { r: 5 };
 const WIEDER = 15;
@@ -37,9 +39,11 @@ export class Luftraum {
       if (d.weg) continue;
       const w = weit(d);
       if (w < RING.greift) {
+        const mehr = (d.art === 'gold' ? RING.gold : 1) * RING.schwund ** u.ringe;
         d.weg = WIEDER; u.ringe++;
-        // Wer schon gleitet, bekommt durch einen Ring neue Kraft
-        if (d.art === 'gold') u.rest = Math.min(FLUG.laengstens, u.rest + RING.gold); else { f.boost = Math.max(f.boost, RING.blau); u.rest = Math.min(FLUG.laengstens, u.rest + 1); }
+        // Wer schon gleitet, bekommt keine neue Kraft mehr: Der Flug geht zu Ende
+        if (u.rest > 0) u.rest = Math.min(FLUG.laengstens, u.rest + mehr);
+        if (d.art === 'blau') f.boost = Math.max(f.boost, RING.blau);
         ereignisse.push({ art: 'ring', farbe: d.art, nummer: u.ringe, ding: d });
       } else if (w < nah) {
         const vor = ((d.x - f.x) * Math.sin(f.w) + (d.z - f.z) * Math.cos(f.w)) / Math.hypot(d.x - f.x, d.z - f.z);
@@ -47,7 +51,7 @@ export class Luftraum {
       }
     }
     for (const d of this.wolken) if (!d.weg && weit(d) < WOLKE.r + 1) {
-      d.weg = 4; u.rest = Math.max(0.01, u.rest - WOLKE.kostet); f.boost = 0; f.vx *= 0.6; f.vz *= 0.6;
+      d.weg = 4; u.rest = u.rest && Math.max(0.01, u.rest - WOLKE.kostet); f.boost = 0; f.vx *= 0.6; f.vz *= 0.6;
       ereignisse.push({ art: 'gewitter', ding: d });
     }
     for (const d of this.ballons) {
@@ -55,7 +59,7 @@ export class Luftraum {
       if (tief <= 0) continue;
       const nx = (f.x - d.x) / (w || 1), nz = (f.z - d.z) / (w || 1);
       f.x += nx * tief; f.z += nz * tief; f.y += Math.max(0, tief * 0.5);
-      f.vy = 13;
+      if (u.rest) f.vy = 13;                            // beim Ausgleiten nur noch abprallen
       if (!d.weg) { d.weg = 1.2; ereignisse.push({ art: 'ballon', ding: d }); }
     }
     return ereignisse;

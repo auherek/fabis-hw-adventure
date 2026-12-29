@@ -3,7 +3,7 @@ import { AUTOS } from './autos.js';
 import { baueAuto } from './autobau.js';
 import { baueWelt, umgebung } from './welt.js';
 import { Fahrzeug, Hindernisse, SCHRITT, BOOST, FLUG } from './fahren.js';
-import { Sammlung, STERNE_FUER_BOOST } from './sammeln.js';
+import { Sammlung, STERNE_FUER_BOOST, FLUEGEL_PREIS } from './sammeln.js';
 import { Dinge, Extras, Himmel } from './dinge.js';
 import { Luftraum } from './luft.js';
 import { STRASSEN, SEE, LOOPING, loopingLage, hoehe, bodenHoehe, klemm } from './gelaende.js';
@@ -67,7 +67,7 @@ function eingabe() {
 }
 const aktionen = {
   KeyR: () => { fahrzeug.zurueckAufStrasse(); kameraSprung = true; },
-  ShiftLeft: () => boosten(), ShiftRight: () => boosten(), Enter: () => boosten(),
+  ShiftLeft: () => boosten(), ShiftRight: () => boosten(), Enter: () => boosten(), KeyF: () => kaufen(),
   KeyC: () => { sicht = (sicht + 1) % SICHTEN.length; },
   KeyH: () => AUTOS[nr].id === 'katze' ? klang.miau() : klang.ton(...HUPEN[AUTOS[nr].id] ?? [[440], 0.4]),
   KeyM: () => { const aus = klang.an; klang.stumm(aus); speicher.schreib('stumm', aus ? '1' : ''); $('ton').setAttribute('aria-pressed', String(aus)); $('ton').classList.toggle('aus', aus); },
@@ -110,6 +110,11 @@ function zurGarage() { zustand = 'garage'; document.body.dataset.zustand = 'gara
 function boosten() {
   if (sammlung.zuende(fahrzeug)) klang.zisch(BOOST.dauer);
   else if (!sammlung.boosts) melde('Kein Boost mehr. Sammle Blitze!');
+}
+function kaufen() {
+  const grund = sammlung.kaufe(fahrzeug);
+  if (!grund) { klang.ton([523, 784, 1047, 1568], 0.08, 0.12, 'triangle'); melde(sammlung.fluegel > 1 ? `${sammlung.fluegel} Paar Flügel: noch länger fliegen!` : 'Flügel gekauft! Jetzt über eine Rampe springen'); }
+  else melde({ fliegt: 'Erst landen, dann einkaufen', voll: 'Mehr Flügel passen nicht ans Auto', zuwenig: `Ein Paar Flügel kostet ${FLUEGEL_PREIS} Sterne` }[grund]);
 }
 let meldungEnde = 0;
 function melde(text) { $('meldung').textContent = text; $('meldung').classList.add('da'); meldungEnde = performance.now() + 3200; }
@@ -234,8 +239,7 @@ const GEFUNDEN = {
   stern: () => klang.ton([988, 1319], 0.07, 0.09, 'triangle'),
   blitz: () => { klang.ton([330, 494, 740], 0.07, 0.12); melde('Superboost! Zünden mit ' + (beruehrung ? 'der Boost-Taste' : 'Umschalt')); },
   fluegel: () => { klang.ton([659, 784, 988, 1319], 0.08, 0.1, 'triangle'); melde(sammlung.fluegel > 1 ? `${sammlung.fluegel} Paar Flügel: noch länger fliegen!` : 'Flügel! Jetzt über eine Rampe springen'); },
-  sternboost: () => melde(`${STERNE_FUER_BOOST} Sterne: ein Superboost extra!`),
-  sternfluegel: () => melde('20 Sterne: Flügel und ein Superboost!'),
+  sternboost: () => melde(sammlung.sterne >= FLUEGEL_PREIS && sammlung.fluegel < FLUG.paare ? `Superboost extra! Flügel kaufen ${beruehrung ? 'mit dem Knopf links' : 'mit F'}` : `${STERNE_FUER_BOOST} Sterne: ein Superboost extra!`),
   ring: e => {
     const hoch = 2 ** (Math.min(e.nummer, 14) / 12);
     klang.ton(e.farbe === 'gold' ? [660 * hoch, 990 * hoch] : [440 * hoch, 880 * hoch, 1320 * hoch], 0.07, 0.12, 'triangle');
@@ -254,6 +258,7 @@ function zeigeVorrat() {
     [...$('boosts').children].forEach((b, i) => b.classList.toggle('voll', i < sammlung.boosts));
     $('boosts').setAttribute('aria-label', `${sammlung.boosts} von ${BOOST.vorrat} Superboosts`); $('fluegel').classList.toggle('voll', !!sammlung.fluegel); $('paare').textContent = sammlung.fluegel > 1 ? '×' + sammlung.fluegel : '';
   }
+  $('kaufen').hidden = !!f.flug || sammlung.sterne < FLUEGEL_PREIS || sammlung.fluegel >= FLUG.paare;
   const rest = f.flug ? f.flug.rest / FLUG.laengstens : f.boost / BOOST.dauer;
   $('kraft').style.visibility = rest > 0 ? 'visible' : 'hidden'; $('kraft').firstElementChild.style.width = rest * 100 + '%'; $('kraft').classList.toggle('fliegt', !!f.flug);
 }
@@ -265,7 +270,7 @@ function verarbeite(ereignisse) {
     if (e.art === 'looping') { klang.ton([523, 659, 784, 1047], 0.1); melde('Looping geschafft!'); }
     if (e.art === 'abgestuerzt' || e.art === 'zurueckgerollt') melde('Zu langsam! Mit Superboost klappt es.');
     if (e.art === 'abgehoben') { sammlung.abgehoben(); klang.ton([392, 523, 659, 784], 0.09, 0.12, 'triangle'); melde('Du fliegst! Durch die Ringe lenken'); }
-    if (e.art === 'flugende') melde('Die Flügel werden müde …');
+    if (e.art === 'flugende') melde('Der Tank ist leer: sanft landen …');
     if (e.art === 'landung') {
       klang.rumms(e.wucht, 90); optik.federV -= Math.min(3, e.wucht * 0.25);
       for (let i = 0; i < 12; i++) korn(fahrzeug.x, fahrzeug.y, fahrzeug.z, 'staub', 2);

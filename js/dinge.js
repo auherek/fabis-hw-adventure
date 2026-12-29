@@ -5,25 +5,14 @@ const form = p => new THREE.Shape(p.map(([x, y]) => new THREE.Vector2(x, y)));
 const dick = (f, tiefe) => new THREE.ExtrudeGeometry(f, { depth: tiefe, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 2 }).translate(0, 0, -tiefe / 2);
 const STERN = Array.from({ length: 10 }, (_, i) => { const w = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 0.27 : 0.6; return [r * Math.cos(w), r * Math.sin(w)]; });
 const BLITZ = [[0.15, 0.95], [-0.5, -0.1], [-0.08, -0.1], [-0.2, -0.95], [0.5, 0.18], [0.08, 0.18]];
-/** Ein Flügel nach +x mit drei Federreihen. */
-function fluegelForm(g = 1) {
-  const f = new THREE.Shape();
-  f.moveTo(0, 0.25 * g); f.quadraticCurveTo(0.9 * g, 0.95 * g, 2.1 * g, 0.55 * g); f.quadraticCurveTo(1.95 * g, 0.2 * g, 1.6 * g, 0.12 * g);
-  f.quadraticCurveTo(1.6 * g, -0.12 * g, 1.1 * g, -0.18 * g); f.quadraticCurveTo(1.05 * g, -0.4 * g, 0.55 * g, -0.4 * g); f.quadraticCurveTo(0.2 * g, -0.45 * g, 0, -0.3 * g);
-  return f;
-}
-function zusammen(a, b) {
-  const x = a.toNonIndexed(), y = b.toNonIndexed(), g = new THREE.BufferGeometry();
-  for (const n of ['position', 'normal']) g.setAttribute(n, new THREE.Float32BufferAttribute([...x.attributes[n].array, ...y.attributes[n].array], 3));
-  return g;
-}
-
+/** Kleines Flugzeug von oben, als Sammelstück. */
+const FLIEGER = [[0, 0.95], [0.14, 0.75], [0.15, 0.3], [1.05, -0.12], [1.05, -0.34], [0.15, -0.14], [0.11, -0.55], [0.42, -0.76], [0.42, -0.92], [0, -0.82]];
 export class Dinge {
   constructor(szene, liste) {
-    const fl = dick(fluegelForm(0.62), 0.1), arten = {
+    const arten = {
       stern: [dick(form(STERN), 0.16), '#ffd21f', '#c87800'],
       blitz: [dick(form(BLITZ), 0.2), '#25d7ff', '#0a78d8'],
-      fluegel: [zusammen(fl.clone().translate(0.08, 0, 0), fl.clone().rotateY(Math.PI).translate(-0.08, 0, 0)), '#ffffff', '#8fb4ff'],
+      fluegel: [dick(form([...FLIEGER, ...FLIEGER.slice(1, -1).reverse().map(([x, y]) => [-x, y])]), 0.14), '#ffffff', '#5a86d8'],
     };
     this.gruppen = Object.entries(arten).map(([art, [geo, farbe, glut]]) => {
       const dinge = liste.filter(d => d.art === art);
@@ -102,12 +91,21 @@ export class Himmel {
 export class Extras {
   constructor() {
     this.gruppe = new THREE.Group();
-    const weiss = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#9db8e8', emissiveIntensity: 0.3, roughness: 0.6, side: THREE.DoubleSide });
-    const geo = dick(fluegelForm(1.35), 0.06).rotateX(-Math.PI / 2);     // flach liegend, Vorderkante hinten: gleich drehen
+    // Starre Tragfläche mit roter Spitze, Triebwerk und Propeller; x nach außen, z nach vorn
+    const blech = (f, metall = 0.2) => new THREE.MeshStandardMaterial({ color: f, roughness: 0.35, metalness: metall }), weiss = blech('#f3f6fa'), rot = blech('#e0261c'), dunkel = blech('#2a2e36'), silber = blech('#cfd6de', 0.8);
+    const flaeche = (p, dicke) => new THREE.ExtrudeGeometry(form(p.map(([x, z]) => [x, -z])), { depth: dicke, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 2 }).rotateX(-Math.PI / 2);
+    this.propeller = [];
     this.fluegel = [1, -1].map(s => {
-      const g = new THREE.Group(), m = new THREE.Mesh(geo, weiss);
-      m.rotation.x = Math.PI; g.add(m); g.scale.x = s; m.castShadow = true;
-      const halter = new THREE.Group(); halter.add(g); this.gruppe.add(halter);
+      const halter = new THREE.Group(), g = new THREE.Group(), dazu = (geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; g.add(m); return m; };
+      dazu(flaeche([[0, 0.65], [2.5, 0.2], [2.5, -0.4], [0, -0.65]], 0.1), weiss);
+      dazu(flaeche([[2.5, 0.2], [2.95, 0.08], [2.95, -0.36], [2.5, -0.4]], 0.1), rot);
+      dazu(flaeche([[0.5, -0.5], [2.2, -0.34], [2.2, -0.48], [0.5, -0.68]], 0.05), silber, 0, 0.03, -0.04);      // Landeklappe
+      dazu(new THREE.BoxGeometry(0.06, 0.5, 0.42), rot, 2.96, 0.24, -0.16).rotation.z = -0.2;
+      dazu(new THREE.CylinderGeometry(0.2, 0.15, 1.15, 16).rotateX(Math.PI / 2), silber, 1.35, -0.1, 0.35);
+      const nabe = dazu(new THREE.ConeGeometry(0.13, 0.26, 14).rotateX(Math.PI / 2), rot, 1.35, -0.1, 1.05);
+      for (let i = 0; i < 3; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.62, 0.03).translate(0, 0.36, 0), dunkel); b.rotation.z = i * Math.PI * 2 / 3; nabe.add(b); }
+      this.propeller.push(nabe);
+      g.scale.x = s; halter.add(g); this.gruppe.add(halter);
       return { halter, s };
     });
     const aussen = new THREE.MeshBasicMaterial({ color: '#ff7a14', transparent: true, opacity: 0.85 }), kern = new THREE.MeshBasicMaterial({ color: '#fff2a0' });
@@ -128,12 +126,13 @@ export class Extras {
   }
   zeichne(dt, zeit, f, bereit) {
     // angelegt = Flügel eingesammelt, ausgebreitet = im Flug
-    const ziel = f.flug ? 1 : bereit ? 0.34 + 0.1 * bereit : 0;
+    const ziel = f.flug ? 1 : bereit ? 0.36 + 0.06 * bereit : 0;
     this.auf += (ziel - this.auf) * (1 - Math.exp(-dt * 7));
     for (const w of this.fluegel) {
       w.halter.visible = this.auf > 0.03; w.halter.scale.setScalar(this.auf);
-      w.halter.rotation.z = w.s * (f.flug ? 0.15 + Math.sin(zeit * (f.flug.rest ? 13 : 4)) * (f.flug.rest ? 0.42 : 0.12) : 0.7);
+w.halter.rotation.z = w.s * (f.flug ? 0.07 : 0.16);
     }
+    for (const p of this.propeller) p.rotation.z += dt * (f.flug ? (f.flug.rest ? 34 : 7) : 3);
     for (const b of this.flammen) { b.g.visible = f.boost > 0; const s = Math.min(1, f.boost * 3); b.g.scale.set(s, s, s * (0.8 + Math.random() * 0.5)); }
   }
 }

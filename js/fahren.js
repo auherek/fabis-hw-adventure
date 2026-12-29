@@ -5,8 +5,8 @@ export const SCHRITT = 1 / 120;
 const G = 20;                // kräftiger als echt, damit Sprünge knackig bleiben
 const G_LOOPING = 9;         // im Looping milder, sonst schaffen ihn nur die schnellsten Autos
 export const BOOST = { dauer: 2.6, tempo: 1.45, kraft: 24, vorrat: 3 };
-/** Dauer mit einem Paar Flügel, je weiteres Paar kommt extra dazu; hoechstens = Meter über dem Boden. */
-export const FLUG = { dauer: 9, extra: 5, laengstens: 20, paare: 3, tempo: 27, hoechstens: 38 };
+/** Dauer mit einem Paar Flügel, je weiteres Paar kommt extra dazu; hoechstens = Meter über dem Boden, grenze = nach so vielen Sekunden ist in jedem Fall Schluss. */
+export const FLUG = { dauer: 9, extra: 5, laengstens: 20, grenze: 45, paare: 3, tempo: 27, hoechstens: 38 };
 const HAFT_HOEHE = 0.15;     // so dicht am Boden greifen die Räder noch
 
 /** Hindernisse in einem groben Raster, damit nur nahe geprüft werden. */
@@ -153,7 +153,8 @@ export class Fahrzeug {
   /** Gas = steigen, loslassen = langsam sinken, Bremse = schneller sinken. Nach Ablauf gleitet das Auto sanft aus. */
   #fliegen(dt, gas, bremse) {
     const u = this.flug, zeitVorher = u.rest;
-    u.rest = Math.max(0, u.rest - dt); u.zeit += dt;
+    u.zeit += dt;
+    u.rest = u.zeit < FLUG.grenze ? Math.max(0, u.rest - dt) : 0;
     if (zeitVorher > 0 && !u.rest) this.ereignisse.push({ art: 'flugende' });
     this.w -= this.lenk * 1.3 * dt;
     // Am Weltrand dreht das Auto von selbst zur Mitte um

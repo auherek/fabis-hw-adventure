@@ -32,6 +32,8 @@ dd i { display: block; height: 100%; background: var(--orange); border-radius: 6
 #vorrat .voll { fill: #25c8ff; } #vorrat #fluegel { margin-left: 6px; } #vorrat #fluegel.voll { fill: var(--weiss); stroke: #2f6fe0; }
 #vorrat #sternzahl svg { fill: var(--gelb); stroke: var(--tinte); }
 #sterne, #paare { margin-left: 4px; font: 400 26px/1.2 'Lilita One', 'Arial Black', sans-serif; color: var(--weiss); -webkit-text-stroke: 5px var(--tinte); paint-order: stroke fill; }
+#kaufen { margin-top: 6px; min-height: 44px; padding: 6px 14px; border-radius: 14px; background: var(--gelb); font: 400 16px/1.1 'Lilita One', 'Arial Black', sans-serif; }
+[hidden] { display: none !important; }
 #kraft { position: fixed; left: 50%; top: 76px; width: min(34vw, 300px); height: 16px; transform: translateX(-50%); padding: 3px; border-radius: 8px; background: var(--tinte); visibility: hidden; }
 #kraft i { display: block; height: 100%; border-radius: 5px; background: #25c8ff; } #kraft.fliegt i { background: var(--weiss); }
 nav { position: fixed; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); display: flex; gap: 8px; }
@@ -57,6 +59,7 @@ body:not([data-zustand=fahrt]) #meldung { display: none; }
   #tempo { top: 68px; right: 16px; transform: none; }
   .pedale { gap: 6px; } .pedale button { width: 62px; } .pedale .klein { width: 50px; font-size: 14px; } .pedale button:not(.gas, .klein) { font-size: 14px; }
   #kraft { top: 124px; }
+  #meldung { top: 33%; }
 }
 @media (max-width: 600px) {
   #garage section { flex-wrap: wrap; } .karte { order: 3; } nav { gap: 6px; } nav button { width: 44px; height: 44px; }

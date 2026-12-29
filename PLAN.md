@@ -45,8 +45,8 @@ Ziel ist ein erkennbarer, leicht vereinfachter Nachbau, kein exakter 3D-Scan.
 ## Phase 4a: Sammeln, Fliegen, Looping (29.12.2026)
 
 - [x] Blitze: Superboost, bis zu drei auf Vorrat, einer zum Start, selbst zünden
-- [x] Sterne: je 10 ein Superboost, je 20 zusätzlich Flügel
-- [x] Flügel vor jeder Rampe: Der nächste Rampensprung wird für 9 Sekunden zum lenkbaren Flug, danach sanftes Gleiten
+- [x] Sterne: je 10 gesammelte ein Superboost
+- [x] Flügel: Der nächste Rampensprung wird für 9 Sekunden zum lenkbaren Flug, danach sanftes Gleiten
 - [x] Looping auf der orangen Rennbahn, aus beiden Richtungen, zu langsam = zurückrollen oder herunterfallen
 - [x] Neue Straßen: Rennbahn, Seestraße, Ostufer, Bergstraße, Waldweg (zusammen 4,3 km)
 - [ ] Mit Fabian ausprobieren: Flugdauer, Boost-Stärke, Zahl der Sterne (Werte: `BOOST`, `FLUG` in `fahren.js`, `STERNE_…` in `sammeln.js`)
@@ -58,14 +58,17 @@ Ziel ist ein erkennbarer, leicht vereinfachter Nachbau, kein exakter 3D-Scan.
 - [x] Gewitterwolken kosten Flugzeit und Tempo, Ballons werfen nach oben
 - [x] Zielhilfe für die Höhe, automatisches Umkehren am Weltrand
 - [x] Rückmeldung „Kamera im Looping gut, Räder scheinen durch die Bahn“: Räder stehen jetzt auf der Bahn
-- [ ] Mit Fabian ausprobieren. Wer alle Ringe trifft, fliegt endlos; falls das langweilig wird, `RING.gold` in `luft.js` senken
+- [x] Kein endloser Flug: Jeder weitere Ring bringt weniger Zeit, nach 45 Sekunden ist in jedem Fall Schluss (perfekter Flug: 27 bis 39 Sekunden)
+- [x] Flugzeugflügel mit Propellern statt Federflügeln
+- [x] Flügel mit Sternen kaufen: 10 Sterne je Paar, Taste F oder Knopf; einzelne liegen noch auf den Straßen, vor den Rampen nicht mehr
+- [ ] Mit Fabian ausprobieren: Preis (`FLUEGEL_PREIS`), Flugdauer (`FLUG`, `RING.schwund`)
 
 ## Phase 4c: Ideen (noch nicht entschieden)
 
 - Steilkurven und zweiter Looping
 - Umwerfbare Kegel, Heuballen, Kartons
 - Kühe auf der Straße, die muhen und ausweichen
-- Mit Sternen neue Autos freischalten
+- Mit Sternen auch neue Autos oder Lackfarben kaufen, Sterne über den Spielstart hinaus behalten
 - Turbo-Felder, Riesenfön, Trampolin
 - Zeitrennen auf der Ringstraße, Geisterauto der besten Runde
 - Sprungwertung: Weite und Luftzeit
@@ -86,6 +89,7 @@ Ziel ist ein erkennbarer, leicht vereinfachter Nachbau, kein exakter 3D-Scan.
 | 29.12.2026 | Eigene, einfache Fahrphysik statt Physik-Bibliothek | gutmütiges Spielzeug-Gefühl, klein, in Node testbar |
 | 29.12.2026 | Autos aus Bauplänen statt fertiger 3D-Dateien | lassen sich von Fotos abmessen, kleine Dateien, leicht zu ändern |
 | 29.12.2026 | Aufdrucke im Code nachzeichnen, ohne Hot-Wheels-Logo | scharf aus der Nähe, keine Fotos und keine Markenlogos im Spiel |
+| 29.12.2026 | Sterne sind die Währung, Flügel kosten 10 Sterne, kein Endlosflug | Vorgabe; Sammeln bekommt einen Zweck |
 | 29.12.2026 | Welt aus fester Zufallssaat | immer gleiche Landschaft, keine großen Dateien |
 | 29.12.2026 | Name „Fabians Hot Wheels Adventure“ | Vorgabe; bei öffentlicher Veröffentlichung umbenennen (Marke) |
 

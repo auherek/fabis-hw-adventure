@@ -43,8 +43,9 @@ Was die Automatik nicht sieht. Der Reihe nach abhaken, Abweichungen unten unter 
 - [ ] 2.2.9 Boost zünden: spürbar schneller, Auto bleibt lenkbar; (T, H) auch mit einem Finger auf „Gas“
 - [ ] 2.2.10 Looping mit Schwung aus beiden Richtungen, Kamera zeigt ihn gut und kommt ruhig zurück
 - [ ] 2.2.11 Looping zu langsam: Auto rollt zurück oder fällt, danach geht es normal weiter
-- [ ] 2.2.12 Flügel holen und über die Rampe: Flug beginnt von selbst, lenken, steigen und sinken sind verständlich, Landung klappt überall
+- [ ] 2.2.12 Flügel kaufen (Taste F oder Knopf, 10 Sterne) und über die Rampe: Flug beginnt von selbst, lenken, steigen und sinken sind verständlich, Landung klappt überall
 - [ ] 2.2.14 Durch die Ringe fliegen: gut zu treffen, Zeitbalken wächst, Blau beschleunigt, Töne steigen an
+- [ ] 2.2.17 Der Flug endet spürbar, das Ausgleiten ist verständlich und nicht frustrierend
 - [ ] 2.2.15 Gewitterwolke und Ballon: Wirkung ist verständlich und macht Spaß
 - [ ] 2.2.16 Räder im Looping stehen sichtbar auf der Bahn
 - [ ] 2.2.13 Kind findet Looping und Flügel ohne Hilfe

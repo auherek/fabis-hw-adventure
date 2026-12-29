@@ -96,7 +96,7 @@ const aufgaben = {
         const g = await import('./js/gelaende.js'), pr = new Function('f', 'return ' + bis);
         spiel.waehle(i); const f = spiel.fahrzeug;
         if (ort === 'loop') { const L = g.LOOPING, q = g.loopingSpur(0, 1); f.setze(L.x - Math.sin(L.w) * 60 + Math.cos(L.w) * q, L.z - Math.cos(L.w) * 60 - Math.sin(L.w) * q, L.w); }
-        if (ort === 'rampe') { const R = g.RAMPEN[1]; f.setze(R.x - Math.sin(R.w) * 30, R.z - Math.cos(R.w) * 30, R.w); }
+        if (ort === 'rampe') { spiel.sammlung.fluegel = 1; const R = g.RAMPEN[1]; f.setze(R.x - Math.sin(R.w) * 30, R.z - Math.cos(R.w) * 30, R.w); }
         if (ort === 'ring') { const s = g.STRASSEN[0].stellen[60]; f.setze(s.x, s.z, Math.atan2(s.dx, s.dz)); f.zuendeBoost(); }
         spiel.springe(); spiel.tasten.add('ArrowUp');
         const r = spiel.renderer.render; spiel.renderer.render = () => {};
@@ -114,6 +114,15 @@ const aufgaben = {
       }, [AUTOS.findIndex(a => a.id === id), runde]);
       await foto(p, 'momente', n);
     }
+    // Flügel ausgeklappt im Flug und angelegt auf der Straße
+    for (const [n, id, fliegt] of [['fluegel-flug', 'van', true], ['fluegel-katze', 'katze', true], ['fluegel-strasse', 'flitzer', false]]) {
+      await p.evaluate(([i, fliegt]) => {
+        spiel.waehle(i); const f = spiel.fahrzeug; f.setze(-30, -60, 0.6); spiel.sammlung.fluegel = 1;
+        if (fliegt) { f.y += 24; f.flug = { rest: 15, zeit: 0, ringe: 0 }; f.vx = Math.sin(0.6) * 27; f.vz = Math.cos(0.6) * 27; }
+        spiel.springe(); spiel.tasten.add('ArrowUp'); spiel.bilder(fliegt ? 45 : 30); spiel.tasten.clear(); spiel.ansicht(0.75, 0.3, 9, true);
+      }, [AUTOS.findIndex(a => a.id === id), fliegt]);
+      await foto(p, 'momente', n);
+    }
     // Auf Ringe, Wolke und Ballon zufliegen
     for (const [n, id, art, nr] of [['ringe', 'flitzer', 'ringe', 11], ['wolke', 'van', 'wolken', 1], ['ballon', 'eiswagen', 'ballons', 1]]) {
       await p.evaluate(([i, art, nr]) => {
@@ -128,7 +137,10 @@ const aufgaben = {
     for (const [n, width, height] of [['hoch', 390, 780], ['quer', 780, 360]]) {
       await p.setViewportSize({ width, height }); await p.waitForTimeout(400);
       await p.evaluate(() => spiel.bilder(2)); await foto(p, 'bildschirme', n + '-garage');
-      await p.tap('#los'); await p.evaluate(() => { spiel.springe(); spiel.bilder(2); }); await foto(p, 'bildschirme', n + '-fahrt');
+      await p.tap('#los'); await p.evaluate(() => { spiel.springe(); spiel.sammlung.sterne = 12; spiel.bilder(2); }); await foto(p, 'bildschirme', n + '-fahrt');
+      await p.tap('#kaufen'); await p.evaluate(() => spiel.bilder(2));
+      if (!await p.evaluate(() => spiel.sammlung.fluegel === 1 && spiel.sammlung.sterne === 2 && document.getElementById('kaufen').hidden)) throw new Error('Flügelkauf per Touch klappt nicht');
+      await p.evaluate(() => { spiel.sammlung.fluegel = 0; });
       await p.tap('[data-taste=Escape]');
     }
   },

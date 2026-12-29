@@ -136,7 +136,6 @@ test('Sammeln: Blitze füllen den Vorrat, zehn Sterne geben einen Boost, alles w
   const f = new Fahrzeug(AUTOS[0].werte); assert.ok(s.zuende(f)); assert.ok(f.boost > 0); assert.equal(s.boosts, 2);
   s.dinge.filter(d => d.art === 'stern').slice(0, 10).forEach(hole);
   assert.equal(s.sterne, 10); assert.equal(s.boosts, 3); assert.equal(s.fluegel, 0);
-  s.dinge.filter(d => d.art === 'stern').slice(10, 20).forEach(hole); assert.equal(s.fluegel, 1);
   s.schritt(60, { x: 9999, z: 9999, y: 0 }); assert.ok(s.dinge.every(d => d.weg === 0));
 });
 for (const auto of AUTOS) test(`${auto.name}: mit Flügeln wird der Rampensprung zum lenkbaren Flug`, () => {
@@ -225,5 +224,19 @@ test('Räder stehen im Looping auf der Bahn, nicht darin', () => {
       const luft = r - bild - (Math.hypot(vor, hoch - r) + rad);
       assert.ok(luft > -0.01 && luft < 0.12, `${name} bei ${w.toFixed(2)}: ${luft.toFixed(3)} m`);
     }
+  }
+});
+test('Flügel kosten Sterne, höchstens drei Paare, kein Kauf im Flug', () => {
+  const s = new Sammlung(), f = new Fahrzeug(AUTOS[0].werte);
+  s.sterne = 9; assert.equal(s.kaufe(f), 'zuwenig'); assert.equal(s.fluegel, 0);
+  s.sterne = 45; f.flug = { rest: 5, zeit: 1, ringe: 0 }; assert.equal(s.kaufe(f), 'fliegt'); f.flug = null;
+  assert.deepEqual([1, 2, 3, 4].map(() => s.kaufe(f)), [null, null, null, 'voll']);
+  assert.equal(s.sterne, 15); s.schritt(0.01, { ...f, x: 9999 }); s.schritt(0.01, f); assert.equal(f.fluegelBereit, 3);
+});
+test('Kein endloser Flug, auch nicht mit drei Paar Flügeln durch alle Ringe', () => {
+  for (const auto of AUTOS) for (const p of g.RAMPEN) for (const paare of [1, 3]) {
+    const m = rundflug(p, { paare, werte: auto.werte, hoechstens: 300 });
+    assert.ok(arten(m.f).includes('landung') && m.luft < 62, `${auto.name}: ${m.luft.toFixed(0)} s`);
+    if (auto === AUTOS[0]) console.log(`  ${paare} Paar: ${m.luft.toFixed(0)} s, ${m.ringe} Ringe`);
   }
 });

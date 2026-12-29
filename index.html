@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Fabians Hot Wheels Adventure</title>
-<meta name="claude:search" content="3D-Fahrspiel im Browser: Spielzeugautos fahren frei über Straßen, Feldwege und Wiesen einer bunten Landschaft mit Dorf, See, Windmühle, Looping und Sprungrampen. Man sammelt Sterne, Superboosts und Flügel, fliegt damit durch Ringe am Himmel, wählt eines von sechs Autos und steuert mit Tastatur oder Touch-Tasten. Kinderspiel, Autorennen, Open-World-Fahrspiel.">
+<meta name="claude:search" content="3D-Fahrspiel im Browser: Spielzeugautos fahren frei über Straßen, Feldwege und Wiesen einer bunten Landschaft mit Dorf, See, Windmühle, Looping und Sprungrampen. Man sammelt Sterne und Superboosts, kauft Flugzeugflügel, fliegt damit durch Ringe am Himmel, wählt eines von sechs Autos und steuert mit Tastatur oder Touch-Tasten. Kinderspiel, Autorennen, Open-World-Fahrspiel.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap">
 <link rel="stylesheet" href="css/style.css">
@@ -34,8 +34,9 @@
 <div id="spiel">
   <canvas id="karte" width="300" height="300" aria-label="Karte"></canvas>
   <div id="vorrat">
-    <p id="boosts" role="img"><svg viewBox="0 0 24 24"><path d="M14 2 5 13h6l-2 9 10-12h-6z"/></svg><svg viewBox="0 0 24 24"><path d="M14 2 5 13h6l-2 9 10-12h-6z"/></svg><svg viewBox="0 0 24 24"><path d="M14 2 5 13h6l-2 9 10-12h-6z"/></svg><svg id="fluegel" viewBox="0 0 24 24"><path d="M11 17C10 11 6 7 1 6c0 3 1 5 3 6-1 1 0 3 2 3 0 2 2 3 5 2zM13 17c1-6 5-10 10-11 0 3-1 5-3 6 1 1 0 3-2 3 0 2-2 3-5 2z"/></svg><b id="paare"></b></p>
+    <p id="boosts" role="img"><svg viewBox="0 0 24 24"><path d="M14 2 5 13h6l-2 9 10-12h-6z"/></svg><svg viewBox="0 0 24 24"><path d="M14 2 5 13h6l-2 9 10-12h-6z"/></svg><svg viewBox="0 0 24 24"><path d="M14 2 5 13h6l-2 9 10-12h-6z"/></svg><svg id="fluegel" viewBox="0 0 24 24"><path d="M12 2c1 0 1.500 1 1.500 3v4l8 5v2l-8-2.500V18l2.500 2v1.500l-4-1-4 1V20l2.500-2v-4.500l-8 2.500v-2l8-5V5c0-2 .5-3 1.500-3z"/></svg><b id="paare"></b></p>
     <p id="sternzahl"><svg viewBox="0 0 24 24"><path d="m12 2 3 6.700 7 .8-5.200 4.900 1.400 7.100L12 18l-6.200 3.500 1.400-7.100L2 9.500l7-.8z"/></svg><b id="sterne">0</b></p>
+    <button id="kaufen" data-taste="KeyF" title="Flügel kaufen (F)" hidden>Flügel kaufen: 10 Sterne</button>
   </div>
   <p id="kraft"><i></i></p>
   <nav aria-label="Spiel">
