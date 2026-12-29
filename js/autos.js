@@ -17,6 +17,17 @@ const bogen = (z, y, r, von, bis, n = 14) => Array.from({ length: n + 1 }, (_, i
 /** Drei Zehen nebeneinander, die einem Weg folgen: Pfoten der Katze. */
 const zehen = (weg, r) => [-1, 0, 1].map(i => ({ form: 'schlauch', stoff: 'lack', spiegel: true, rund: 12, punkte: weg.map(([x, y, z]) => [x + i * r * 1.55, y - Math.abs(i) * 0.02, z - Math.abs(i) * 0.05, r]) }));
 
+/**
+ * Gewölbte Frontscheibe mit Rahmen. unten, oben = [halbe Breite, Höhe, z in der Mitte, wie weit die Seiten nach hinten gezogen sind],
+ * bauch = Wölbung nach außen in Metern.
+ */
+const frontscheibe = ({ unten, oben, bauch }) => {
+  const punkt = (u, v) => { const [b, y, z, zug] = unten.map((a, i) => a + (oben[i] - a) * v); return [b * u, y + bauch * Math.sin(Math.PI * v) - 0.03 * u * u * v, z - zug * u * u]; };
+  const reihe = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i / n)), rahmen = (n, f, r) => ({ form: 'schlauch', stoff: 'lack', rund: 10, punkte: reihe(n, t => [...f(t), r]) });
+  return [{ form: 'netz', stoff: 'glas', raster: reihe(10, v => reihe(20, t => punkt(t * 2 - 1, v))) },
+    rahmen(10, t => punkt(t * 2 - 1, 1), 0.032), rahmen(10, t => punkt(t * 2 - 1, 0), 0.026), ...[1, -1].map(u => rahmen(5, v => punkt(u, v), 0.036))];
+};
+
 export const AUTOS = [
   {
     id: 'van', talent: 'magnet', name: 'Blauer Van', spruch: 'Platz für alle, und Chrom für zwei.', foto: 'blauer-van',
@@ -221,11 +232,9 @@ export const AUTOS = [
       { form: 'ring', pos: [0.31, 0.92, 0.22], gr: [0.14, 0.02, 1], stoff: 'schwarz', dreh: [-0.5, 0, 0] },
       // Höcker hinter den Sitzen
       { form: 'kugel', pos: [0.34, 1.07, -1.08], gr: [0.23, 0.13, 0.36], stoff: 'lack', spiegel: true },
-      // Flache Frontscheibe mit Rahmen
-      { form: 'platte', gr: [1.22], stoff: 'glas', umriss: [[0.82, 0.94], [-0.14, 1.3], [-0.17, 1.27], [0.74, 0.92]] },
-      { form: 'platte', pos: [0.62, 0, 0], gr: [0.07], stoff: 'lack', spiegel: true, umriss: [[0.92, 0.92], [-0.15, 1.33], [-0.21, 1.28], [0.72, 0.9]] },
-      { form: 'box', pos: [0, 1.31, -0.17], gr: [1.3, 0.05, 0.09], stoff: 'lack' },
-      { form: 'box', pos: [0.86, 1.0, 0.42], gr: [0.16, 0.09, 0.13], stoff: 'lack', spiegel: true },
+      // Niedrige, gewölbte Frontscheibe (gechoppt)
+      ...frontscheibe({ unten: [0.68, 0.92, 0.84, 0.3], oben: [0.56, 1.17, 0.2, 0.2], bauch: 0.035 }),
+      { form: 'box', pos: [0.79, 0.95, 0.42], gr: [0.16, 0.09, 0.13], stoff: 'lack', spiegel: true },
       // Haube: Kante links und rechts, Lüftungsgitter
       { form: 'platte', pos: [0.27, 0, 0], gr: [0.12], stoff: 'lack', spiegel: true, umriss: [[0.78, 0.95], [1.1, 1.015], [1.55, 0.94], [1.9, 0.78], [1.9, 0.7], [0.78, 0.85]] },
       { form: 'scheibe', pos: [0, 0.92, 1.45], gr: [0.08], stoff: 'schwarz', dreh: [0.2, 0, 0], umriss: [[-0.2, -0.14], [-0.18, 0.1], [0, 0.17], [0.18, 0.1], [0.2, -0.14]] },

@@ -6,11 +6,10 @@ const flaeche = (k, farbe, ...p) => { k.fillStyle = farbe; k.beginPath(); p.forE
 const linie = (k, farbe, dick, ...p) => { k.strokeStyle = farbe; k.lineWidth = dick; k.lineCap = k.lineJoin = 'round'; k.beginPath(); p.forEach(([x, y], i) => k[i ? 'lineTo' : 'moveTo'](x, y)); k.stroke(); };
 
 const SCHWARZ = '#08090b';
-/** Gleichmäßiges Vieleck; ohne dick gefüllt, sonst nur der Umriss. */
-const vieleck = (k, x, y, r, n, dick = 0, dreh = 0) => {
-  const p = Array.from({ length: n }, (_, i) => { const w = dreh + i * 2 * Math.PI / n; return [x + r * Math.cos(w), y + r * Math.sin(w)]; });
-  if (dick) linie(k, SCHWARZ, dick, ...p, p[0]); else flaeche(k, SCHWARZ, ...p);
-};
+/** Räumt um eine Form einen schmalen Rand frei, dort scheint der Lack durch: So bleiben überlappende Formen erkennbar. */
+const frei = (k, male) => { k.save(); k.globalCompositeOperation = 'destination-out'; male(); k.restore(); };
+const dreieck = (k, rand, ...p) => { frei(k, () => { flaeche(k, SCHWARZ, ...p); linie(k, SCHWARZ, rand * 2, ...p, p[0]); }); flaeche(k, SCHWARZ, ...p); };
+const band = (k, dick, rand, ...p) => { frei(k, () => linie(k, SCHWARZ, dick + rand * 2, ...p)); linie(k, SCHWARZ, dick, ...p); };
 
 export const ZEICHNER = {
   van(k, text) {
@@ -100,38 +99,29 @@ export const ZEICHNER = {
     const m = x => 746 - x;
     flaeche(k, dunkel, [m(556), 122], [m(520), 142], [m(490), 170], [m(520), 164], [m(548), 146]);
     linie(k, '#7d8886', 3, [m(556), 121], [m(515), 142], [m(486), 172]);
-    flaeche(k, dunkel, [m(275), 184], [m(470), 180], [m(520), 172], [m(505), 188], [m(290), 189]);
     linie(k, '#3a4242', 2.5, [m(243), 104], [m(238), 150], [m(268), 188]);
     linie(k, '#3a4242', 2.5, [m(500), 104], [m(478), 128], [m(470), 180]);
     linie(k, '#7d8886', 3, [m(250), 120], [m(400), 128], [m(480), 126]);
-    // Eigene Verzierung (nicht auf dem Foto): schwarze Linien und geometrische Formen
-    linie(k, SCHWARZ, 6.5, [268, 176], [330, 176], [352, 152], [500, 152], [522, 130], [566, 112], [640, 112], [664, 134], [708, 134]);
-    linie(k, SCHWARZ, 3, [280, 166], [325, 167], [347, 143], [496, 143], [516, 123]);
-    for (let i = 0; i < 5; i++) { const x = 366 + i * 27, h = 20 - i * 2.4; flaeche(k, SCHWARZ, [x, 175], [x + h * 1.15, 175], [x + h * 0.575, 175 - h * 0.85]); }
-    vieleck(k, 312, 138, 17, 6, 4); vieleck(k, 312, 138, 8, 6);
-    for (const [x, r] of [[372, 9], [396, 7], [416, 5]]) vieleck(k, x, 122, r, 4);
-    for (let i = 0; i < 4; i++) linie(k, SCHWARZ, 4, [440 + i * 13, 131], [452 + i * 13, 113]);
-    linie(k, SCHWARZ, 4, [66, 150], [84, 126], [108, 112], [160, 112], [196, 130]);
-    vieleck(k, 684, 158, 12, 3, 3.5, -Math.PI / 2);
+    // Eigene Verzierung (nicht auf dem Foto): eine breite Linie, darüber große Dreiecke, absichtlich unregelmäßig
+    band(k, 14, 4, [226, 164], [500, 134], [532, 107], [640, 107], [666, 134], [712, 134]);
+    dreieck(k, 4, [396, 108], [506, 122], [476, 186]);
+    dreieck(k, 4, [330, 176], [440, 187], [424, 118]);
+    dreieck(k, 4, [252, 112], [368, 136], [290, 187]);
+    dreieck(k, 4, [342, 104], [392, 112], [352, 158]);
   },
   /** Vorn ist links; Mitte bei y = 200, 200 Pixel je Meter. */
   cabrioHaube(k) {
-    for (const s of [-1, 1]) {
-      const p = (x, y) => [x, 200 + s * y];
-      linie(k, SCHWARZ, 7, p(60, 84), p(112, 84), p(136, 112), p(242, 112)); linie(k, SCHWARZ, 3.5, p(70, 98), p(106, 98), p(130, 126), p(236, 126));
-      for (let i = 0; i < 4; i++) { const x = 146 + i * 24, h = 17 - i * 2; flaeche(k, SCHWARZ, p(x, 78), p(x, 78 + h), p(x + h, 78 + h / 2)); }
-      vieleck(k, ...p(150, 22), 11, 4);
-    }
-    vieleck(k, 212, 200, 25, 6, 5); vieleck(k, 212, 200, 12, 3, 0, Math.PI);
-    flaeche(k, SCHWARZ, [36, 200], [66, 172], [78, 172], [50, 200], [78, 228], [66, 228]);
+    dreieck(k, 6, [64, 84], [206, 66], [150, 146]);
+    dreieck(k, 6, [246, 60], [244, 148], [164, 96]);
+    dreieck(k, 6, [246, 172], [226, 246], [134, 190]);
+    dreieck(k, 6, [90, 262], [180, 336], [58, 322]);
+    dreieck(k, 6, [246, 262], [238, 344], [128, 282]);
   },
   cabrioHeck(k) {
-    for (const s of [-1, 1]) {
-      const p = (x, y) => [x, 200 + s * y];
-      linie(k, SCHWARZ, 7, p(612, 136), p(690, 136), p(716, 104), p(788, 104)); linie(k, SCHWARZ, 3.5, p(612, 122), p(684, 122), p(710, 90), p(788, 90));
-      for (let i = 0; i < 3; i++) vieleck(k, ...p(728 + i * 22, 62), 10 - i * 2, 4);
-    }
-    vieleck(k, 744, 200, 30, 6, 6); vieleck(k, 744, 200, 14, 6);
+    band(k, 20, 6, [612, 66], [796, 76]); band(k, 20, 6, [612, 334], [796, 324]);
+    dreieck(k, 6, [802, 98], [786, 200], [688, 122]);
+    dreieck(k, 6, [802, 214], [716, 304], [700, 206]);
+    dreieck(k, 6, [802, 166], [800, 252], [736, 190]);
   },
   renner(k) {
     const zacken = p => { linie(k, '#eef0f8', 15, ...p.map(([x, y]) => [x + 5, y + 7])); linie(k, '#f08a14', 13, ...p); linie(k, '#ffc63c', 5, ...p.map(([x, y]) => [x - 1, y - 2])); };

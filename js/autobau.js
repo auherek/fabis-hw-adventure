@@ -300,6 +300,11 @@ function anbau(t, stoffe, s = 1) {
     geo.translate(0, 0, -(a - 0.03) / 2).applyMatrix4(new THREE.Matrix4().makeBasis(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, -1, 0)));
   }
   if (t.form === 'kuppel') geo = new THREE.SphereGeometry(1, 24, 14, 0, Math.PI, 0, Math.PI / 2).scale(a, b, c);   // Viertelkugel, nach hinten offen
+  if (t.form === 'netz') { // gewölbte Fläche aus Reihen von Punkten [x, y, z]
+    const n = t.raster[0].length, idx = []; for (let i = 0; i < t.raster.length - 1; i++) for (let j = 0; j < n - 1; j++) { const o = i * n + j; idx.push(o, o + 1, o + n, o + 1, o + n + 1, o + n); }
+    geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(t.raster.flat(2), 3)); geo.setIndex(idx); geo.computeVertexNormals();
+    stoff = stoff.clone(); stoff.side = THREE.DoubleSide;
+  }
   if (t.form === 'schlauch') {
     geo = schlauch(t.punkte, t.rund, s);
     if (t.bild) {
