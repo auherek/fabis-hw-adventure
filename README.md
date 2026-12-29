@@ -21,6 +21,8 @@ Im Flug: Gas steigt, Bremse sinkt. Auf Tablet und Handy erscheinen Tasten auf de
 
 Sammeln: Blitze geben Superboosts, 10 Sterne ebenfalls. Für 10 Sterne gibt es ein Paar Flugzeugflügel zu kaufen, selten liegt eines auf der Straße. Damit wird der nächste Rampensprung zum Flug, bis zu drei Paare machen ihn länger. In der Luft verlängern goldene Ringe den Flug (jeder weitere etwas weniger), blaue beschleunigen, Gewitterwolken kosten Zeit und Ballons werfen nach oben. Der Looping steht auf der orangen Rennbahn.
 
+Häuser: Wer gegen ein Haus, die Scheune oder die Windmühle fährt, macht Risse hinein. Nach drei bis fünf Treffern stürzt es ein, mit Schwung geht es schneller. Nach einer Minute steht es wieder.
+
 ## Dateien
 
 - js/autos.js: Baupläne und Fahrwerte der Autos (hier kommen neue Autos dazu)
@@ -30,6 +32,7 @@ Sammeln: Blitze geben Superboosts, 10 Sterne ebenfalls. Für 10 Sterne gibt es e
 - js/fahren.js: Fahrphysik und Zusammenstöße (nur Rechnung)
 - js/sammeln.js: Plätze, Vorrat und Nachwachsen der Sammelstücke (nur Rechnung)
 - js/luft.js: Himmelsrunde mit Ringen, Wolken und Ballons (nur Rechnung)
+- js/haeuser.js: Schaden, Risse und Trümmer der Häuser (nur Rechnung), js/abriss.js zeichnet sie
 - js/dinge.js: Sammelstücke, Himmelsrunde, Flügel und Flammen sichtbar machen
 - js/welt.js: sichtbare Landschaft, Dorf, Bäume, Himmel
 - js/klang.js: Motor, Reifen, Hupe (im Browser erzeugt)

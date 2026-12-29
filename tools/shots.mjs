@@ -1,6 +1,6 @@
 // Screenshots und Startprüfung im echten Browser. Aufruf: npm run shots
-// Nur einzelne Gruppen: npm run shots -- vergleich garage orte momente handy schleife
-// Ergebnis in tools/shots/: Einzelbilder und Übersichten (_autos, _orte, _momente, _bildschirme),
+// Nur einzelne Gruppen: npm run shots -- vergleich garage orte momente handy schleife haus
+// Ergebnis in tools/shots/: Einzelbilder und Übersichten (_autos, _orte, _momente, _haus, _bildschirme),
 // dazu _vergleich-<foto-ordner>: oben das Foto, darunter das Modell aus gleicher Richtung.
 // Bricht mit Fehlercode ab, wenn die Seite JavaScript-Fehler meldet oder das Auto nicht losfährt.
 import { chromium } from 'playwright';
@@ -25,7 +25,7 @@ const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignor
 const browser = await chromium.launch({ channel: 'chrome', args }).catch(() => chromium.launch({ args }));
 fs.rmSync(ZIEL, { recursive: true, force: true }); fs.mkdirSync(ZIEL, { recursive: true });
 
-const fehler = [], bilder = { autos: [], orte: [], momente: [], bildschirme: [] };
+const fehler = [], bilder = { autos: [], orte: [], momente: [], haus: [], bildschirme: [] };
 async function seite(groesse, hash = '#test') {
   const p = await (await browser.newContext(groesse)).newPage();
   p.on('console', m => m.type() === 'error' && fehler.push(m.text()));
@@ -130,6 +130,27 @@ const aufgaben = {
         f.vx = Math.sin(w) * 27; f.vz = Math.cos(w) * 27; spiel.springe(); spiel.tasten.add('ArrowUp'); spiel.bilder(6); spiel.tasten.clear();
       }, [AUTOS.findIndex(a => a.id === id), art, nr]);
       await foto(p, 'momente', n);
+    }
+  },
+  haus: async () => { // wiederholt mit Vollgas gegen Haus, Scheune und Mühle, bis sie einstürzen
+    const p = await unterwegs();
+    for (const [name, nr, auto] of [['haus', 2, 'flitzer'], ['scheune', -2, 'kraxler'], ['muehle', -1, 'van']]) {
+      const lauf = art => p.evaluate(([nr, i, art]) => {
+        const h = spiel.haeuser.liste.at(nr), q = h.plan, w = q.w + Math.PI, r = spiel.renderer.render;
+        if (art === 'anlauf') {
+          spiel.waehle(i); const f = spiel.fahrzeug, vorher = h.schaden;
+          f.setze(q.x - Math.sin(w) * (q.t / 2 + 11) + Math.cos(w) * 1.5, q.z - Math.cos(w) * (q.t / 2 + 11) - Math.sin(w) * 1.5, w); f.vx = Math.sin(w) * 9; f.vz = Math.cos(w) * 9; spiel.springe();
+          spiel.tasten.add('ArrowUp'); spiel.renderer.render = () => {};
+          for (let k = 0; k < 240 && h.schaden === vorher; k++) spiel.bilder(1);
+          spiel.tasten.clear(); spiel.tasten.add('ArrowDown'); spiel.bilder(35); spiel.tasten.clear(); spiel.renderer.render = r; spiel.bilder(1);
+          if (h.schaden === vorher) throw new Error('Haus nicht getroffen');
+        } else { spiel.renderer.render = () => {}; spiel.bilder(art); spiel.renderer.render = r; spiel.bilder(1); }
+        return !!h.truemmer;
+      }, [nr, AUTOS.findIndex(a => a.id === auto), art]);
+      await lauf('anlauf'); await foto(p, 'haus', name + '-1');
+      let n = 1, weg = false; while (!weg && n++ < 6) { weg = await lauf('anlauf'); if (!weg && n === 4) await foto(p, 'haus', name + '-4'); }
+      if (!weg) throw new Error(name + ' stürzt nicht ein');
+      await foto(p, 'haus', name + '-faellt'); await lauf(240); await foto(p, 'haus', name + '-truemmer');
     }
   },
   handy: async () => { // Handy hochkant und quer

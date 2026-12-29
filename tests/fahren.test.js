@@ -6,6 +6,7 @@ import { AUTOS } from '../js/autos.js';
 import { Sammlung } from '../js/sammeln.js';
 import { Luftraum } from '../js/luft.js';
 import { FLUG } from '../js/fahren.js';
+import { Haeuser, ABRISS, risse, zerlege } from '../js/haeuser.js';
 
 const fahre = (f, sek, eingabe) => { for (let i = 0; i < sek / SCHRITT; i++) f.schritt(SCHRITT, typeof eingabe === 'function' ? eingabe(f) : eingabe); };
 const auf = (werte, i = 0) => {
@@ -239,4 +240,53 @@ test('Kein endloser Flug, auch nicht mit drei Paar Flügeln durch alle Ringe', (
     assert.ok(arten(m.f).includes('landung') && m.luft < 62, `${auto.name}: ${m.luft.toFixed(0)} s`);
     if (auto === AUTOS[0]) console.log(`  ${paare} Paar: ${m.luft.toFixed(0)} s, ${m.ringe} Ringe`);
   }
+});
+
+/** Ein Haus und ein Auto, das 25 m davor steht. */
+function vorDemHaus(werte = AUTOS[0].werte, rund = false) {
+  const h = new Hindernisse(), hindernis = { x: 0, z: 40, w: 0.3, hx: rund ? 2.9 : 5, hz: rund ? 2.9 : 4, oben: 99 }; h.dazu(hindernis);
+  const plan = { x: 0, y: g.bodenHoehe(0, 40), z: 40, w: 0.3, b: rund ? 5.8 : 10, t: rund ? 5.8 : 8, h: rund ? 12 : 6, first: 4, wand: '#ffffff', dach: '#aa3322', name: 'Das Haus', rund, hindernis };
+  const f = new Fahrzeug(werte, h); f.setze(0, 15, 0);
+  return { f, plan, haeuser: new Haeuser([plan]) };
+}
+test('Jedes Auto kann ein Haus in 3 bis 5 Anläufen zum Einsturz bringen', () => {
+  for (const auto of AUTOS) for (const rund of [false, true]) {
+    const { f, plan, haeuser } = vorDemHaus(auto.werte, rund), folge = [];
+    for (let n = 0; n < 8 && !plan.hindernis.weg; n++) {
+      f.setze(0, 15, 0);
+      for (let i = 0; i < 2.5 / SCHRITT && folge.length <= n; i++) {
+        f.schritt(SCHRITT, { gas: 1 }); haeuser.schritt(SCHRITT, f);
+        for (const e of f.ereignisse.splice(0)) if (e.art === 'stoss') { const t = haeuser.treffer(e); if (t) folge.push(t.art); }
+      }
+    }
+    assert.ok(folge.length >= 3 && folge.length <= 5, `${auto.name}: ${folge}`);
+    assert.equal(folge.at(-1), 'einsturz'); assert.ok(folge.slice(0, -1).every(a => a === 'riss'));
+    assert.ok(haeuser.liste[0].risse.length >= 2);
+    // danach ist der Weg frei
+    f.setze(0, 15, 0); let z = 0; for (let i = 0; i < 4 / SCHRITT; i++) { f.schritt(SCHRITT, { gas: 1 }); z = Math.max(z, f.z); } assert.ok(z > 45);
+  }
+});
+test('Sanftes Anstoßen und Dauerdrücken machen nichts kaputt, Bäume bleiben Bäume', () => {
+  const { f, plan, haeuser } = vorDemHaus(), stoss = (wucht, hindernis = plan.hindernis) => haeuser.treffer({ wucht, hindernis, x: 0, y: plan.y, z: 36, nx: 0, nz: -1 });
+  assert.equal(stoss(3), null); assert.equal(stoss(20, {}), null); assert.equal(haeuser.liste[0].schaden, 0);
+  assert.equal(stoss(8).art, 'riss'); assert.equal(stoss(8), null, 'gleich danach zählt nicht');
+  haeuser.schritt(1, f); assert.equal(stoss(20).noch, ABRISS.haelt - 3);
+});
+test('Risse bleiben auf der Wand', () => {
+  const { plan } = vorDemHaus();
+  for (let n = 1; n < 5; n++) for (const seite of ['vorn', 'hinten', 'links', 'rechts']) {
+    const l = risse(plan, seite, 9, 0.2, n, g.zufall(n)), halb = seite === 'vorn' || seite === 'hinten' ? 5 : 4;
+    assert.ok(l.length > 8);
+    for (const s of l) assert.ok(Math.abs(s.u2) <= halb && s.y2 > 0 && s.y2 < plan.h + (halb === 5 ? plan.first * (1 - Math.abs(s.u2) / 5) : 0));
+  }
+});
+test('Trümmer fallen, kommen zur Ruhe, und das Haus steht später wieder', () => {
+  const { f, plan, haeuser } = vorDemHaus(), haus = haeuser.liste[0];
+  haus.schaden = 4; haeuser.treffer({ wucht: 8, hindernis: plan.hindernis, x: 0, y: plan.y, z: 36, nx: 0, nz: -1 });
+  const { teile } = haus.truemmer; assert.equal(teile.length, zerlege(plan).length); assert.ok(teile.length > 80 && teile.length < 260, `${teile.length} Teile`);
+  let t = 0; for (; haus.truemmer.wach && t < 20; t += 1 / 60) haeuser.schritt(1 / 60, f);
+  assert.ok(t < 8, `${t.toFixed(1)} s bis zur Ruhe`);
+  for (const q of teile) { const ueber = q.y - g.bodenHoehe(q.x, q.z); assert.ok(ueber > 0 && ueber < 2.6, `${ueber.toFixed(1)} m`); assert.ok(Math.hypot(q.x, q.z - 40) < 16); }
+  haeuser.schritt(ABRISS.wiederNach, f); assert.ok(plan.hindernis.weg, 'nicht, solange das Auto daneben steht');
+  f.setze(0, -60, 0); assert.equal(haeuser.schritt(0.1, f).length, 1); assert.ok(!plan.hindernis.weg && !haus.schaden && !haus.risse.length);
 });

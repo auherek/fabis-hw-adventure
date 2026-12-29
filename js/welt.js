@@ -237,10 +237,12 @@ function dorf(szene, hindernisse, belegt) {
   const r = zufall(11), strasse = STRASSEN[1].stellen, mitte = strasse.reduce((a, q, i) => Math.hypot(q.x, q.z) < Math.hypot(strasse[a].x, strasse[a].z) ? i : a, 0);
   const waende = ['#f3e3c0', '#f0b98a', '#cfe0e6', '#f7d774', '#e9a59a', '#dfe7c9', '#ffffff'], daecher = ['#b5482f', '#8e3b2c', '#c96a38', '#5d6470'];
   const stoff = eckig();
-  const stelle = (geo, x, z, w, hx, hz, oben) => {
+  const bauten = [];        // Baupläne für haeuser.js: Risse und Einsturz
+  const stelle = (geo, x, z, w, hx, hz, oben, plan) => {
     const y = bodenHoehe(x, z), m = new THREE.Mesh(geo, stoff);
     m.position.set(x, y, z); m.rotation.y = w; m.castShadow = m.receiveShadow = true; szene.add(m);
-    hindernisse.dazu({ x, z, w, hx, hz, oben: y + oben }); belegt.push({ x, z, r: Math.hypot(hx, hz) });
+    const hindernis = { x, z, w, hx, hz, oben: y + oben };
+    hindernisse.dazu(hindernis); bauten.push({ x, y, z, w, b: hx * 2, t: hz * 2, ...plan, netz: m, hindernis }); belegt.push({ x, z, r: Math.hypot(hx, hz) });
     return m;
   };
   let nr = 0;
@@ -249,17 +251,18 @@ function dorf(szene, hindernisse, belegt) {
     const x = q.x - q.dz * seite * ab, z = q.z + q.dx * seite * ab;
     if (abstandStrasse(x, z) < Math.max(b, t) / 2 + 3 || belegt.some(o => Math.hypot(o.x - x, o.z - z) < o.r + b * 0.72)) continue;
     const w = Math.atan2(q.dz * seite, -q.dx * seite);                 // Tür zur Straße
-    stelle(verschmelze(hausGeo({ b, t, h, wand: waende[nr % waende.length], dach: daecher[Math.floor(r() * 4)] })), x, z, w, b / 2, t / 2, h + 3); nr++;
+    const plan = { b, t, h, wand: waende[nr % waende.length], dach: daecher[Math.floor(r() * 4)] };
+    stelle(verschmelze(hausGeo(plan)), x, z, w, b / 2, t / 2, h + 3, { ...plan, first: b * 0.42, fenster: true, name: 'Das Haus' }); nr++;
   }
   // Scheune am Feldweg
   const f = STRASSEN[2].stellen[62], sx = f.x + f.dz * 17, sz = f.z - f.dx * 17;
   const tor = [[box(4.4, 4.4, 0.16, 0, 2.4, 8), '#fbf7ea'], [box(4, 4.1, 0.2, 0, 2.3, 8), '#8c2f22'], ...[-1, 1].map(s => [new THREE.BoxGeometry(5.4, 0.3, 0.1).rotateZ(s * 0.78).translate(0, 2.3, 8.12), '#fbf7ea'])];
-  stelle(verschmelze([[box(11, 8.5, 16, 0, 1.25, 0), '#b23a2a'], [giebel(11, 16, 5.5, 4), '#b23a2a'], ...[-1, 1].map(s => [new THREE.BoxGeometry(7.4, 0.3, 17).translate(s * 3.7, 0, 0).rotateZ(-s * Math.atan2(4, 5.5)).translate(0, 9.65, 0), '#5d6470']), ...tor]), sx, sz, Math.atan2(-f.dz, f.dx), 5.5, 8, 9);
+  stelle(verschmelze([[box(11, 8.5, 16, 0, 1.25, 0), '#b23a2a'], [giebel(11, 16, 5.5, 4), '#b23a2a'], ...[-1, 1].map(s => [new THREE.BoxGeometry(7.4, 0.3, 17).translate(s * 3.7, 0, 0).rotateZ(-s * Math.atan2(4, 5.5)).translate(0, 9.65, 0), '#5d6470']), ...tor]), sx, sz, Math.atan2(-f.dz, f.dx), 5.5, 8, 9, { h: 5.5, first: 4, wand: '#b23a2a', dach: '#5d6470', name: 'Die Scheune' });
   // Windmühle auf dem Hügel
-  const mx = 95, mz = 62, muehle = stelle(verschmelze([[new THREE.CylinderGeometry(2.4, 3.8, 14, 10).translate(0, 5, 0), '#fbf3e0'], [kegel(3, 3, 13.4), '#b5482f'], [box(1.4, 2.4, 0.4, 0, 1.2, 3.6), '#7b4a2a'], [box(0.9, 0.9, 0.3, 0, 7, 2.95), '#4c7f9e']]), mx, mz, 3.6, 2.9, 2.9, 14);
+  const mx = 95, mz = 62, muehle = stelle(verschmelze([[new THREE.CylinderGeometry(2.4, 3.8, 14, 10).translate(0, 5, 0), '#fbf3e0'], [kegel(3, 3, 13.4), '#b5482f'], [box(1.4, 2.4, 0.4, 0, 1.2, 3.6), '#7b4a2a'], [box(0.9, 0.9, 0.3, 0, 7, 2.95), '#4c7f9e']]), mx, mz, 3.6, 2.9, 2.9, 14, { rund: true, h: 12, wand: '#fbf3e0', dach: '#b5482f', name: 'Die Windmühle' });
   const fluegel = new THREE.Mesh(verschmelze([[box(0.7, 0.7, 1.6, 0, 0, -0.4), '#6d4a2c'], ...[0, 1, 2, 3].flatMap(i => [[box(0.22, 8, 0.2, 0, 4, 0).rotateZ(i * Math.PI / 2), '#6d4a2c'], [box(1.5, 6.2, 0.07, 0.8, 4.8, 0).rotateZ(i * Math.PI / 2), i % 2 ? '#e2532f' : '#fffaf0']])]), stoff);
   fluegel.position.set(0, 10.6, 3.6); fluegel.castShadow = true; muehle.add(fluegel);
-  return fluegel;
+  return { fluegel, bauten };
 }
 
 // ---------- Leitpfosten ----------
@@ -306,13 +309,14 @@ export function umgebung(renderer) {
 export function baueWelt(szene, hindernisse) {
   const belegt = [];
   szene.add(boden(), strassen(), rampen(), looping(hindernisse));
-  const fluegel = dorf(szene, hindernisse, belegt);
+  const { fluegel, bauten } = dorf(szene, hindernisse, belegt);
   bepflanzen(szene, hindernisse, belegt);
   pfosten(szene);
   const see = new THREE.Mesh(new THREE.CircleGeometry(SEE.r + 26, 48).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#2f9fc4', roughness: 0.12, metalness: 0.2, transparent: true, opacity: 0.86 }));
   see.position.set(SEE.x, SEE.y, SEE.z); see.receiveShadow = true; szene.add(see);
   const { kuppel, wolken } = himmel(szene);
   return {
+    bauten,
     aktualisiere(dt, zeit, kamera) {
       fluegel.rotation.z -= dt * 0.7;
       see.position.y = SEE.y + Math.sin(zeit * 0.8) * 0.05;

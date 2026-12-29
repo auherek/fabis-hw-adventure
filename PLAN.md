@@ -19,7 +19,8 @@ Vorgabe:
 | 3 | Weitere echte Autos, Platzhalter ersetzen oder behalten | geplant |
 | 4a | Sammeln, Superboost, Fliegen, Looping, fünf neue Straßen | fertig, Praxistest offen |
 | 4b | Himmelsrunde: Ringe, Gewitterwolken, Ballons, Flügel stapeln | fertig, Praxistest offen |
-| 4c | Weitere spannende und witzige Elemente | Ideensammlung, Auswahl offen |
+| 4c | Häuser bekommen Risse und stürzen ein | fertig, Praxistest offen |
+| 4d | Weitere spannende und witzige Elemente | Ideensammlung, Auswahl offen |
 | 5 | Feinschliff | Ideensammlung |
 
 ## Phase 1: Grundspiel
@@ -63,7 +64,15 @@ Ziel ist ein erkennbarer, leicht vereinfachter Nachbau, kein exakter 3D-Scan.
 - [x] Flügel mit Sternen kaufen: 10 Sterne je Paar, Taste F oder Knopf; einzelne liegen noch auf den Straßen, vor den Rampen nicht mehr
 - [ ] Mit Fabian ausprobieren: Preis (`FLUEGEL_PREIS`), Flugdauer (`FLUG`, `RING.schwund`)
 
-## Phase 4c: Ideen (noch nicht entschieden)
+## Phase 4c: Häuser zum Umfahren (29.12.2026)
+
+- [x] Jeder Rumms gegen ein Haus macht Risse, die mehr und länger werden; das Haus wackelt und steht schief
+- [x] Nach fünf Treffern stürzt es ein, ab rund 58 km/h zählt ein Treffer doppelt (`ABRISS` in `haeuser.js`)
+- [x] Gilt auch für Scheune und Windmühle; Trümmer fliegen weg, wenn man hindurchfährt
+- [x] Nach einer Minute steht das Haus wieder, sobald das Auto 40 m weg ist
+- [ ] Mit Fabian ausprobieren: Zahl der Treffer, Wiederaufbau
+
+## Phase 4d: Ideen (noch nicht entschieden)
 
 - Steilkurven und zweiter Looping
 - Umwerfbare Kegel, Heuballen, Kartons
@@ -90,12 +99,13 @@ Ziel ist ein erkennbarer, leicht vereinfachter Nachbau, kein exakter 3D-Scan.
 | 29.12.2026 | Autos aus Bauplänen statt fertiger 3D-Dateien | lassen sich von Fotos abmessen, kleine Dateien, leicht zu ändern |
 | 29.12.2026 | Aufdrucke im Code nachzeichnen, ohne Hot-Wheels-Logo | scharf aus der Nähe, keine Fotos und keine Markenlogos im Spiel |
 | 29.12.2026 | Sterne sind die Währung, Flügel kosten 10 Sterne, kein Endlosflug | Vorgabe; Sammeln bekommt einen Zweck |
+| 29.12.2026 | Eingestürzte Häuser stehen nach einer Weile wieder | sonst ist das Dorf schnell leer |
 | 29.12.2026 | Welt aus fester Zufallssaat | immer gleiche Landschaft, keine großen Dateien |
 | 29.12.2026 | Name „Fabians Hot Wheels Adventure“ | Vorgabe; bei öffentlicher Veröffentlichung umbenennen (Marke) |
 
 ## Offene Fragen
 
 - Wie heißen die drei Autos im Spiel, und was sollen sie besonders gut können?
-- Welche Ideen aus Phase 4c zuerst?
+- Welche Ideen aus Phase 4d zuerst?
 - Auf welchem Gerät wird hauptsächlich gespielt?
 - Bleiben die drei Platzhalter-Autos im Spiel?

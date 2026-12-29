@@ -6,6 +6,8 @@ import { Fahrzeug, Hindernisse, SCHRITT, BOOST, FLUG } from './fahren.js';
 import { Sammlung, STERNE_FUER_BOOST, FLUEGEL_PREIS } from './sammeln.js';
 import { Dinge, Extras, Himmel } from './dinge.js';
 import { Luftraum } from './luft.js';
+import { Haeuser } from './haeuser.js';
+import { Abriss } from './abriss.js';
 import { STRASSEN, SEE, LOOPING, loopingLage, hoehe, bodenHoehe, klemm } from './gelaende.js';
 import { Klang } from './klang.js';
 
@@ -34,6 +36,7 @@ szene.add(sonne, sonne.target);
 const hindernisse = new Hindernisse(), welt = baueWelt(szene, hindernisse), klang = new Klang();
 const sammlung = new Sammlung(), dinge = new Dinge(szene, sammlung.dinge), extras = new Extras();
 const luft = new Luftraum(), himmel = new Himmel(szene, luft);
+const haeuser = new Haeuser(welt.bauten), abriss = new Abriss(szene, haeuser);
 
 // Startplatz: Dorfstraße, rechte Spur
 const dorf = STRASSEN[1].stellen, start = dorf.reduce((a, q) => Math.hypot(q.x + 24, q.z) < Math.hypot(a.x + 24, a.z) ? q : a);
@@ -161,7 +164,7 @@ let naechstes = 0, staubRest = 0;
 function korn(x, y, z, art, wucht = 1) {
   const k = koerner[naechstes], r = () => Math.random() - 0.5;
   Object.assign(k, { t: 0, x: x + r() * 0.6, y: y + 0.2, z: z + r() * 0.6, vx: r() * 3 * wucht, vy: 1 + Math.random() * 1.6 * wucht, vz: r() * 3 * wucht, gr: 0.2 + Math.random() * 0.35 });
-  staub.setColorAt(naechstes, ton.set(art === 'rauch' ? '#f2f2f2' : art === 'wasser' ? '#bfeaff' : '#c9a873')); staub.instanceColor.needsUpdate = true;
+  staub.setColorAt(naechstes, ton.set(art === 'rauch' ? '#f2f2f2' : art === 'wasser' ? '#bfeaff' : art === 'putz' ? '#ddd3c2' : '#c9a873')); staub.instanceColor.needsUpdate = true;
   naechstes = (naechstes + 1) % ST;
 }
 function stauben(dt) {
@@ -264,9 +267,21 @@ function zeigeVorrat() {
 }
 
 // ---------- Ablauf ----------
+/** Ein Haus hat Risse bekommen oder stürzt ein. */
+function getroffen({ art, haus, noch }, e) {
+  const p = haus.plan;
+  if (art === 'riss') {
+    klang.knacks(e.wucht); abriss.ruettle(haus);
+    for (let i = 0; i < 10; i++) korn(e.x, e.y + 0.5 + Math.random() * 1.5, e.z, 'putz', 1.3);
+    melde(noch === 1 ? `Knacks! ${p.name} wackelt schon` : `Knacks! ${p.name} bekommt Risse`);
+  } else {
+    klang.poltern(); wackeln = 0.9; melde(`Rumms! ${p.name} stürzt ein!`);
+    for (let i = 0; i < 60; i++) korn(p.x + (Math.random() - 0.5) * p.b * 1.3, p.y + Math.random() * 4, p.z + (Math.random() - 0.5) * p.t * 1.3, 'putz', 2.6);
+  }
+}
 function verarbeite(ereignisse) {
   for (const e of ereignisse.splice(0)) {
-    if (e.art === 'stoss') { klang.rumms(e.wucht); optik.federV += Math.min(1.5, e.wucht * 0.1); }
+    if (e.art === 'stoss') { const t = haeuser.treffer(e); if (t) getroffen(t, e); else klang.rumms(e.wucht); optik.federV += Math.min(1.5, e.wucht * 0.1); }
     if (e.art === 'looping') { klang.ton([523, 659, 784, 1047], 0.1); melde('Looping geschafft!'); }
     if (e.art === 'abgestuerzt' || e.art === 'zurueckgerollt') melde('Zu langsam! Mit Superboost klappt es.');
     if (e.art === 'abgehoben') { sammlung.abgehoben(); klang.ton([392, 523, 659, 784], 0.09, 0.12, 'triangle'); melde('Du fliegst! Durch die Ringe lenken'); }
@@ -297,7 +312,7 @@ function bild(jetzt) {
     $('tacho').textContent = Math.round(fahrzeug.tempo * 3.6); zeichneKarte();
   }
   if (meldungEnde && jetzt > meldungEnde) { $('meldung').classList.remove('da'); meldungEnde = 0; }
-  zeigeAuto(Math.max(dt, 1e-3), e); stauben(dt); dinge.zeichne(dt, zeit, fahrzeug.x, fahrzeug.z); extras.zeichne(dt, zeit, fahrzeug, sammlung.fluegel); himmel.zeichne(dt, zeit); fuehreKamera(dt); welt.aktualisiere(dt, zeit, kamera);
+  zeigeAuto(Math.max(dt, 1e-3), e); stauben(dt); dinge.zeichne(dt, zeit, fahrzeug.x, fahrzeug.z); extras.zeichne(dt, zeit, fahrzeug, sammlung.fluegel); himmel.zeichne(dt, zeit); haeuser.schritt(dt, fahrzeug); abriss.zeichne(dt, zeit); fuehreKamera(dt); welt.aktualisiere(dt, zeit, kamera);
   renderer.render(szene, kamera);
 }
 
@@ -308,7 +323,7 @@ if (location.hash === '#test') {
   // Für automatische Prüfungen: Bilder nur auf Abruf, mit fester Zeitfolge
   let t = zuletzt;
   window.spiel = {
-    get fahrzeug() { return fahrzeug; }, waehle, losfahren, renderer, tasten, sammlung, luft,
+    get fahrzeug() { return fahrzeug; }, waehle, losfahren, renderer, tasten, sammlung, luft, haeuser,
     kreis: v => { kreis = v; }, springe: () => { kameraSprung = true; },
     /** Auto frei ansehen, z. B. zum Vergleich mit den Fotos: Winkel um das Auto, Höhenwinkel, Bildbreite in Metern; welt = Landschaft mitzeichnen */
     ansicht: (um, auf, breit, welt = false) => {

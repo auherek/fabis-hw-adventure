@@ -1,6 +1,6 @@
 # Testplan: Fabians Hot Wheels Adventure
 
-Stand: 29.12.2026, Phase 4b
+Stand: 29.12.2026, Phase 4c
 
 ## 1. Automatische Prüfungen
 
@@ -9,7 +9,7 @@ Vor jedem Commit ausführen.
 - `npm test` (Node, unter 1 Sekunde): Steigung und Lage der Straßen, Lenkrichtung, Bremsen und Rückwärtsfahren, Stillstand, Hindernisse, See. Für **jedes** Auto: Sprung über jede Rampe Looping aus beiden Richtungen, Flug mit Flügeln und eine Runde Ringstraße per Autopilot (nie länger als 3 Sekunden neben der Straße).
 - `npm run shots` (Browser, rund 40 Sekunden, einzelne Gruppen mit `npm run shots -- momente handy`, einmalig vorher `npm install`): lädt das Spiel, meldet JavaScript-Fehler, prüft, dass das Auto in der echten Spielschleife losfährt, und legt Bilder in `tools/shots/` ab. Nutzt das installierte Chrome, sonst `npx playwright install chromium`.
 
-Die Bilder selbst muss jemand ansehen, am schnellsten `_autos.png`, `_orte.png`, `_momente.png`, `_bildschirme.png` und je Fotoauto `_vergleich-….png`:
+Die Bilder selbst muss jemand ansehen, am schnellsten `_autos.png`, `_orte.png`, `_momente.png`, `_haus.png`, `_bildschirme.png` und je Fotoauto `_vergleich-….png`:
 
 - Räder stehen auf dem Boden, nichts Dunkles ragt durch die Karosserie, Streifen und Scheiben sitzen richtig
 - Kein Gras auf der Fahrbahn, keine flackernden Flächen an Kreuzungen
@@ -34,6 +34,8 @@ Was die Automatik nicht sieht. Der Reihe nach abhaken, Abweichungen unten unter 
 - [ ] 2.2.3 Kind kommt ohne Hilfe zurecht: Dorf, Ringstraße, Rampe
 - [ ] 2.2.4 Alle drei Rampen: Sprung klappt, Landung wirkt glaubwürdig, Luftzeit wird gemeldet
 - [ ] 2.2.5 Gegen Haus, Baum, großen Stein und an den Weltrand fahren: Auto prallt ab und bleibt nicht stecken
+- [ ] 2.2.18 Mehrmals gegen Haus, Scheune und Windmühle fahren: Risse sind zu sehen, Ton passt, Einsturz macht Spaß und ruckelt nicht (T, H)
+- [ ] 2.2.19 Durch die Trümmer fahren, wegfahren, nach einer Minute zurückkommen: Haus steht wieder
 - [ ] 2.2.6 In den See fahren: „Platsch!“ und zurück auf der Straße
 - [ ] 2.2.7 Im steilen Gelände anhalten und wieder anfahren
 

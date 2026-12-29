@@ -31,6 +31,7 @@ Im Browser spielbares 3D-Spiel: mit Spielzeugautos über Straßen und durch eine
 - **Sprünge** entstehen von selbst, wenn der Boden schneller abfällt als das Auto. Es gibt keinen eigenen Sprungcode.
 - **Looping** fährt nicht über `hoehe()`, sondern auf einer festen Bahn (`#imLooping` in `fahren.js`). `LOOPING` und `loopingSpur()` in `gelaende.js` gelten für Physik und Bild, `loopingLage()` setzt beide Achsen auf die Bahn. Rundherum macht `grund()` das Gelände eben.
 - **Fliegen** beginnt nur, wenn das Auto von einer Rampe abhebt und `fluegelBereit` gesetzt ist. Der Vorrat liegt in `Sammlung`, nicht im Fahrzeug, und bleibt beim Autowechsel erhalten. Ringe, Wolken und Ballons regelt `luft.js`; Strecke dort in `RUNDE`, sie muss hinter jeder Rampe in Flugrichtung vorbeiführen.
+- **Häuser** haben neben dem Netz einen Bauplan (`bauten` in `welt.js`), aus dem `haeuser.js` Risse und Trümmer berechnet. Wer `hausGeo()` ändert, muss Maße im Bauplan mitziehen. Eingestürzt heißt `hindernis.weg = true`.
 - **Touch-Knöpfe** lösen bei `pointerdown` aus, weil `click` ausbleibt, solange ein anderer Finger auf dem Gas liegt.
 - **Physik** läuft mit festem Schritt (`SCHRITT`, 1/120 s), unabhängig von der Bildrate.
 - **Zufall** beim Weltaufbau immer über `zufall(saat)`, damit die Welt gleich bleibt.

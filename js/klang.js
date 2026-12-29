@@ -53,6 +53,16 @@ export class Klang {
     this.rumms(12, 60);
     if (this.k) setTimeout(() => this.rumms(8, 40), 180);
   }
+  /** Knacksen, wenn eine Wand reißt */
+  knacks(wucht) {
+    this.rumms(Math.min(12, 5 + wucht * 0.4), 120);
+    if (this.k) for (const [t, hz] of [[60, 900], [130, 700], [230, 1100]]) setTimeout(() => this.rumms(3.5, hz), t);
+  }
+  /** Poltern beim Einsturz */
+  poltern() {
+    this.rumms(13, 45);
+    if (this.k) for (let i = 1; i < 12; i++) setTimeout(() => this.rumms(11 - i * 0.7, 50 + Math.random() * 220), i * 110 + Math.random() * 60);
+  }
   /** Katzenhupe */
   miau() {
     if (!this.k) return;

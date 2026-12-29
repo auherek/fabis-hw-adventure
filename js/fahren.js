@@ -218,20 +218,21 @@ export class Fahrzeug {
     for (const l of [a.radstand * 0.52, -a.radstand * 0.52]) {
       const px = this.x + s * l, pz = this.z + c * l;
       for (const h of this.hindernisse.nahe(px, pz)) {
-        if (this.y > h.oben) continue;
+        if (h.weg || this.y > h.oben) continue;             // weg = eingestürzt
         const b = beruehrung(h, px, pz, r);
-        if (b) this.#abprallen(b);
+        if (b) this.#abprallen(b, { hindernis: h, x: px - b.nx * r, y: this.y, z: pz - b.nz * r });
       }
     }
     const d = Math.hypot(this.x, this.z);
     if (d > RAND) this.#abprallen({ nx: -this.x / d, nz: -this.z / d, t: d - RAND });
   }
-  #abprallen({ nx, nz, t }) {
+  /** wo = { hindernis, x, y, z } der Berührung, landet im Ereignis */
+  #abprallen({ nx, nz, t }, wo) {
     this.x += nx * t; this.z += nz * t;
     const v = this.vx * nx + this.vz * nz;
     if (v < 0) {
       this.vx -= 1.35 * v * nx; this.vz -= 1.35 * v * nz;
-      if (v < -3) this.ereignisse.push({ art: 'stoss', wucht: -v });
+      if (v < -3) this.ereignisse.push({ art: 'stoss', wucht: -v, nx, nz, ...wo });
     }
   }
 }
