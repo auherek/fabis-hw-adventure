@@ -1,6 +1,6 @@
 // Screenshots und Startprüfung im echten Browser. Aufruf: npm run shots
-// Nur einzelne Gruppen: npm run shots -- vergleich garage orte momente handy schleife haus welten wechsel abenteuer baum innen
-// Ergebnis in tools/shots/: Einzelbilder und Übersichten (_autos, _orte, _momente, _haus, _welten, _abenteuer, _baum, _innen, _bildschirme),
+// Nur einzelne Gruppen: npm run shots -- vergleich garage orte momente handy schleife haus welten wechsel abenteuer baum innen talente
+// Ergebnis in tools/shots/: Einzelbilder und Übersichten (_autos, _orte, _momente, _haus, _welten, _abenteuer, _baum, _innen, _talente, _bildschirme),
 // dazu _vergleich-<foto-ordner>: oben das Foto, darunter das Modell aus gleicher Richtung.
 // Bricht mit Fehlercode ab, wenn die Seite JavaScript-Fehler meldet oder das Auto nicht losfährt.
 import { chromium } from 'playwright';
@@ -26,7 +26,7 @@ const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignor
 const browser = await chromium.launch({ channel: 'chrome', args }).catch(() => chromium.launch({ args }));
 fs.rmSync(ZIEL, { recursive: true, force: true }); fs.mkdirSync(ZIEL, { recursive: true });
 
-const fehler = [], bilder = { autos: [], orte: [], momente: [], haus: [], welten: [], bildschirme: [], abenteuer: [], baum: [], innen: [] };
+const fehler = [], bilder = { autos: [], orte: [], momente: [], haus: [], welten: [], bildschirme: [], abenteuer: [], baum: [], innen: [], talente: [] };
 async function seite(groesse, hash = '#test') {
   const p = await (await browser.newContext(groesse)).newPage();
   p.on('console', m => m.type() === 'error' && fehler.push(m.text()));
@@ -258,12 +258,29 @@ const aufgaben = {
     await p.evaluate(() => { spiel.betrete('achterbahn'); spiel.fahrzeug.bahn = { s: 230, v: 18 }; spiel.bilder(20); }); await foto(p, 'innen', 'innen-bahn');
     const h = await seite({ viewport: { width: 390, height: 780 }, isMobile: true, hasTouch: true }); await h.tap('#los'); await h.evaluate(() => { spiel.sehe(3); spiel.bilder(5); }); await foto(h, 'innen', 'innen-handy');
   },
+  talente: async () => { // jedes Talent über die Taste E auslösen
+    const p = await unterwegs();
+    await p.evaluate(() => { document.getElementById('meldung').style.visibility = ''; });
+    for (let i = 0; i < AUTOS.length; i++) {
+      const t = AUTOS[i].talent, [x, z, w, nach] = { eis: [150, -205, -0.785, 90], riese: [-30, 0, 1.35, 50], geist: [-60, -14, 1.35, 30], donner: [-230, 90, 2.4, 12], klettern: [-20, 350, 0, 100], magnet: [-60, -14, 1.35, 20], sprung: [-60, -14, 1.35, 35], flug: [-60, -14, 1.35, 90], rakete: [-60, -14, 1.35, 50] }[t] ?? [-60, -14, 1.35, 6];
+      const r = await p.evaluate(([i, x, z, w]) => { spiel.waehle(i); spiel.fahrzeug.setze(x, z, w); spiel.springe(); const r = spiel.renderer.render; spiel.renderer.render = () => {}; spiel.bilder(2); spiel.tasten.add('ArrowUp'); spiel.bilder(25); spiel.renderer.render = r; }, [i, x, z, w]);
+      await p.keyboard.press('KeyE');
+      if (!await p.evaluate(() => { spiel.bilder(1); return spiel.fahrzeug.ladung > 0; })) throw new Error('Talent startet nicht: ' + t);
+      await p.evaluate(n => { const r = spiel.renderer.render; spiel.renderer.render = () => {}; spiel.tasten.add('ArrowUp'); spiel.bilder(n); spiel.tasten.clear(); spiel.renderer.render = r; spiel.bilder(1); }, nach); await foto(p, 'talente', 'talent-' + t);
+    }
+    // Nach Riese und Tarnkappe sieht das Auto wieder normal aus
+    const ok = await p.evaluate(n => { spiel.waehle(n); spiel.fahrzeug.setze(-60, -14, 1.35); spiel.fahrzeug.nutzeTalent(); const r = spiel.renderer.render; spiel.renderer.render = () => {}; spiel.bilder(5); const an = spiel.kraftbild.getarnt?.liste.size; spiel.bilder(500); spiel.renderer.render = r; return an > 3 && !spiel.kraftbild.getarnt && Math.abs(spiel.kraftbild.gross - 1) < 0.01; }, AUTOS.findIndex(a => a.talent === 'geist'));
+    if (!ok) throw new Error('Tarnkappe wird nicht zurückgenommen');
+  },
   handy: async () => { // Handy hochkant und quer
     const p = await seite({ viewport: { width: 390, height: 780 }, isMobile: true, hasTouch: true });
     for (const [n, width, height] of [['hoch', 390, 780], ['quer', 780, 360]]) {
       await p.setViewportSize({ width, height }); await p.waitForTimeout(400);
       await p.evaluate(() => spiel.bilder(2)); await foto(p, 'bildschirme', n + '-garage');
       await p.tap('#los'); await p.evaluate(() => { spiel.springe(); spiel.sammlung.sterne = 12; spiel.bilder(2); }); await foto(p, 'bildschirme', n + '-fahrt');
+      await p.tap('#talent'); if (!await p.evaluate(() => { spiel.bilder(1); return spiel.fahrzeug.ladung > 0; })) throw new Error('Talent per Touch klappt nicht');
+      await p.evaluate(() => { spiel.fahrzeug.kraft = null; spiel.sammlung.sterne = 12; spiel.sammlung.fluegel = 0; spiel.bilder(1); });
+      if (await p.evaluate(() => { const r = [...document.querySelectorAll('#talent, #kaufen, #sternzahl, .pedale button, nav button')].map(e => e.getBoundingClientRect()); return r.some((a, i) => r.some((b, k) => k > i && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1)); })) throw new Error('Knöpfe überlappen: ' + n);
       await p.tap('#kaufen'); await p.evaluate(() => spiel.bilder(2));
       if (!await p.evaluate(() => spiel.sammlung.fluegel === 1 && spiel.sammlung.sterne === 2 && document.getElementById('kaufen').hidden)) throw new Error('Flügelkauf per Touch klappt nicht');
       await p.evaluate(() => { spiel.sammlung.fluegel = 0; });

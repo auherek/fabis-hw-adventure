@@ -8,6 +8,7 @@ import { Luftraum } from '../js/luft.js';
 import { FLUG, LUFT } from '../js/fahren.js';
 import { Unterwasser } from '../js/tauchen.js';
 import { Baeume, BAUM } from '../js/baeume.js';
+import { TALENTE, DONNER } from '../js/talente.js';
 import { THEMEN } from '../js/themen.js';
 import { Haeuser, ABRISS, risse, zerlege } from '../js/haeuser.js';
 
@@ -333,4 +334,38 @@ test('Ein angefahrener Baum fällt in Fahrtrichtung um, das Auto fährt weiter, 
 });
 test('Ganz sachtes Anstupsen fällt keinen Baum und lässt nicht hindurch', () => {
   const { f, hindernis } = baumprobe(AUTOS[0], 2.5); fahre(f, 6, f => ({ gas: f.tempo < 2 ? 0.1 : 0 })); assert.ok(!hindernis.weg && f.z < 19);
+});
+
+const mit = (talent, x = 0, z = 0, w = 0, h = new Hindernisse()) => { const f = new Fahrzeug(AUTOS[0].werte, h); f.talent = talent; f.setze(x, z, w); return f; };
+const hausDa = (h, z) => { const o = { x: 0, z, w: 0, hx: 4, hz: 4, oben: 99, haus: true }; h.dazu(o); return o; };
+test('Jedes Auto hat ein eigenes Talent, das wirkt, endet und wieder lädt', () => {
+  assert.equal(new Set(AUTOS.map(a => a.talent)).size, AUTOS.length);
+  for (const a of AUTOS) {
+    const T = TALENTE[a.talent], f = mit(a.talent); assert.ok(T, a.name);
+    assert.equal(f.nutzeTalent(), null, a.name); assert.ok(f.nutzeTalent(), 'nicht zweimal');
+    fahre(f, T.dauer + T.laden + 0.2, {}); assert.ok(!f.kraft && f.ladung === 0 && !f.flug, a.name); if (f.amBoden) assert.equal(f.nutzeTalent(), null);
+  }
+});
+test('Rakete, Sprung, Nachtflug und Blitzsprung bewegen das Auto', () => {
+  let f = mit('rakete'); f.nutzeTalent(); fahre(f, 1, {}); assert.ok(f.tempo > 25);
+  f = mit('sprung'); f.nutzeTalent(); let hoch = 0; fahre(f, 2.5, f => { hoch = Math.max(hoch, f.y - g.hoehe(f.x, f.z)); return {}; }); assert.ok(hoch > 4.5 && hoch < 8 && arten(f).includes('landung'), hoch.toFixed(1));
+  f = mit('flug'); f.nutzeTalent(); hoch = 0; let zeit = 0; while (f.flug && zeit < 40) { f.schritt(SCHRITT, { gas: 1 }); hoch = Math.max(hoch, f.y - g.hoehe(f.x, f.z)); zeit += SCHRITT; } assert.ok(hoch > 15 && zeit < 25, `${hoch.toFixed(0)} m, ${zeit.toFixed(0)} s`);
+  const h = new Hindernisse(); hausDa(h, 42); f = mit('blitz', 0, 0, 0, h); f.nutzeTalent(); assert.ok(f.z > 25 && f.z < 37, 'vor dem Haus gelandet'); 
+  f = mit('blitz', g.SEE.x, g.SEE.z - g.SEE.r - 45, 0); f.nutzeTalent(); assert.ok(g.hoehe(f.x, f.z) >= g.SEE.y, 'nicht im See');
+});
+test('Tarnkappe geht durch Häuser und endet nicht mittendrin, der Riese walzt sie um', () => {
+  let h = new Hindernisse(); hausDa(h, 20); let f = mit('geist', 0, 0, 0, h); f.nutzeTalent(); fahre(f, 3, { gas: 1 }); assert.ok(f.z > 26 && !arten(f).includes('stoss'));
+  f = mit('geist', 0, 20, 0, h); f.nutzeTalent(); fahre(f, 9, {}); assert.ok(f.kraft && Math.abs(f.z - 20) < 1); fahre(f, 3, { gas: 1 }); assert.ok(!f.kraft && f.z > 25);
+  h = new Hindernisse(); const o = hausDa(h, 20); f = mit('riese', 0, 0, 0, h); f.nutzeTalent(); fahre(f, 3, { gas: 1 }); const e = f.ereignisse.find(e => e.riese); assert.ok(e && f.z > 26);
+  const l = new Haeuser([{ x: 0, y: 0, z: 20, w: 0, b: 8, t: 8, h: 4, first: 3, hindernis: o }]); assert.equal(l.treffer(e).art, 'einsturz');
+});
+test('Donnerschlag fällt Bäume nur ringsum, Magnet holt Sterne aus der Ferne', () => {
+  const h = new Hindernisse(), baum = (x, z) => { const o = { x, z, r: 0.4, oben: 99, baum: { x, z, y: 0, s: 1, hoch: 6 } }; h.dazu(o); return o; }, nah = [baum(10, 0), baum(-5, 18)], fern = baum(0, DONNER + 6), haus = hausDa(h, -22);
+  const f = mit('donner', 0, 0, 0, h); f.nutzeTalent(); assert.ok(nah.every(o => o.weg) && !fern.weg); assert.ok(f.ereignisse.some(e => e.art === 'stoss' && e.hindernis === haus && Math.abs(e.z + 18) < 0.1)); assert.ok(f.ereignisse.find(e => e.hindernis === nah[0]).dx > 0.9);
+  const s = new Sammlung(), d = s.dinge.find(d => d.art === 'stern'), m = mit('magnet', d.x + 12, d.z); m.y = d.y - 0.8; assert.ok(!s.schritt(0.01, m).some(e => e.ding === d)); m.nutzeTalent(); assert.ok(s.schritt(0.01, m).some(e => e.ding === d));
+});
+test('Kletterkralle kommt besser bergauf, Eiszauber trägt über den See und rettet beim Tauchen', () => {
+  const weit = an => { const f = mit('klettern', 0, 340, 0); if (an) f.nutzeTalent(); fahre(f, 6, { gas: 1 }); return f.y; }; assert.ok(weit(true) > weit(false) + 5, `${weit(true).toFixed(0)} gegen ${weit(false).toFixed(0)} m`);
+  let f = mit('eis', g.SEE.x, g.SEE.z - g.SEE.r - 30, 0); f.nutzeTalent(); fahre(f, 7, { gas: 1 }); assert.ok(!arten(f).includes('eingetaucht') && f.z > g.SEE.z);
+  f = mit('eis', g.SEE.x, g.SEE.z, 0); fahre(f, 2, {}); assert.ok(f.tauch); f.nutzeTalent(); fahre(f, 0.5, {}); assert.ok(!f.tauch && f.y >= g.SEE.y);
 });

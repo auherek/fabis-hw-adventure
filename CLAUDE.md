@@ -15,7 +15,7 @@ Im Browser spielbares 3D-Spiel: mit Spielzeugautos über Straßen und durch eine
 
 - **Sprache:** Alles auf Deutsch: Spieltexte, Doku, Commits und auch Namen im Code (ohne Umlaute: `hoehe`, `strasse`). Im sichtbaren Text typografische Zeichen „ “ ’ … verwenden.
 - **Kein Build:** ES-Module direkt im Browser, alle Pfade relativ, keine Laufzeit-Abhängigkeit außer `lib/` (three.js 0.188, unverändert, nicht bearbeiten). `playwright` ist nur für Screenshots da.
-- **Rechnung und Darstellung trennen:** `gelaende.js`, `fahren.js`, `autos.js`, `themen.js`, `sammeln.js`, `luft.js`, `tauchen.js`, `bahn.js`, `baeume.js` und `haeuser.js` bleiben ohne Browser und ohne three.js, damit sie in Node testbar sind.
+- **Rechnung und Darstellung trennen:** `gelaende.js`, `fahren.js`, `autos.js`, `themen.js`, `sammeln.js`, `luft.js`, `tauchen.js`, `bahn.js`, `baeume.js`, `talente.js` und `haeuser.js` bleiben ohne Browser und ohne three.js, damit sie in Node testbar sind.
 - **Eigene Bilder und Töne:** Texturen und Geräusche werden im Code erzeugt. Fremdes Material nur mit passender Lizenz.
 - **Tablet und Handy mitdenken:** Alles muss auch per Touch gehen, Tippflächen mindestens 44 px, viele gleiche Körper über `instanzen()` in `formen.js` zeichnen.
 - **Vor jedem Commit:** `npm test`. Bei sichtbaren Änderungen zusätzlich `npm run shots` und die Übersichten in `tools/shots/` ansehen.
@@ -33,6 +33,7 @@ Im Browser spielbares 3D-Spiel: mit Spielzeugautos über Straßen und durch eine
 - **Fliegen** beginnt nur, wenn das Auto von einer Rampe abhebt und `fluegelBereit` gesetzt ist. Der Vorrat liegt in `Sammlung`, nicht im Fahrzeug, und bleibt beim Autowechsel erhalten. Ringe, Wolken und Ballons regelt `luft.js`; Strecke dort in `RUNDE`, sie muss hinter jeder Rampe in Flugrichtung vorbeiführen.
 - **Tauchen** steckt als `tauch` im Fahrzeug, wie `flug`. Ob ein See taucht, zurücksetzt oder frei ist, sagt `umwelt.see` in `themen.js`.
 - **Achterbahn:** `Bahn` in `bahn.js` rechnet Runde (Züge) und Weg (Auto) und muss nach `praege()` neu angelegt werden. Kuppen nicht zu spitz machen, sonst kippt die Lage auf den Kopf; der Test zählt die Überschläge.
+- **Talente:** Daten in `talente.js`, Wirkung in `nutzeTalent()` und über `this.kraft` in `fahren.js`, Bild in `Kraftbild` (`dinge.js`). In der Fahrphysik `this.boden()` statt `hoehe()` nehmen, sonst trägt der Eiszauber nicht.
 - **Bäume:** Was umfällt, steht mit Höhe in `FAELLT` (`baeume.js`). Das Hindernis trägt dann `baum` mit Netz und Nummer im gemeinsamen Netz.
 - **Ich-Sicht:** Die Augenhöhe misst `augenhoehe()` in `main.js` am fertigen Auto, neue Autos brauchen nichts extra.
 - **Häuser** haben neben dem Netz einen Bauplan (`bauten` in `welt.js`), aus dem `haeuser.js` Risse und Trümmer berechnet. Wer `hausGeo()` ändert, muss Maße im Bauplan mitziehen. Eingestürzt heißt `hindernis.weg = true`.
@@ -53,7 +54,7 @@ Im Browser spielbares 3D-Spiel: mit Spielzeugautos über Straßen und durch eine
 
 1. Fotos in `fotos/<name>/` ansehen: links, rechts, vorne, hinten, oben.
 2. In der Seitenansicht Umriss, Kabine und Radmitten abmessen und auf rund 4,3 m Länge umrechnen (z = 0 ist die Automitte).
-3. Eintrag in `AUTOS` in `js/autos.js` ergänzen, mit `foto: '<name>'` für das Vergleichsbild. Aufbau siehe Kommentar am Dateianfang. Vorbilder: `van` (kantig, mit Anbauplatten), `flitzer` (geschwungen, `mulde` und Aufdrucke), `katze` (Figur aus `schlauch`-Teilen, ohne `profil`). Aufdrucke in Foto-Pixeln in `js/aufdrucke.js` zeichnen.
+3. Eintrag in `AUTOS` in `js/autos.js` ergänzen, mit `foto: '<name>'` für das Vergleichsbild und eigenem `talent`. Aufbau siehe Kommentar am Dateianfang. Vorbilder: `van` (kantig, mit Anbauplatten), `flitzer` (geschwungen, `mulde` und Aufdrucke), `katze` (Figur aus `schlauch`-Teilen, ohne `profil`). Aufdrucke in Foto-Pixeln in `js/aufdrucke.js` zeichnen.
 4. Fehlt eine Form, in `anbau()` in `js/autobau.js` ergänzen.
 5. `npm test` prüft jedes Auto automatisch auf Ringstraße und Rampen. Danach `npm run shots` und `tools/shots/_vergleich-<name>.png` ansehen: oben Foto, darunter Modell.
 

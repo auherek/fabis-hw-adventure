@@ -121,9 +121,9 @@ export class Haeuser {
   /** Stoß aus der Fahrphysik auswerten. Liefert null oder { art: 'riss' | 'einsturz', haus, noch }. */
   treffer(e) {
     const haus = this.zu.get(e.hindernis);
-    if (!haus || haus.truemmer || haus.pause || e.wucht < ABRISS.ab) return null;
+    if (!haus || haus.truemmer || (haus.pause && !e.riese) || e.wucht < ABRISS.ab) return null;
     const p = haus.plan, s = Math.sin(p.w), c = Math.cos(p.w), dx = e.x - p.x, dz = e.z - p.z, r = this.zufall;
-    haus.pause = ABRISS.pause; haus.schaden += e.wucht >= ABRISS.stark ? 2 : 1;
+    haus.pause = ABRISS.pause; haus.schaden += e.riese ? ABRISS.haelt : e.wucht >= ABRISS.stark ? 2 : 1;
     if (haus.schaden >= ABRISS.haelt) {
       haus.truemmer = new Truemmer(p, r); haus.seit = 0; p.hindernis.weg = true;
       return { art: 'einsturz', haus, noch: 0 };

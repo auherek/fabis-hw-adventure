@@ -18,7 +18,7 @@ const zehen = (weg, r) => [-1, 0, 1].map(i => ({ form: 'schlauch', stoff: 'lack'
 
 export const AUTOS = [
   {
-    id: 'van', name: 'Blauer Van', spruch: 'Platz für alle, und Chrom für zwei.', foto: 'blauer-van',
+    id: 'van', talent: 'magnet', name: 'Blauer Van', spruch: 'Platz für alle, und Chrom für zwei.', foto: 'blauer-van',
     werte: { tempo: 38, kraft: 14, grip: 7.8, gelaende: 0.65, radstand: 2.87, spur: 0.84 },
     lack: '#1236a6', matt: true, glas: '#ea7d0a', unten: 0.46,
     profil: [[-2.12, 1.24], [0.95, 1.17], [1.35, 1.24], [1.8, 1.12], [2.05, 1.0], [2.2, 0.82]],
@@ -48,7 +48,7 @@ export const AUTOS = [
     ],
   },
   {
-    id: 'flitzer', name: 'Roter Flitzer', spruch: 'So flach, dass Ameisen den Kopf einziehen.', foto: 'roter-flitzer',
+    id: 'flitzer', talent: 'rakete', name: 'Roter Flitzer', spruch: 'So flach, dass Ameisen den Kopf einziehen.', foto: 'roter-flitzer',
     werte: { tempo: 46, kraft: 18, grip: 9.5, gelaende: 0.45, radstand: 3.04, spur: 0.84 },
     lack: '#cf141d', unten: 0.14,
     profil: [[-2.24, 1.03], [-1.95, 1.07], [-1.75, 1.16], [-1.35, 1.25], [-1.02, 1.26], [-0.97, 0.92], [-0.3, 0.8], [0.45, 0.74], [0.9, 0.8], [1.3, 0.89], [1.6, 0.91], [1.9, 0.8], [2.1, 0.62], [2.24, 0.44]],
@@ -75,7 +75,7 @@ export const AUTOS = [
     ],
   },
   {
-    id: 'katze', name: 'Gelbe Katze', spruch: 'Schnurrt laut und frisst nur Benzin.', foto: 'gelbe-katze',
+    id: 'katze', talent: 'sprung', name: 'Gelbe Katze', spruch: 'Schnurrt laut und frisst nur Benzin.', foto: 'gelbe-katze',
     werte: { tempo: 40, kraft: 19, grip: 8.4, gelaende: 0.8, radstand: 3.15, spur: 0.87 },
     lack: '#e09a1e',
     raeder: { vorn: 1.65, hinten: -1.5, r: 0.45, rVorn: 0.4, b: 0.32, art: 'scheibe', farbe: '#222226', ring: '#2c2c31' },
@@ -124,7 +124,7 @@ export const AUTOS = [
     ],
   },
   {
-    id: 'bat', name: 'Bat-Jeep', spruch: 'Fährt am liebsten, wenn alle schlafen.', foto: 'bat-jeep',
+    id: 'bat', talent: 'flug', name: 'Bat-Jeep', spruch: 'Fährt am liebsten, wenn alle schlafen.', foto: 'bat-jeep',
     werte: { tempo: 41, kraft: 19, grip: 8.2, gelaende: 0.75, radstand: 2.08, spur: 0.82 },
     lack: '#0a0f3a', glas: '#1c2a38', unten: 0.3,
     // Heckflossen: außen hoch, dazwischen durch die mulde tief
@@ -166,7 +166,7 @@ export const AUTOS = [
     ],
   },
   {
-    id: 'monster', name: 'Blaues Monster', spruch: 'Die Nummer ONE. Sagt es jedenfalls selbst.', foto: 'blaues-monster',
+    id: 'monster', talent: 'riese', name: 'Blaues Monster', spruch: 'Die Nummer ONE. Sagt es jedenfalls selbst.', foto: 'blaues-monster',
     werte: { tempo: 45, kraft: 19, grip: 8.2, gelaende: 0.55, radstand: 2.93, spur: 0.86 },
     lack: '#170f4c', glas: '#1c9fdc', unten: 0.3,
     profil: [[-2.24, 1.08], [-2.0, 1.25], [-1.4, 1.28], [-0.7, 1.12], [0.3, 1.08], [0.6, 1.15], [1.3, 1.13], [1.85, 0.98], [2.12, 0.82], [2.26, 0.62]],
@@ -198,7 +198,7 @@ export const AUTOS = [
     ],
   },
   {
-    id: 'cabrio', name: 'Graues Cabrio', spruch: 'Dach? Wozu denn ein Dach?', foto: 'graues-cabrio',
+    id: 'cabrio', talent: 'geist', name: 'Graues Cabrio', spruch: 'Dach? Wozu denn ein Dach?', foto: 'graues-cabrio',
     werte: { tempo: 44, kraft: 16, grip: 9.2, gelaende: 0.5, radstand: 2.79, spur: 0.84 },
     lack: '#454f4c', glas: '#2b2a2e', unten: 0.22,
     profil: [[-2.2, 1.02], [-2.05, 1.13], [-1.5, 1.12], [-0.95, 1.08], [-0.7, 0.98], [0.2, 0.9], [0.75, 0.94], [1.15, 0.98], [1.6, 0.9], [1.95, 0.74], [2.2, 0.54]],
@@ -237,7 +237,7 @@ export const AUTOS = [
     ],
   },
   {
-    id: 'renner', name: 'Schwarzer Renner', spruch: 'Schneller als sein eigener Donner.', foto: 'schwarzer-renner',
+    id: 'renner', talent: 'donner', name: 'Schwarzer Renner', spruch: 'Schneller als sein eigener Donner.', foto: 'schwarzer-renner',
     werte: { tempo: 46, kraft: 20, grip: 8.8, gelaende: 0.5, radstand: 3.0, spur: 0.85 },
     lack: '#121116', glas: '#1690c8', unten: 0.34,
     profil: [[-2.24, 1.14], [-2.05, 1.3], [-1.5, 1.27], [-0.9, 1.12], [0.3, 1.08], [0.7, 1.18], [1.4, 1.16], [1.8, 1.06], [2.05, 0.94], [2.22, 0.76]],
@@ -277,7 +277,7 @@ export const AUTOS = [
     ],
   },
   {
-    id: 'blitz', name: 'Roter Blitz', spruch: 'Flach, schnell und ein bisschen eingebildet.',
+    id: 'blitz', talent: 'blitz', name: 'Roter Blitz', spruch: 'Flach, schnell und ein bisschen eingebildet.',
     werte: { tempo: 44, kraft: 17, grip: 9, gelaende: 0.5, radstand: 2.6, spur: 0.82 },
     lack: '#d40f1c', streifen: { farbe: '#ffffff', innen: 0.05, aussen: 0.24 },
     unten: 0.2,
@@ -299,7 +299,7 @@ export const AUTOS = [
     ],
   },
   {
-    id: 'kraxler', name: 'Kraxler', spruch: 'Straßen sind für ihn nur ein Vorschlag.',
+    id: 'kraxler', talent: 'klettern', name: 'Kraxler', spruch: 'Straßen sind für ihn nur ein Vorschlag.',
     werte: { tempo: 34, kraft: 15, grip: 7.5, gelaende: 0.92, radstand: 2.9, spur: 1.05 },
     lack: '#1769d2', streifen: { farbe: '#ffc21a', innen: 0, aussen: 0.3 },
     unten: 1.12,
@@ -327,7 +327,7 @@ export const AUTOS = [
     ],
   },
   {
-    id: 'eiswagen', name: 'Schleckermobil', spruch: 'Kippelt in Kurven, schmeckt nach Vanille.',
+    id: 'eiswagen', talent: 'eis', name: 'Schleckermobil', spruch: 'Kippelt in Kurven, schmeckt nach Vanille.',
     werte: { tempo: 30, kraft: 12, grip: 6.5, gelaende: 0.6, radstand: 2.5, spur: 0.8 },
     lack: '#ff8fb8', dach: '#fff4dc',
     unten: 0.28,

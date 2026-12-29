@@ -222,7 +222,7 @@ function dorf(szene, hindernisse, belegt, T) {
   const stelle = (geo, x, z, w, hx, hz, oben, plan) => {
     const y = bodenHoehe(x, z), m = new THREE.Mesh(geo, stoff);
     m.position.set(x, y, z); m.rotation.y = w; m.castShadow = m.receiveShadow = true; szene.add(m);
-    const hindernis = { x, z, w, hx, hz, oben: y + oben };
+    const hindernis = { x, z, w, hx, hz, oben: y + oben, haus: true };
     hindernisse.dazu(hindernis); bauten.push({ x, y, z, w, b: hx * 2, t: hz * 2, ...plan, netz: m, hindernis }); belegt.push({ x, z, r: Math.hypot(hx, hz) });
     return m;
   };

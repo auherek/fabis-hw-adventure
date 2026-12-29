@@ -66,6 +66,8 @@ Was die Automatik nicht sieht. Der Reihe nach abhaken, Abweichungen unten unter 
 - [ ] 2.2.27 Baum anfahren: fällt in Fahrtrichtung um, Ton passt, Auto fährt weiter; im Wald ruckelt nichts (T, H)
 - [ ] 2.2.28 Ich-Sicht (Kamera viermal wechseln): Lenkrad dreht richtig herum, niemandem wird schwindlig
 
+- [ ] 2.2.29 Talent jedes Autos mit E und (T, H) mit dem runden Knopf auslösen: Wirkung ist verständlich, der Ring zeigt Dauer und Aufladen
+
 ### 2.3 Anzeige und Ton
 
 - [ ] 2.3.1 Pfeil auf der Karte zeigt in Fahrtrichtung und stimmt mit der Straße überein

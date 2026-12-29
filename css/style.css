@@ -18,6 +18,8 @@ h1 { text-align: center; text-wrap: balance; font-size: clamp(33px, 6vw, 68px); 
 .karte { background: var(--weiss); border-radius: 22px; padding: 14px 22px 18px; width: min(100%, 400px); min-width: 0; text-align: center; }
 h2 { font-size: 30px; line-height: 1.1; }
 #spruch { margin: 2px 0 10px; }
+#talentinfo { margin: 0 -8px 10px; padding: 6px 12px; border-radius: 12px; background: color-mix(in srgb, var(--talent) 28%, white); font-size: 15px; line-height: 1.3; }
+#talentname { display: block; font: 400 18px/1.2 'Lilita One', 'Arial Black', sans-serif; }
 dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; align-items: center; text-align: left; margin-bottom: 14px; }
 dd { height: 11px; border-radius: 6px; background: #dfe6ec; overflow: hidden; }
 dd i { display: block; height: 100%; background: var(--orange); border-radius: 6px; transition: width .3s; }
@@ -37,6 +39,10 @@ dd i { display: block; height: 100%; background: var(--orange); border-radius: 6
 #vorrat #sternzahl svg { fill: var(--gelb); stroke: var(--tinte); }
 #sterne, #paare { margin-left: 4px; font: 400 26px/1.2 'Lilita One', 'Arial Black', sans-serif; color: var(--weiss); -webkit-text-stroke: 5px var(--tinte); paint-order: stroke fill; }
 #kaufen { margin-top: 6px; min-height: 44px; padding: 6px 14px; border-radius: 14px; background: var(--gelb); font: 400 16px/1.1 'Lilita One', 'Arial Black', sans-serif; }
+#talent { position: fixed; left: max(20px, env(safe-area-inset-left)); bottom: max(20px, env(safe-area-inset-bottom)); width: 92px; height: 92px; padding: 7px; border-radius: 50%; background: conic-gradient(var(--talent) var(--voll), rgb(20 38 59 / .55) 0); }
+#talent b { display: grid; place-content: center; height: 100%; border-radius: 50%; background: var(--tinte); color: #9fb0c0; font: 400 16px/1 'Lilita One', 'Arial Black', sans-serif; }
+#talent b::after { content: 'E'; margin-top: 5px; font-size: 14px; opacity: .75; }
+#talent.bereit b, #talent.wirkt b { background: var(--weiss); color: var(--tinte); }
 [hidden] { display: none !important; }
 #kraft { position: fixed; left: 50%; top: 76px; width: min(34vw, 300px); height: 16px; transform: translateX(-50%); padding: 3px; border-radius: 8px; background: var(--tinte); visibility: hidden; }
 #kraft i { display: block; height: 100%; border-radius: 5px; background: #25c8ff; } #kraft.fliegt i { background: var(--weiss); }
@@ -59,6 +65,7 @@ body:not([data-zustand=fahrt]) #meldung { display: none; }
 .pedale .gedrueckt { background: var(--orange); color: var(--weiss); }
 @media (pointer: coarse) {
   .pedale { display: flex; }
+  #talent { bottom: calc(max(18px, env(safe-area-inset-bottom)) + 92px); left: max(16px, env(safe-area-inset-left)); width: 80px; height: 80px; padding: 6px; } #talent b { font-size: 14px; } #talent b::after { display: none; }
   #tempo { right: 50%; transform: translateX(50%); bottom: auto; top: max(12px, env(safe-area-inset-top)); font-size: 16px; } #tacho { font-size: 40px; }
 }
 @media (pointer: coarse) and (max-width: 600px) {
@@ -71,6 +78,9 @@ body:not([data-zustand=fahrt]) #meldung { display: none; }
   #garage section { flex-wrap: wrap; } .karte { order: 3; } nav { gap: 6px; } nav button { width: 44px; height: 44px; }
 }
 @media (max-height: 520px) {
-  h1 { font-size: 34px; } #spruch, .karte dl { display: none; } .karte { padding: 8px 18px 12px; } h2 { font-size: 24px; } #los { min-height: 44px; } #weltwahl { margin-bottom: 6px; }
+  h1 { font-size: 34px; } #spruch, #talenttext, .karte dl { display: none; } #talentinfo { margin-bottom: 6px; padding: 3px 12px; } .karte { padding: 8px 18px 12px; } h2 { font-size: 24px; } #los { min-height: 44px; } #weltwahl { margin-bottom: 6px; }
+}
+@media (max-height: 520px) and (pointer: coarse) {
+  #talent { left: calc(max(16px, env(safe-area-inset-left)) + 178px); bottom: max(18px, env(safe-area-inset-bottom)); }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

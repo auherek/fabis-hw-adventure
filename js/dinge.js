@@ -1,5 +1,6 @@
 // Sichtbare Sammelstücke (Blitz, Stern, Flügel) sowie Flügel und Flammen am Auto.
 import * as THREE from '../lib/three.module.js';
+import { RIESE } from './talente.js';
 
 const form = p => new THREE.Shape(p.map(([x, y]) => new THREE.Vector2(x, y)));
 const dick = (f, tiefe) => new THREE.ExtrudeGeometry(f, { depth: tiefe, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 2 }).translate(0, 0, -tiefe / 2);
@@ -49,6 +50,45 @@ export class Waldarbeit {
       if (!b.netz.userData.weiter) { b.netz.userData.weiter = true; b.netz.boundingSphere.radius += 12; }
     }
     baeume.aufraeumen();
+  }
+}
+/** Macht Talente sichtbar: Ring ums Auto, Druckwelle, Blitze, Eisspur, Riese, Tarnkappe. */
+export class Kraftbild {
+  constructor(szene) {
+    const ring = () => { const m = new THREE.Mesh(new THREE.TorusGeometry(1, 0.045, 8, 48).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false })); m.visible = false; m.frustumCulled = false; szene.add(m); return m; };
+    this.ringe = [ring(), ring(), ring()]; this.welle = ring(); this.wellenzeit = 1; this.weite = 26; this.gross = 1; this.tarn = 0; this.getarnt = null;
+    this.blitze = Array.from({ length: 6 }, () => { const m = new THREE.Mesh(new THREE.ShapeGeometry(form(BLITZ)).scale(4, 9, 1), new THREE.MeshBasicMaterial({ color: '#fff27a', side: THREE.DoubleSide, fog: false })); m.visible = false; szene.add(m); return m; });
+    this.eis = new THREE.InstancedMesh(new THREE.CylinderGeometry(2.6, 2.6, 0.08, 9), new THREE.MeshStandardMaterial({ color: '#c9f3ff', roughness: 0.08, metalness: 0.15, transparent: true, opacity: 0.85 }), 60); this.eis.frustumCulled = false; this.eis.count = 0; szene.add(this.eis);
+    this.schollen = []; this.hilf = new THREE.Object3D();
+  }
+  /** Druckwelle; mit weite 26 auch Blitze ringsum. */
+  stosse(x, y, z, farbe, weite = 7) {
+    this.welle.position.set(x, y + 0.6, z); this.welle.material.color.set(farbe); this.wellenzeit = 0; this.weite = weite;
+    if (weite > 20) this.blitze.forEach((b, i) => { const a = i * 1.047 + 0.4, r = 9 + (i % 3) * 6; b.position.set(x + Math.sin(a) * r, y + 8, z + Math.cos(a) * r); b.rotation.y = a; });
+  }
+  zeichne(dt, zeit, f, auto, talente) {
+    const art = f.kraft?.art, p = auto.gruppe.position, h = this.hilf;
+    this.ringe.forEach((m, i) => {
+      m.visible = art === 'magnet'; if (!m.visible) return;
+      const t = (zeit * 0.8 + i / 3) % 1; m.position.set(p.x, p.y + 0.5, p.z); m.scale.setScalar(1.5 + (1 - t) * 14); m.material.color.set(talente.magnet.farbe); m.material.opacity = t * 0.7;
+    });
+    this.wellenzeit = Math.min(1, this.wellenzeit + dt * 1.8); const t = this.wellenzeit;
+    this.welle.visible = t < 1; this.welle.scale.set(1 + t * this.weite, 1 + t * 8, 1 + t * this.weite); this.welle.material.opacity = 1 - t;
+    this.blitze.forEach((b, i) => { b.visible = this.weite > 20 && t < 0.6 && Math.sin(t * 60 + i * 2) > -0.3; });
+    // Riese: wächst und schrumpft federnd, auf Schienen in Normalgröße
+    this.gross += ((art === 'riese' && !f.bahn && !f.looping ? RIESE : 1) - this.gross) * (1 - Math.exp(-dt * 6)); auto.gruppe.scale.setScalar(this.gross);
+    // Tarnkappe
+    if (this.getarnt && (art !== 'geist' || this.getarnt.auto !== auto)) { for (const [m, alt] of this.getarnt.liste) Object.assign(m, alt, { needsUpdate: true }); this.getarnt = null; }
+    if (art === 'geist' && !this.getarnt) {
+      const liste = new Map(); auto.gruppe.traverse(o => { for (const m of [o.material ?? []].flat()) if (!liste.has(m)) { liste.set(m, { transparent: m.transparent, opacity: m.opacity, depthWrite: m.depthWrite }); Object.assign(m, { transparent: true, opacity: 0.24, depthWrite: false, needsUpdate: true }); } }); this.getarnt = { auto, liste };
+    }
+    // Eisspur
+    if (art === 'eis' && f.amBoden) { const l = this.schollen.at(-1); if (!l || Math.hypot(l.x - f.x, l.z - f.z) > 1.7) this.schollen.push({ x: f.x, y: f.y - 0.01, z: f.z, w: zeit * 9, t: 0 }); if (this.schollen.length > 60) this.schollen.shift(); }
+    if (this.schollen.length) {
+      for (const s of this.schollen) s.t += dt; this.schollen = this.schollen.filter(s => s.t < 3.5);
+      this.schollen.forEach((s, i) => { h.position.set(s.x, s.y, s.z); h.rotation.set(0, s.w, 0); h.scale.setScalar(Math.min(1, s.t * 6 + 0.3, (3.5 - s.t) * 2)); h.updateMatrix(); this.eis.setMatrixAt(i, h.matrix); }); this.eis.instanceMatrix.needsUpdate = true;
+    }
+    this.eis.count = this.schollen.length;
   }
 }
 /** Armaturenbrett mit Lenkrad für die Ich-Sicht; hängt an der Kamera und liegt immer obenauf. */

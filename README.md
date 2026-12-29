@@ -12,6 +12,7 @@ Weiterarbeiten: [CLAUDE.md](CLAUDE.md) (Regeln und Technik), [PLAN.md](PLAN.md) 
 |---|---|
 | Pfeiltasten oder WASD | Gas, Bremse und rückwärts, lenken |
 | Umschalt oder Enter | Superboost zünden |
+| E | Talent des Autos einsetzen |
 | F | Flugzeugflügel kaufen (10 Sterne) |
 | Leertaste | driften |
 | Pfeil hoch/runter in der Garage | Welt wählen |
@@ -23,6 +24,21 @@ Im Flug: Gas steigt, Bremse sinkt. Auf Tablet und Handy erscheinen Tasten auf de
 Sammeln: Blitze geben Superboosts, 10 Sterne ebenfalls. Für 10 Sterne gibt es ein Paar Flugzeugflügel zu kaufen, selten liegt eines auf der Straße. Damit wird der nächste Rampensprung zum Flug, bis zu drei Paare machen ihn länger. In der Luft verlängern goldene Ringe den Flug (jeder weitere etwas weniger), blaue beschleunigen, Gewitterwolken kosten Zeit und Ballons werfen nach oben. Der Looping steht auf der orangen Rennbahn.
 
 Welten: Land, Stadt, Weltraum, Wüste, Winter, Achterbahn, Wolkenland, Unter Wasser, Dinoland, Bonbonland, Kinderzimmer, Spukland und Pirateninsel, wählbar in der Garage. Das Straßennetz ist überall gleich, Landschaft und Fahrgefühl sind verschieden.
+
+Talente (E), danach laden sie einige Sekunden auf:
+
+| Auto | Talent | Wirkung |
+|---|---|---|
+| Blauer Van | Sternenmagnet | zieht Sterne und Blitze an |
+| Roter Flitzer | Raketenstart | Schub ohne Superboost |
+| Gelbe Katze | Katzensprung | springt aus dem Stand |
+| Bat-Jeep | Nachtflug | hebt ohne Rampe und Flügel ab |
+| Blaues Monster | Riesenwuchs | walzt Bäume und Häuser um |
+| Graues Cabrio | Tarnkappe | fährt durch Häuser hindurch |
+| Schwarzer Renner | Donnerschlag | fällt alle Bäume ringsum, Häuser bekommen Risse |
+| Roter Blitz | Blitzsprung | ist plötzlich weiter vorn |
+| Kraxler | Kletterkralle | rast über Wiesen und Berge |
+| Schleckermobil | Eiszauber | fährt übers Wasser |
 
 Bäume: Wer einen Baum anfährt, wirft ihn um und wird etwas langsamer. Später wächst er nach.
 
@@ -43,6 +59,7 @@ Häuser: Wer gegen ein Haus, die Scheune oder die Windmühle fährt, macht Risse
 - js/fahren.js: Fahrphysik und Zusammenstöße (nur Rechnung)
 - js/sammeln.js: Plätze, Vorrat und Nachwachsen der Sammelstücke (nur Rechnung)
 - js/luft.js: Himmelsrunde mit Ringen, Wolken und Ballons (nur Rechnung)
+- js/talente.js: Name, Dauer und Ladezeit der Talente
 - js/baeume.js: umfallende Bäume (nur Rechnung)
 - js/tauchen.js: Luftblasen im See; js/bahn.js: Verlauf der Achterbahn (beides nur Rechnung)
 - js/haeuser.js: Schaden, Risse und Trümmer der Häuser (nur Rechnung), js/abriss.js zeichnet sie

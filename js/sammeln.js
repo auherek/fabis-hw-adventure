@@ -1,6 +1,7 @@
 // Dinge zum Einsammeln: wo sie liegen, wer sie bekommt, wann sie wiederkommen. Ohne Browser testbar.
 import { STRASSEN, LOOPING, RAMPEN, SEE, hoehe, zufall } from './gelaende.js';
 import { BOOST, FLUG } from './fahren.js';
+import { MAGNET } from './talente.js';
 
 export const STERNE_FUER_BOOST = 10, FLUEGEL_PREIS = 10;
 const WIEDER = { blitz: 20, stern: 45, fluegel: 30 };   // Sekunden bis zum Nachwachsen
@@ -41,10 +42,10 @@ export class Sammlung {
   constructor(imSee = false) { this.dinge = plaetze(imSee).map(p => ({ ...p, weg: 0 })); this.boosts = 1; this.sterne = 0; this.gesamt = 0; this.fluegel = 0; }
   /** Einmal je Bild aufrufen; liefert die Ereignisse dieses Bildes. */
   schritt(dt, f) {
-    const ereignisse = [];
+    const ereignisse = [], weit = f.kraft?.art === 'magnet' ? MAGNET : 2.4;
     for (const d of this.dinge) {
       if (d.weg > 0) { d.weg = Math.max(0, d.weg - dt); continue; }
-      if (Math.abs(d.x - f.x) > 3 || Math.abs(d.z - f.z) > 3 || Math.hypot(d.x - f.x, d.z - f.z) > 2.4 || Math.abs(d.y - 0.8 - f.y) > 2.2) continue;
+      if (Math.abs(d.x - f.x) > weit || Math.abs(d.z - f.z) > weit || Math.hypot(d.x - f.x, d.z - f.z) > weit || Math.abs(d.y - 0.8 - f.y) > (weit > 3 ? 9 : 2.2)) continue;
       if (d.art === 'blitz') {
         if (this.boosts >= BOOST.vorrat) continue;       // voll: liegen lassen
         this.boosts++;

@@ -4,10 +4,11 @@ import { baueAuto } from './autobau.js';
 import { baueWelt, umgebung } from './welt.js';
 import { Fahrzeug, Hindernisse, SCHRITT, BOOST, FLUG, LUFT } from './fahren.js';
 import { Sammlung, STERNE_FUER_BOOST, FLUEGEL_PREIS } from './sammeln.js';
+import { TALENTE } from './talente.js';
 import { Unterwasser } from './tauchen.js';
 import { Bahn, TOR } from './bahn.js';
 import { Baeume } from './baeume.js';
-import { Dinge, Extras, Himmel, Blasen, Waldarbeit, Lenkrad } from './dinge.js';
+import { Dinge, Extras, Himmel, Blasen, Waldarbeit, Lenkrad, Kraftbild } from './dinge.js';
 import { Luftraum } from './luft.js';
 import { Haeuser } from './haeuser.js';
 import { Abriss } from './abriss.js';
@@ -37,7 +38,7 @@ sonne.castShadow = true; sonne.shadow.mapSize.set(2048, 2048); sonne.shadow.norm
 Object.assign(sonne.shadow.camera, { left: -65, right: 65, top: 65, bottom: -65, near: 10, far: 260 });
 szene.add(sonne, sonne.target);
 
-const klang = new Klang(), extras = new Extras(), waldarbeit = new Waldarbeit(), lenkrad = new Lenkrad(kamera); szene.add(kamera);
+const klang = new Klang(), extras = new Extras(), waldarbeit = new Waldarbeit(), lenkrad = new Lenkrad(kamera), kraftbild = new Kraftbild(szene); szene.add(kamera);
 // Alles, was zur gewählten Welt gehört. Beim Wechsel wird es weggeworfen und neu gebaut.
 let T, weltNr = Math.max(0, THEMEN.findIndex(t => t.id === speicher.lies('welt')));
 let boden, hindernisse, welt, sammlung, dinge, luft, himmel, haeuser, abriss, bahn, unterwasser, blasen, baeume;
@@ -89,9 +90,10 @@ function waehle(neu) {
   if (auto) szene.remove(auto.gruppe);
   if (!gebaut.has(plan.id)) { const neu = baueAuto(plan); neu.auge = augenhoehe(neu, plan); gebaut.set(plan.id, neu); }
   auto = gebaut.get(plan.id); extras.gruppe.removeFromParent(); szene.add(auto.gruppe); extras.anbauen(auto, plan);
-  fahrzeug = new Fahrzeug(plan.werte, hindernisse, T.umwelt); fahrzeug.strecke = bahn; fahrzeug.setze(START.x, START.z, START.w);
+  fahrzeug = new Fahrzeug(plan.werte, hindernisse, T.umwelt); fahrzeug.strecke = bahn; fahrzeug.talent = plan.talent ?? 'rakete'; fahrzeug.setze(START.x, START.z, START.w);
   Object.assign(optik, { nick: 0, roll: 0, neigung: 0, seit: 0, feder: 0, federV: 0 });
   $('name').textContent = plan.name; $('spruch').textContent = plan.spruch;
+  const K = TALENTE[fahrzeug.talent]; $('talentname').textContent = K.name; $('talenttext').textContent = K.text; $('talent').firstElementChild.textContent = K.kurz; for (const n of ['talent', 'talentinfo']) $(n).style.setProperty('--talent', K.farbe);
   $('w-tempo').style.width = plan.werte.tempo / 46 * 100 + '%'; $('w-grip').style.width = plan.werte.grip / 9.5 * 100 + '%'; $('w-gelaende').style.width = plan.werte.gelaende / 0.95 * 100 + '%';
   speicher.schreib('auto', plan.id);
 }
@@ -117,7 +119,7 @@ function eingabe() {
 }
 const aktionen = {
   KeyR: () => { fahrzeug.zurueckAufStrasse(); kameraSprung = true; },
-  ShiftLeft: () => boosten(), ShiftRight: () => boosten(), Enter: () => boosten(), KeyF: () => kaufen(),
+  ShiftLeft: () => boosten(), ShiftRight: () => boosten(), Enter: () => boosten(), KeyF: () => kaufen(), KeyE: () => talentieren(),
   KeyC: () => { sicht = (sicht + 1) % SICHTEN.length; kameraSprung = true; melde(SICHTEN[sicht].name); },
   KeyH: () => AUTOS[nr].id === 'katze' ? klang.miau() : klang.ton(...HUPEN[AUTOS[nr].id] ?? [[440], 0.4]),
   KeyM: () => { const aus = klang.an; klang.stumm(aus); speicher.schreib('stumm', aus ? '1' : ''); $('ton').setAttribute('aria-pressed', String(aus)); $('ton').classList.toggle('aus', aus); },
@@ -164,6 +166,10 @@ function boosten() {
   if (sammlung.zuende(fahrzeug)) klang.zisch(BOOST.dauer);
   else if (!sammlung.boosts) melde('Kein Boost mehr. Sammle Blitze!');
 }
+function talentieren() {
+  const grund = fahrzeug.nutzeTalent(); if (!grund) return;
+  melde({ laeuft: 'Das Talent wirkt gerade', laedt: `Lädt noch ${Math.ceil(fahrzeug.ladung)} Sekunden`, schiene: 'Hier geht das nicht', luft: 'Erst landen!', wasser: 'Erst auftauchen!', eng: 'Da vorn ist kein Platz' }[grund]);
+}
 function kaufen() {
   const grund = sammlung.kaufe(fahrzeug);
   if (!grund) { klang.ton([523, 784, 1047, 1568], 0.08, 0.12, 'triangle'); melde(sammlung.fluegel > 1 ? `${sammlung.fluegel} Paar Flügel: noch länger fliegen!` : 'Flügel gekauft! Jetzt über eine Rampe springen'); }
@@ -176,8 +182,8 @@ function melde(text) { $('meldung').textContent = text; $('meldung').classList.a
 const drehung = new THREE.Matrix4(), optik = { nick: 0, roll: 0, neigung: 0, seit: 0, feder: 0, federV: 0 };
 function zeigeAuto(dt, e) {
   const f = fahrzeug, g = auto.gruppe, a = f.werte, s = Math.sin(f.w), c = Math.cos(f.w), L = a.radstand / 2;
-  const z = (l, q) => hoehe(f.x + s * l + c * q, f.z + c * l - s * q);   // q > 0 = linke Seite
-  const flug = !!f.flug || f.y - hoehe(f.x, f.z) > 0.5;
+  const z = (l, q) => f.boden(f.x + s * l + c * q, f.z + c * l - s * q);   // q > 0 = linke Seite
+  const flug = !!f.flug || f.y - f.boden(f.x, f.z) > 0.5;
   // in der Luft folgt die Nase der Flugbahn, am Boden dem Gelände
   const nick = f.flug ? klemm(f.vy * 0.04, -0.35, 0.35) : flug ? Math.atan2(f.vy, Math.max(8, f.tempo)) * 0.6 : Math.atan2(z(L, 0) - z(-L, 0), 2 * L);
   const roll = f.flug ? f.lenk * 0.55 : flug ? optik.roll * 0.98 : Math.atan2(z(0, a.spur) - z(0, -a.spur), 2 * a.spur);
@@ -255,8 +261,8 @@ function fuehreKamera(dt) {
     const S = SICHTEN[sicht];
     let d = f.w - kw; d = Math.atan2(Math.sin(d), Math.cos(d));
     if (kameraSprung) { kw = f.w; kh = p.y; schau = 0; schiene = 0; kameraSprung = false; } else { kw += d * (1 - Math.exp(-dt * 5)); kh += (p.y - kh) * (1 - Math.exp(-dt * 9)); }
-    const v = f.tempo / 44, weit = S.weit + v * 2;
-    kamera.position.set(f.x - Math.sin(kw) * weit, kh + S.hoch, f.z - Math.cos(kw) * weit);
+    const v = f.tempo / 44, g = 1 + (kraftbild.gross - 1) * 0.35, weit = (S.weit + v * 2) * g;
+    kamera.position.set(f.x - Math.sin(kw) * weit, kh + S.hoch * g, f.z - Math.cos(kw) * weit);
     kamera.position.y = Math.max(kamera.position.y, hoehe(kamera.position.x, kamera.position.z) + 1.1);
     ziel.set(f.x + Math.sin(kw) * 3, kh + S.blick, f.z + Math.cos(kw) * 3);
     // Beim Looping schräg von hinten zuschauen, danach weich zurück
@@ -336,6 +342,8 @@ function zeigeVorrat() {
     [...$('boosts').children].forEach((b, i) => b.classList.toggle('voll', i < sammlung.boosts));
     $('boosts').setAttribute('aria-label', `${sammlung.boosts} von ${BOOST.vorrat} Superboosts`); $('fluegel').classList.toggle('voll', !!sammlung.fluegel); $('paare').textContent = sammlung.fluegel > 1 ? '×' + sammlung.fluegel : '';
   }
+  const T0 = TALENTE[f.talent], an = f.kraft ? f.kraft.rest / T0.dauer : 1 - f.ladung / T0.laden;
+  $('talent').style.setProperty('--voll', Math.round(Math.max(0, an) * 100) + '%'); $('talent').classList.toggle('bereit', !f.kraft && !f.ladung); $('talent').classList.toggle('wirkt', !!f.kraft);
   $('kaufen').hidden = !!f.flug || sammlung.sterne < FLUEGEL_PREIS || sammlung.fluegel >= FLUG.paare;
   const rest = f.tauch ? f.tauch.luft / LUFT.dauer : f.flug ? f.flug.rest / FLUG.laengstens : f.boost / BOOST.dauer;
   $('kraft').style.visibility = rest > 0 ? 'visible' : 'hidden'; $('kraft').firstElementChild.style.width = rest * 100 + '%'; $('kraft').classList.toggle('fliegt', !!f.flug); $('kraft').classList.toggle('taucht', !!f.tauch); $('kraft').classList.toggle('knapp', !!f.tauch && f.tauch.luft < LUFT.knapp);
@@ -357,8 +365,14 @@ function getroffen({ art, haus, noch }, e) {
 function verarbeite(ereignisse) {
   for (const e of ereignisse.splice(0)) {
     if (e.art === 'stoss') { const t = haeuser.treffer(e); if (t) getroffen(t, e); else klang.rumms(e.wucht); optik.federV += Math.min(1.5, e.wucht * 0.1); }
+    if (e.art === 'talent') {
+      const K = TALENTE[e.talent], F = fahrzeug; melde(K.name + '!'); kraftbild.stosse(F.x, F.y, F.z, K.farbe, e.talent === 'donner' ? 26 : 7);
+      if (e.talent === 'donner') { klang.donner(); wackeln = 0.7; } else if (e.talent === 'rakete') klang.zisch(K.dauer); else if (e.talent === 'sprung') klang.miau(); else klang.ton({ riese: [131, 165, 196, 262], geist: [880, 740, 622], eis: [1319, 1568, 2093], blitz: [1760, 880] }[e.talent] ?? [440, 554, 659], 0.09, 0.13, 'triangle');
+      if (e.talent === 'blitz') { kameraSprung = true; for (let i = 0; i < 14; i++) korn(e.von.x, e.von.y + 0.5, e.von.z, 'wasser', 1.8); }
+    }
+    if (e.art === 'talentende') klang.ton([523, 392], 0.08, 0.08, 'triangle');
     if (e.art === 'baum') {
-      const b = baeume.faelle(e); klang.brich(); optik.federV += Math.min(1.2, e.wucht * 0.05);
+      const b = baeume.faelle(e); if (!e.still) klang.brich(); optik.federV += Math.min(1.2, e.wucht * 0.05);
       for (let i = 0; i < 8; i++) korn(b.x, b.y + 1 + Math.random() * 2, b.z, 'laub', 1.4);
       if (baeume.gefaellt === 1) melde('Baum fällt!'); else if (baeume.gefaellt % 10 === 0) melde(`${baeume.gefaellt} Bäume umgefahren!`);
     }
@@ -399,7 +413,7 @@ function bild(jetzt) {
     $('tacho').textContent = Math.round(fahrzeug.tempo * 3.6); zeichneKarte();
   }
   if (meldungEnde && jetzt > meldungEnde) { $('meldung').classList.remove('da'); meldungEnde = 0; }
-  zeigeAuto(Math.max(dt, 1e-3), e); stauben(dt); dinge.zeichne(dt, zeit, fahrzeug.x, fahrzeug.z); extras.zeichne(dt, zeit, fahrzeug, sammlung.fluegel); himmel.zeichne(dt, zeit); for (const b of baeume.schritt(dt, fahrzeug)) { if (Math.hypot(b.x - fahrzeug.x, b.z - fahrzeug.z) < 60) klang.rumms(5, 90); for (let i = 1; i < 6; i++) { const l = i / 5 * b.hoch * b.s; korn(b.x + b.dx * l, bodenHoehe(b.x + b.dx * l, b.z + b.dz * l), b.z + b.dz * l, 'staub', 1.3); } } waldarbeit.zeichne(baeume); haeuser.schritt(dt, fahrzeug); abriss.zeichne(dt, zeit); fuehreKamera(dt); blasen?.zeichne(zeit); welt.aktualisiere(dt, zeit, kamera, fahrzeug);
+  zeigeAuto(Math.max(dt, 1e-3), e); stauben(dt); dinge.zeichne(dt, zeit, fahrzeug.x, fahrzeug.z); extras.zeichne(dt, zeit, fahrzeug, sammlung.fluegel); himmel.zeichne(dt, zeit); for (const b of baeume.schritt(dt, fahrzeug)) { if (Math.hypot(b.x - fahrzeug.x, b.z - fahrzeug.z) < 60) klang.rumms(5, 90); for (let i = 1; i < 6; i++) { const l = i / 5 * b.hoch * b.s; korn(b.x + b.dx * l, bodenHoehe(b.x + b.dx * l, b.z + b.dz * l), b.z + b.dz * l, 'staub', 1.3); } } waldarbeit.zeichne(baeume); kraftbild.zeichne(dt, zeit, fahrzeug, auto, TALENTE); haeuser.schritt(dt, fahrzeug); abriss.zeichne(dt, zeit); fuehreKamera(dt); blasen?.zeichne(zeit); welt.aktualisiere(dt, zeit, kamera, fahrzeug);
   renderer.render(szene, kamera);
 }
 
@@ -410,7 +424,7 @@ if (location.hash === '#test') {
   // Für automatische Prüfungen: Bilder nur auf Abruf, mit fester Zeitfolge
   let t = zuletzt;
   window.spiel = {
-    get fahrzeug() { return fahrzeug; }, get sammlung() { return sammlung; }, get luft() { return luft; }, get haeuser() { return haeuser; }, get welt() { return welt; }, get bahn() { return bahn; }, get baeume() { return baeume; }, get hindernisse() { return hindernisse; }, sehe: n => { sicht = n; kameraSprung = true; }, get unterwasser() { return unterwasser; }, kamera,
+    get fahrzeug() { return fahrzeug; }, get sammlung() { return sammlung; }, get luft() { return luft; }, get haeuser() { return haeuser; }, get welt() { return welt; }, get bahn() { return bahn; }, get baeume() { return baeume; }, kraftbild, get hindernisse() { return hindernisse; }, sehe: n => { sicht = n; kameraSprung = true; }, get unterwasser() { return unterwasser; }, kamera,
     waehle, losfahren, renderer, tasten, THEMEN, betrete: id => { wunschWelt = THEMEN.findIndex(t => t.id === id); zeigeWelt(); betreteWelt(); },
     kreis: v => { kreis = v; }, springe: () => { kameraSprung = true; },
     /** Auto frei ansehen, z. B. zum Vergleich mit den Fotos: Winkel um das Auto, Höhenwinkel, Bildbreite in Metern; welt = Landschaft mitzeichnen */

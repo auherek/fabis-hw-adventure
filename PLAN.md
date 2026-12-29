@@ -105,6 +105,12 @@ Straßennetz, Rampen und Looping sind in allen Welten gleich. Weitere Ideen: Rit
 - [x] Vierte Kamera: Ich-Sicht mit Lenkrad, auch im Looping, unter Wasser und auf der Achterbahn
 - [ ] Mit Fabian ausprobieren: Wird in der Ich-Sicht jemandem schwindlig? Bremsen Bäume genug?
 
+## Phase 4h: Talente (29.12.2026)
+
+- [x] Jedes der zehn Autos hat ein eigenes Talent (`talente.js`), Taste E oder runder Knopf, danach lädt es wieder auf; Anzeige in der Garage
+- [x] Van: Sternenmagnet, Roter Flitzer: Raketenstart, Katze: Katzensprung, Bat-Jeep: Nachtflug, Blaues Monster: Riesenwuchs, Cabrio: Tarnkappe, Schwarzer Renner: Donnerschlag, Roter Blitz: Blitzsprung, Kraxler: Kletterkralle, Schleckermobil: Eiszauber
+- [ ] Mit Fabian ausprobieren: Passt jedes Talent zum Auto? Dauer und Ladezeit (`dauer`, `laden`)
+
 ## Phase 4e: Ideen (noch nicht entschieden)
 
 - Steilkurven und zweiter Looping
@@ -139,7 +145,6 @@ Straßennetz, Rampen und Looping sind in allen Welten gleich. Weitere Ideen: Rit
 
 ## Offene Fragen
 
-- Was sollen die sieben Fotoautos besonders gut können?
 - Welche Ideen aus Phase 4e zuerst?
 - Auf welchem Gerät wird hauptsächlich gespielt?
 - Bleiben die drei Platzhalter-Autos im Spiel?
