@@ -88,7 +88,8 @@ Straßennetz, Rampen und Looping sind in allen Welten gleich. Weitere Ideen: Rit
 - [x] Bat-Jeep, Blaues Monster, Graues Cabrio, Schwarzer Renner nach den Fotos gebaut; damit zehn Autos
 - [x] Fledermaus-Zeichen selbst entworfen, keine Markenlogos übernommen
 - [x] Blauer Van: Aufdruck „SB-1“ am Heck (Wunsch, eigener Entwurf)
-- [x] Graues Cabrio: schwarze Linien und geometrische Formen auf Seiten, Haube und Heck (Wunsch, nicht auf dem Foto)
+- [x] Graues Cabrio: Frontscheibe gewölbt und niedriger (gechoppt)
+- [x] Graues Cabrio: breite schwarze Linien und große, unregelmäßig überlappende Dreiecke mit schmalem Rand auf Seiten, Haube und Heck (Wunsch, nicht auf dem Foto)
 - [ ] Graues Cabrio: Foto von links fehlt, linke Seite ist gespiegelt
 - [ ] Mit Fabian vergleichen: Umriss, Farben (Fotos sind bei wenig Licht entstanden)
 
@@ -112,6 +113,13 @@ Straßennetz, Rampen und Looping sind in allen Welten gleich. Weitere Ideen: Rit
 - [x] Jedes der zehn Autos hat ein eigenes Talent (`talente.js`), Taste E oder runder Knopf, danach lädt es wieder auf; Anzeige in der Garage
 - [x] Van: Sternenmagnet, Roter Flitzer: Raketenstart, Katze: Katzensprung, Bat-Jeep: Nachtflug, Blaues Monster: Riesenwuchs, Cabrio: Tarnkappe, Schwarzer Renner: Donnerschlag, Roter Blitz: Blitzsprung, Kraxler: Kletterkralle, Schleckermobil: Eiszauber
 - [ ] Mit Fabian ausprobieren: Passt jedes Talent zum Auto? Dauer und Ladezeit (`dauer`, `laden`)
+
+## Phase 4i: Oberflächen (29.12.2026)
+
+- [x] 22 berechnete Muster mit Relief (`muster.js`): Putz, Ziegel, Naturstein, Holz, Dachziegel, Stroh, Blech, Lehm, Fels, Gras, Sand, Asphalt und mehr
+- [x] Jede Welt hat eigene Fassaden, Dächer, Böden und Beläge (Feld `muster` in `themen.js`), auch Pflanzen, Steine und große Schaustücke
+- [x] Fensterkreuze, Fensterbänke, Türknauf, Schornsteinkappe, spiegelnde Scheiben
+- [ ] Ladezeit und Bildrate auf echten Tablets und Handys prüfen
 
 ## Phase 4e: Ideen (noch nicht entschieden)
 

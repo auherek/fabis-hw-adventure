@@ -1,12 +1,13 @@
 // Zeichnet Risse, wackelnde Häuser und Trümmer zu haeuser.js.
 import * as THREE from '../lib/three.module.js';
 import { wandPunkt } from './haeuser.js';
+import { verschmelze, eckig } from './formen.js';
 
 export class Abriss {
   constructor(szene, haeuser) {
     this.szene = szene; this.hilf = new THREE.Object3D(); this.hilf.rotation.order = 'YXZ';
     this.spalt = new THREE.MeshBasicMaterial({ color: '#2b221d', side: THREE.DoubleSide });
-    this.stein = new THREE.MeshStandardMaterial({ roughness: 0.9 }); this.wuerfel = new THREE.BoxGeometry(1, 1, 1);
+    this.stein = eckig(); this.wuerfel = verschmelze([[new THREE.BoxGeometry(1, 1, 1), '#ffffff', 'lehm']]);
     this.bilder = haeuser.liste.map(h => ({ h, netz: h.plan.netz, risse: [], brocken: null, wackeln: 0, wuchs: 1 }));
   }
   /** Nach einem Treffer wackelt das Haus. */

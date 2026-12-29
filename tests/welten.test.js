@@ -5,6 +5,7 @@ import * as g from '../js/gelaende.js';
 import { Fahrzeug, SCHRITT } from '../js/fahren.js';
 import { AUTOS } from '../js/autos.js';
 import { THEMEN } from '../js/themen.js';
+import { NAMEN, KACHEL, kachelBild } from '../js/muster.js';
 import { Sammlung } from '../js/sammeln.js';
 import { Luftraum } from '../js/luft.js';
 import { Bahn, TOR } from '../js/bahn.js';
@@ -109,4 +110,20 @@ test('Achterbahn: Jedes Auto fährt vom Tor bis zur Wiese mit, mit und ohne Gas'
     for (let k = 0; k < 120; k++) f.schritt(SCHRITT, {}); assert.ok(!f.bahn);
   }
   console.log(`  Achterbahn: ${bahn.laenge.toFixed(0)} m, ${Math.min(...zeiten).toFixed(0)} bis ${Math.max(...zeiten).toFixed(0)} s`);
+});
+
+test('Jede Welt nennt nur vorhandene Oberflächen', () => {
+  for (const T of THEMEN) for (const m of Object.values(T.muster).flat()) assert.ok(NAMEN.includes(m), `${T.name}: ${m}`);
+  for (const T of THEMEN) for (const k of ['waende', 'dach', 'halle', 'turm', 'boden', 'asphalt', 'erde']) assert.ok(T.muster[k], `${T.name}: ${k}`);
+});
+test('Oberflächen sind nahtlos und lassen die Grundfarbe unverändert', () => {
+  for (const name of NAMEN) {
+    const d = kachelBild(name), N = KACHEL, wert = (x, y) => d[(y * N + x) * 4]; let mittel = 0, naht = 0, innen = 0;
+    for (let i = 0; i < d.length; i += 4) mittel += d[i]; mittel /= N * N; assert.ok(Math.abs(mittel - 127.5) < 6, `${name}: Helligkeit ${mittel.toFixed(0)}`);
+    // Sprung am Rand nicht größer als zwischen Nachbarn an den stärksten Stellen im Bild (Fugen)
+    for (const [a, b] of [[(i, k) => wert(k, i), 'quer'], [(i, k) => wert(i, k), 'hoch']]) {
+      const sprung = k => { let s = 0; for (let i = 0; i < N; i++) s += Math.abs(a(i, k) - a(i, (k + 1) % N)); return s / N; };
+      naht = sprung(N - 1); innen = Math.max(...Array.from({ length: N - 1 }, (_, k) => sprung(k))); assert.ok(naht <= innen * 1.15 + 1, `${name} ${b}: ${naht.toFixed(1)} gegen ${innen.toFixed(1)}`);
+    }
+  }
 });

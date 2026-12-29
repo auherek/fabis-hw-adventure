@@ -1,17 +1,18 @@
 // Sichtbare Landschaft nach einem Eintrag aus themen.js: Boden, Straßen, See, Pflanzen, Dorf, Himmel. Meldet Hindernisse an die Fahrphysik.
 import * as THREE from '../lib/three.module.js';
 import { RASTER, STRASSEN, RAMPEN, LOOPING, loopingSpur, SEE, MEER, ZELLE, bodenHoehe, abstandStrasse, rauschen, zufall, misch, weich } from './gelaende.js';
-import { FORMEN, verschmelze, eckig, box, rohr, kugel, kegel, klumpen, instanzen, kachel } from './formen.js';
+import { gestalt, verschmelze, eckig, box, rohr, kugel, kegel, klumpen, instanzen, kachel } from './formen.js';
 import { schmuecke } from './deko.js';
 import { abstandRunde } from './luft.js';
 import { FAELLT } from './baeume.js';
+import { bemustere } from './oberflaeche.js';
 
 const farbe = f => new THREE.Color(f);
 
 // ---------- Boden ----------
-function boden(F) {
+function boden(F, M) {
   const { N, hoehen, strassenAbstand, weltX } = RASTER, B = N + 1;
-  const pos = new Float32Array(B * B * 3), col = new Float32Array(B * B * 3), idx = new Uint32Array(N * N * 6);
+  const pos = new Float32Array(B * B * 3), col = new Float32Array(B * B * 3), idx = new Uint32Array(N * N * 6), steine = new Float32Array(B * B);
   const [wiese, hell, dunkel, fels, gipfel, ufer, saum] = ['wiese', 'hell', 'dunkel', 'fels', 'gipfel', 'ufer', 'saum'].map(k => farbe(F[k])), c = new THREE.Color();
   for (let k = 0; k < B; k++) for (let i = 0; i < B; i++) {
     const j = k * B + i, x = weltX(i), z = weltX(k), y = hoehen[j];
@@ -19,7 +20,7 @@ function boden(F) {
     const sx = hoehen[k * B + Math.min(N, i + 1)] - hoehen[k * B + Math.max(0, i - 1)], sz = hoehen[Math.min(N, k + 1) * B + i] - hoehen[Math.max(0, k - 1) * B + i];
     const steil = Math.hypot(sx, sz) / (2 * ZELLE), n = rauschen(x / 38, z / 38), m = rauschen(x / 7, z / 7);
     c.copy(wiese).lerp(n > 0 ? hell : dunkel, Math.min(1, Math.abs(n) * 1.5)).offsetHSL(0, 0, m * 0.025);
-    c.lerp(fels, weich(0.6, 0.95, steil + m * 0.1));
+    steine[j] = weich(0.6, 0.95, steil + m * 0.1); c.lerp(fels, steine[j]);
     c.lerp(gipfel, weich(F.gipfelAb, F.gipfelAb + 12, y + m * 6));
     c.lerp(ufer, weich(1.9, 0.9, y - SEE.y) * weich(SEE.r + 30, SEE.r + 12, Math.hypot(x - SEE.x, z - SEE.z)));
     c.lerp(saum, 0.6 * weich(2.2, 0, strassenAbstand[j]));
@@ -30,8 +31,9 @@ function boden(F) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g.setAttribute('fels', new THREE.BufferAttribute(steine, 1));
   g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeVertexNormals();
-  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }));
+  const m = new THREE.Mesh(g, bemustere(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), 'boden', M.boden));
   m.receiveShadow = true;
   return m;
 }
@@ -51,12 +53,17 @@ function strassenBild(art, F) {
     k.fillStyle = zwei; k.fillRect(0, 0, 14, 512); k.fillRect(242, 0, 14, 512);
     k.fillStyle = drei; k.fillRect(122, 0, 12, 270);
   } else {
+    if (!F.regenbogen) { // dunklere Fahrspuren, geflickte Stellen und feine Risse
+      for (const x of [36, 86, 142, 192]) { const v = k.createLinearGradient(x, 0, x + 30, 0); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(0.5, 'rgba(0,0,0,.13)'); v.addColorStop(1, 'rgba(0,0,0,0)'); k.fillStyle = v; k.fillRect(x, 0, 30, 512); }
+      k.fillStyle = 'rgba(0,0,0,.12)'; k.fillRect(150, 300, 58, 84);
+      k.strokeStyle = 'rgba(0,0,0,.2)'; k.lineWidth = 0.9; for (const [x, y] of [[40, 90], [200, 150], [70, 400]]) { k.beginPath(); k.moveTo(x, y); for (let i = 1; i < 9; i++) k.lineTo(x + i * 1.5 + (r() - 0.5) * 9, y + i * 11); k.stroke(); }
+    }
     k.fillStyle = zwei; k.fillRect(12, 0, 7, 512); k.fillRect(237, 0, 7, 512); k.fillRect(125, 0, 6, 270);
   }
   const t = new THREE.CanvasTexture(c); t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   return t;
 }
-function strassen(F) {
+function strassen(F, M) {
   const g = new THREE.Group();
   STRASSEN.forEach((s, nr) => {
     const Q = 6, pos = [], uv = [], idx = [], takt = Math.round(s.laenge / 14);
@@ -68,7 +75,7 @@ function strassen(F) {
     for (let i = 0; i < s.stellen.length - 1; i++) for (let j = 0; j < Q; j++) { const a = i * (Q + 1) + j, b = a + 1, c = a + Q + 1, d = c + 1; idx.push(a, b, c, b, d, c); }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
-    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: strassenBild(s.art, F), roughness: 0.95, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1 - (STRASSEN.length - nr), polygonOffsetUnits: -2 }));
+    const m = new THREE.Mesh(geo, bemustere(new THREE.MeshStandardMaterial({ map: strassenBild(s.art, F), roughness: 0.95, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1 - (STRASSEN.length - nr), polygonOffsetUnits: -2 }), 'strasse', [M[s.art] ?? 'glatt']));
     m.receiveShadow = true; g.add(m);
   });
   return g;
@@ -162,7 +169,7 @@ function bepflanzen(szene, hindernisse, belegt, liste) {
       if (radius && FAELLT[form]) { p.hoch = FAELLT[form]; hindernisse.dazu({ x, z, r: radius * s, oben: y + p.hoch * 0.8 * s, baum: p }); }
       else if (radius && radius * s > 0.3) hindernisse.dazu({ x, z, r: radius * s * (radius > 0.6 && s < 0.9 ? 0.8 : 1), oben: y + (radius > 0.6 ? 1 : 5) * s });
     }
-    plaetze.forEach((l, i) => instanzen(szene, verschmelze(FORMEN[form](farben?.[i])), l, !/blume|farn|seegras|schneehaufen/.test(form)));
+    plaetze.forEach((l, i) => instanzen(szene, gestalt(form, farben?.[i]), l, !/blume|farn|seegras|schneehaufen/.test(form)));
   }
 }
 
@@ -172,40 +179,44 @@ function giebel(b, t, y0, h) {
   const f = new THREE.Shape([new THREE.Vector2(-b / 2, 0), new THREE.Vector2(b / 2, 0), new THREE.Vector2(0, h)]);
   return new THREE.ExtrudeGeometry(f, { depth: t, bevelEnabled: false }).translate(0, y0, -t / 2);
 }
-function hausGeo({ b, t, h, wand, dach, scheiben = '#4c7f9e', kamin = true }) {
-  const g = [[box(b, h + 3, t, 0, (h - 3) / 2, 0), wand], [giebel(b, t, h, b * 0.42), wand], [box(b + 0.2, 0.5, t + 0.2, 0, 0.2, 0), '#8c8478']];
+/** Jede Scheibe spiegelt ein wenig anders. */
+const tonung = (f, saat) => farbe(f).multiplyScalar(0.8 + 0.45 * Math.abs(Math.sin(saat * 12.9) * 43.7 % 1));
+function hausGeo({ b, t, h, wand, dach, scheiben = '#4c7f9e', kamin = true, muster: [mw, md] = [] }) {
+  const g = [[box(b, h + 3, t, 0, (h - 3) / 2, 0), wand, mw], [giebel(b, t, h, b * 0.42), wand, mw], [box(b + 0.2, 0.7, t + 0.2, 0, 0.2, 0), '#8c8478', 'stein']];
   const L = Math.hypot(b / 2, b * 0.42) + 0.7, wi = Math.atan2(b * 0.42, b / 2);
-  for (const s of [-1, 1]) g.push([new THREE.BoxGeometry(L, 0.28, t + 1.2).translate(s * L / 2, 0, 0).rotateZ(-s * wi).translate(0, h + b * 0.42 + 0.12, 0), dach]);
+  for (const s of [-1, 1]) g.push([new THREE.BoxGeometry(L, 0.28, t + 1.2).translate(s * L / 2, 0, 0).rotateZ(-s * wi).translate(0, h + b * 0.42 + 0.12, 0), dach, md]);
   // Vorderseite zeigt nach +z
-  g.push([box(1.3, 2.3, 0.14, 0, 1.4, t / 2), '#7b4a2a'], [box(1.7, 2.6, 0.08, 0, 1.45, t / 2), '#fbf7ea']);
-  const fenster = (x, y, z, quer) => { g.push([quer ? box(0.1, 1.4, 1.5, x, y, z) : box(1.5, 1.4, 0.1, x, y, z), '#fbf7ea'], [quer ? box(0.16, 1.1, 1.2, x, y, z) : box(1.2, 1.1, 0.16, x, y, z), scheiben]); };
+  g.push([box(1.3, 2.3, 0.14, 0, 1.4, t / 2), '#7b4a2a', 'bretter'], [box(1.7, 2.6, 0.08, 0, 1.45, t / 2), '#fbf7ea'], [kugel(0.07, 0.45, 1.4, t / 2 + 0.1, 6), '#e0b84a']);
+  const fenster = (x, y, z, quer) => { g.push([quer ? box(0.1, 1.4, 1.5, x, y, z) : box(1.5, 1.4, 0.1, x, y, z), '#fbf7ea'], [quer ? box(0.16, 1.1, 1.2, x, y, z) : box(1.2, 1.1, 0.16, x, y, z), tonung(scheiben, x + y + z), 'glas'],
+    // Fensterkreuz und Fensterbank
+    [quer ? box(0.2, 1.1, 0.07, x, y, z) : box(0.07, 1.1, 0.2, x, y, z), '#fbf7ea'], [quer ? box(0.2, 0.07, 1.2, x, y + 0.12, z) : box(1.2, 0.07, 0.2, x, y + 0.12, z), '#fbf7ea'], [quer ? box(0.44, 0.1, 1.7, x, y - 0.74, z) : box(1.7, 0.1, 0.44, x, y - 0.74, z), '#b9b2a4', 'putz']); };
   for (const z of [t / 2, -t / 2]) for (const x of [-b * 0.32, b * 0.32]) for (let y = 2; y < h - 0.6; y += 2.9) fenster(x, y, z);
   for (const x of [b / 2, -b / 2]) for (const z of [-t * 0.25, t * 0.25]) fenster(x, 2, z, true);
-  if (kamin) g.push([box(0.8, 2.6, 0.8, b * 0.24, h + b * 0.36, -t * 0.2), '#a4553c']);
+  if (kamin) g.push([box(0.8, 2.6, 0.8, b * 0.24, h + b * 0.36, -t * 0.2), '#a4553c', 'ziegel'], [box(1, 0.18, 1, b * 0.24, h + b * 0.36 + 1.3, -t * 0.2), '#8c8478', 'putz']);
   return g;
 }
 /** Haus mit flachem Dach; zier bestimmt den Aufbau. */
-function flachGeo({ b, t, h, wand, dach, scheiben, zier }) {
-  const g = [[box(b, h + 3, t, 0, (h - 3) / 2, 0), wand], [box(b + 0.2, 0.5, t + 0.2, 0, 0.2, 0), '#8c8478'], [box(b + 0.3, 0.35, t + 0.3, 0, h + 0.12, 0), dach]];
+function flachGeo({ b, t, h, wand, dach, scheiben, zier, muster: [mw, md] = [] }) {
+  const g = [[box(b, h + 3, t, 0, (h - 3) / 2, 0), wand, mw], [box(b + 0.2, 0.7, t + 0.2, 0, 0.2, 0), '#8c8478', 'stein'], [box(b + 0.3, 0.35, t + 0.3, 0, h + 0.12, 0), dach, md]];
   g.push([box(1.8, 2.5, 0.12, 0, 1.45, t / 2), dach], [box(1.4, 2.2, 0.18, 0, 1.4, t / 2), scheiben]);
   const nx = Math.max(2, Math.round(b / 2.6)), nz = Math.max(2, Math.round(t / 2.6));
   for (let y = 2, k = 0; y < h - 0.8; y += 2.9, k++) {
-    for (const s of [1, -1]) for (let i = 0; i < nx; i++) { const x = ((i + 0.5) / nx - 0.5) * b; if (k || s < 0 || Math.abs(x) > 1.8) g.push([box(b / nx * 0.6, 1.5, 0.14, x, y, s * t / 2), scheiben]); }
-    for (const s of [1, -1]) for (let i = 0; i < nz; i++) g.push([box(0.14, 1.5, t / nz * 0.6, s * b / 2, y, ((i + 0.5) / nz - 0.5) * t), scheiben]);
+    for (const s of [1, -1]) for (let i = 0; i < nx; i++) { const x = ((i + 0.5) / nx - 0.5) * b; if (k || s < 0 || Math.abs(x) > 1.8) g.push([box(b / nx * 0.6, 1.5, 0.14, x, y, s * t / 2), tonung(scheiben, x + y + s), 'glas']); }
+    for (const s of [1, -1]) for (let i = 0; i < nz; i++) g.push([box(0.14, 1.5, t / nz * 0.6, s * b / 2, y, ((i + 0.5) / nz - 0.5) * t), tonung(scheiben, i + y * 1.3 + s), 'glas']);
   }
   const ecken = [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([x, z]) => [x * b / 2, z * t / 2]);
-  if (zier === 'technik') g.push([box(b * 0.3, 1.6, t * 0.3, b * 0.18, h + 0.9, -t * 0.15), '#9aa2aa'], [rohr(0.06, 0.1, 4, -b * 0.25, h + 2, t * 0.1, 5), '#d23a2e']);
+  if (zier === 'technik') g.push([box(b * 0.3, 1.6, t * 0.3, b * 0.18, h + 0.9, -t * 0.15), '#9aa2aa', 'blech'], [rohr(0.06, 0.1, 4, -b * 0.25, h + 2, t * 0.1, 5), '#d23a2e']);
   if (zier === 'kuppel') g.push([kugel(Math.min(b, t) * 0.36, 0, h + 0.2, 0, 16).scale(1, 1, 1), scheiben], [rohr(0.05, 0.08, 2.4, b * 0.38, h + 1.2, t * 0.3, 5), '#ffffff'], [kugel(0.25, b * 0.38, h + 2.5, t * 0.3, 7), '#ff5bd0']);
-  if (zier === 'zinnen') for (const [x, z] of ecken) g.push([box(1, 1.1, 1, x * 0.92, h + 0.7, z * 0.92), wand]);
+  if (zier === 'zinnen') for (const [x, z] of ecken) g.push([box(1, 1.1, 1, x * 0.92, h + 0.7, z * 0.92), wand, mw]);
   if (zier === 'zinnen') g.push([new THREE.SphereGeometry(Math.min(b, t) * 0.25, 14, 8, 0, 7, 0, Math.PI / 2).translate(0, h + 0.25, 0), dach]);
-  if (zier === 'saeulen') { for (let i = 0; i < 4; i++) g.push([rohr(0.32, 0.38, h, ((i + 0.5) / 4 - 0.5) * b * 1.15, h / 2, t / 2 + 0.9, 9), '#f4efdf']); g.push([box(b + 0.8, 0.6, 2.4, 0, h + 0.2, t / 2 + 0.3), dach], [giebel(b + 0.6, t + 1.6, h + 0.4, b * 0.18), dach]); }
+  if (zier === 'saeulen') { for (let i = 0; i < 4; i++) g.push([rohr(0.32, 0.38, h, ((i + 0.5) / 4 - 0.5) * b * 1.15, h / 2, t / 2 + 0.9, 9), '#f4efdf', 'putz']); g.push([box(b + 0.8, 0.6, 2.4, 0, h + 0.2, t / 2 + 0.3), dach, md], [giebel(b + 0.6, t + 1.6, h + 0.4, b * 0.18), dach, md]); }
   if (zier === 'noppen') for (let i = 0; i < 3; i++) for (let k = 0; k < 3; k++) g.push([rohr(0.95, 0.95, 0.7, (i - 1) * b / 3, h + 0.6, (k - 1) * t / 3, 14), dach]);
-  if (zier === 'tuerme') for (const [x, z] of ecken) g.push([rohr(0.9, 0.9, h + 5, x, (h + 1) / 2, z, 10), wand], [kegel(1.35, 2.8, h + 4.3, x, z, 10), dach]);
+  if (zier === 'tuerme') for (const [x, z] of ecken) g.push([rohr(0.9, 0.9, h + 5, x, (h + 1) / 2, z, 10), wand, mw], [kegel(1.35, 2.8, h + 4.3, x, z, 10), dach, md]);
   return g;
 }
 /** Turm auf dem Hügel mit Aufbau je nach Welt. */
-function turmGeo({ wand, dach, rotor, streifen }) {
-  const g = [[rohr(2.4, 3.8, 14, 0, 5, 0, 10), wand], [kegel(3, 3, 13.4), dach], [box(1.4, 2.4, 0.4, 0, 1.2, 3.6), rotor === 'rakete' ? '#2d7be0' : '#7b4a2a']];
+function turmGeo({ wand, dach, rotor, streifen }, [mw, md] = []) {
+  const g = [[rohr(2.4, 3.8, 14, 0, 5, 0, 10), wand, mw], [kegel(3, 3, 13.4), dach, md], [box(1.4, 2.4, 0.4, 0, 1.2, 3.6), rotor === 'rakete' ? '#2d7be0' : '#7b4a2a']];
   if (rotor === 'rakete') g.push([kegel(2.5, 4, 14, 0, 0, 14), dach], ...[0, 1, 2, 3].map(i => [box(0.35, 5, 2.6).translate(0, 1.5, 4.2).rotateY(Math.PI / 4 + i * Math.PI / 2), dach]), [kugel(0.95, 0, 8.4, 2.4, 14), '#2d7be0']);
   else g.push([box(0.9, 0.9, 0.3, 0, 7, 2.95), '#4c7f9e']);
   if (rotor === 'kugel') g.push([kugel(4, 0, 12.5, 0, 16).scale(1, 0.7, 1).translate(0, 3.75, 0), '#aebac4'], [rohr(0.15, 0.4, 12, 0, 20, 0, 6), dach]);
@@ -236,7 +247,7 @@ function dorf(szene, hindernisse, belegt, T) {
       if (D.strassen && !freieBahn(x, z, b * 0.7)) continue;
       if (h > 9 && abstandRunde(x, z) < 20) h = 9;                    // Platz für die Himmelsrunde
       const w = Math.atan2(q.dz * seite, -q.dx * seite);              // Tür zur Straße
-      const plan = { b, t, h, wand: D.waende[nr % D.waende.length], dach: D.daecher[Math.floor(r() * D.daecher.length)], scheiben: D.scheiben, zier: D.zier };
+      const plan = { b, t, h, wand: D.waende[nr % D.waende.length], dach: D.daecher[Math.floor(r() * D.daecher.length)], scheiben: D.scheiben, zier: D.zier, muster: [T.muster.waende[nr % T.muster.waende.length], T.muster.dach] };
       const flach = D.art === 'flach';
       stelle(verschmelze(flach ? flachGeo(plan) : hausGeo(plan)), x, z, w, b / 2, t / 2, h + (flach ? 1 : 3), { ...plan, first: flach ? 0 : b * 0.42, fenster: D.scheiben ?? '#4c7f9e', name: D.name }); nr++;
     }
@@ -244,14 +255,14 @@ function dorf(szene, hindernisse, belegt, T) {
   const haupt = STRASSEN[1].stellen, mitte = haupt.reduce((a, q, i) => Math.hypot(q.x, q.z) < Math.hypot(haupt[a].x, haupt[a].z) ? i : a, 0);
   zeile(haupt, mitte - 42, mitte + 42, 11);
   // Halle am Feldweg
-  const H = T.halle, f = STRASSEN[2].stellen[62], sx = f.x + f.dz * 17, sz = f.z - f.dx * 17;
-  const tor = [[box(4.4, 4.4, 0.16, 0, 2.4, 8), '#fbf7ea'], [box(4, 4.1, 0.2, 0, 2.3, 8), farbe(H.wand).multiplyScalar(0.55)], ...[-1, 1].map(s => [new THREE.BoxGeometry(5.4, 0.3, 0.1).rotateZ(s * 0.78).translate(0, 2.3, 8.12), '#fbf7ea'])];
-  const halle = () => stelle(verschmelze([[box(11, 8.5, 16, 0, 1.25, 0), H.wand], [giebel(11, 16, 5.5, 4), H.wand], ...[-1, 1].map(s => [new THREE.BoxGeometry(7.4, 0.3, 17).translate(s * 3.7, 0, 0).rotateZ(-s * Math.atan2(4, 5.5)).translate(0, 9.65, 0), H.dach]), ...tor]), sx, sz, Math.atan2(-f.dz, f.dx), 5.5, 8, 9, { h: 5.5, first: 4, wand: H.wand, dach: H.dach, name: H.name });
+  const H = T.halle, [hw, hd] = T.muster.halle, f = STRASSEN[2].stellen[62], sx = f.x + f.dz * 17, sz = f.z - f.dx * 17;
+  const tor = [[box(4.4, 4.4, 0.16, 0, 2.4, 8), '#fbf7ea'], [box(4, 4.1, 0.2, 0, 2.3, 8), farbe(H.wand).multiplyScalar(0.55), 'bretter'], ...[-1, 1].map(s => [new THREE.BoxGeometry(5.4, 0.3, 0.1).rotateZ(s * 0.78).translate(0, 2.3, 8.12), '#fbf7ea'])];
+  const halle = () => stelle(verschmelze([[box(11, 8.5, 16, 0, 1.25, 0), H.wand, hw], [giebel(11, 16, 5.5, 4), H.wand, hw], ...[-1, 1].map(s => [new THREE.BoxGeometry(7.4, 0.3, 17).translate(s * 3.7, 0, 0).rotateZ(-s * Math.atan2(4, 5.5)).translate(0, 9.65, 0), H.dach, hd]), ...tor]), sx, sz, Math.atan2(-f.dz, f.dx), 5.5, 8, 9, { h: 5.5, first: 4, wand: H.wand, dach: H.dach, name: H.name });
   belegt.push({ x: sx, z: sz, r: 10 }, { x: 95, z: 62, r: 6 });
   for (const [n, takt] of D.strassen ?? []) { const s = STRASSEN[n].stellen; zeile(s, 12, s.length - 12, takt); }
   halle();
   // Turm auf dem Hügel
-  const M = T.turm, turm = stelle(verschmelze(turmGeo(M)), 95, 62, 3.6, 2.9, 2.9, 14, { rund: true, h: 12, wand: M.wand, dach: M.dach, rotor: M.rotor, name: M.name });
+  const M = T.turm, turm = stelle(verschmelze(turmGeo(M, T.muster.turm)), 95, 62, 3.6, 2.9, 2.9, 14, { rund: true, h: 12, wand: M.wand, dach: M.dach, rotor: M.rotor, name: M.name });
   if (!ROTOR[M.rotor]) return { bauten };
   const fluegel = new THREE.Mesh(verschmelze(ROTOR[M.rotor]()), stoff);
   fluegel.position.set(0, 10.6, 3.6); fluegel.castShadow = true; turm.add(fluegel);
@@ -268,7 +279,7 @@ function reihe(szene, [form, takt, neben, ab = 95, farben], belegt) {
       if (abstandStrasse(x, z) > 0.7 && Math.hypot(x, z) > ab && !belegt.some(b => Math.hypot(b.x - x, b.z - z) < b.r * 0.8)) p[nr++ % p.length].push({ x, y: bodenHoehe(x, z), z, w: Math.atan2(q.dx, q.dz) + (v > 0 ? 0 : Math.PI) });
     }
   });
-  p.forEach((l, i) => instanzen(szene, verschmelze(FORMEN[form](farben?.[i])), l));
+  p.forEach((l, i) => instanzen(szene, gestalt(form, farben?.[i]), l));
 }
 
 // ---------- Himmel ----------
@@ -309,7 +320,7 @@ export function umgebung(renderer) {
 /** Baut die Welt T in die Gruppe szene. Vorher muss praege(T.relief) das Gelände geformt haben. */
 export function baueWelt(szene, hindernisse, T, bahn) {
   const belegt = [];
-  szene.add(boden(T.boden), strassen(T.strasse), rampen(), looping(hindernisse, T.strasse.bahn));
+  szene.add(boden(T.boden, T.muster), strassen(T.strasse, T.muster), rampen(), looping(hindernisse, T.strasse.bahn));
   const { fluegel, bauten } = dorf(szene, hindernisse, belegt, T), { kuppel, wolken } = himmel(szene, T);
   const bewegt = schmuecke({ szene, hindernisse, belegt, kuppel, bahn, frei: freieBahn }, T);
   bepflanzen(szene, hindernisse, belegt, T.pflanzen);
@@ -321,7 +332,7 @@ export function baueWelt(szene, hindernisse, T, bahn) {
   if (!S.eis && T.umwelt.see !== 'heiss') {
     const r = zufall(57), l = [[], [], []];
     for (let i = 0; i < 110; i++) { const a = r() * 6.3, d = Math.sqrt(r()) * SEE.r * 0.72, x = SEE.x + Math.sin(a) * d, z = SEE.z + Math.cos(a) * d, y = bodenHoehe(x, z); if (y < SEE.y - 3) l[i % 4 === 0 ? 1 : i % 9 === 1 ? 2 : 0].push({ x, y: y - 0.1, z, w: a * 7, s: 0.6 + r() * 0.7 }); }
-    [['seegras', '#2f9a58'], ['koralle', '#ff6f61'], ['stein', '#7d929a']].forEach(([n, f], i) => instanzen(szene, verschmelze(FORMEN[n](f)), l[i], false));
+    [['seegras', '#2f9a58'], ['koralle', '#ff6f61'], ['stein', '#7d929a']].forEach(([n, f], i) => instanzen(szene, gestalt(n, f), l[i], false));
   }
   const klar = see.material.opacity; let nass = false;
   return {

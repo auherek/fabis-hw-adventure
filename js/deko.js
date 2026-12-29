@@ -38,10 +38,13 @@ function platz(r, radius, belegt, frei, { weit = [70, 330], runde = false } = {}
   }
   return null;
 }
+/** Gibt allen Teilen dasselbe Muster, oder je Farbe ein anderes: { '#farbe': 'holz' }. */
+const mit = (teile, muster) => teile.map(([g, f, m]) => [g, f, m ?? (typeof muster === 'string' ? muster : muster[f])]);
 const netz = (szene, teile, p, w = 0, s = 1, flach = true, beidseitig = false) => {
   const m = new THREE.Mesh(verschmelze(teile), eckig(flach)); if (beidseitig) m.material.side = THREE.DoubleSide; m.position.set(p.x, p.y, p.z); m.rotation.y = w; m.scale.setScalar(s); m.castShadow = m.receiveShadow = true; szene.add(m); return m;
 };
 
+const HOLZ = { '#7d5030': 'holz', '#5c3c28': 'holz', '#6d4a30': 'holz', '#fff6e0': 'stoff', '#2a2c38': 'stoff' };
 /** Piratenschiff, Bug nach +z, Wasserlinie bei y = 0. */
 const schiff = (holz, segel) => {
   const f = new THREE.Shape([[-2.6, -9], [2.6, -9], [3.4, -2], [3, 5], [0, 11], [-3, 5], [-3.4, -2]].map(([x, z]) => new THREE.Vector2(x, z))), rumpf = (h, y, g) => new THREE.ExtrudeGeometry(f, { depth: h, bevelEnabled: false }).applyMatrix4(new THREE.Matrix4().makeBasis(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, -1, 0))).scale(g, 1, g).translate(0, y + h, 0);
@@ -78,7 +81,7 @@ const DEKO = {
       const w = r() * 3, teile = [], n = Math.round(h / 1.6);
       for (let i = 0; i < n; i++) { const b = R * 1.4 * (1 - i / n); teile.push([box(b, h / n + 0.02, b, 0, (i + 0.5) * h / n, 0), i > n - 3 ? '#fff0c0' : i % 2 ? '#dcae66' : '#e6bc78']); }
       teile.push([box(R * 1.4, 6, R * 1.4, 0, -3, 0), '#dcae66'], [box(3.4, 4.4, 0.6, 0, 2.2, R * 0.7), '#5a3d22']);
-      netz(szene, teile, p, w); hindernisse.dazu({ x: p.x, z: p.z, w, hx: R * 0.7, hz: R * 0.7, oben: p.y + h * 0.75 });
+      netz(szene, mit(teile, 'stein'), p, w); hindernisse.dazu({ x: p.x, z: p.z, w, hx: R * 0.7, hz: R * 0.7, oben: p.y + h * 0.75 });
     }
   },
   kamele: ({ szene, hindernisse, belegt, frei }) => {
@@ -105,7 +108,7 @@ const DEKO = {
     const r = zufall(4), R = 34, p = platz(r, R, belegt, frei, { runde: true, weit: [40, 340] }) ?? platz(r, R * 0.7, belegt, frei); if (!p) return;
     const s = belegt.at(-1).r / R, H = 40 * s, g = new THREE.CylinderGeometry(9 * s, R * s, H + 6, 18, 6, true).translate(0, H / 2 - 3, 0), a = g.attributes.position;
     for (let i = 0; i < a.count; i++) { const w = Math.atan2(a.getX(i), a.getZ(i)), k = 1 + 0.07 * Math.sin(w * 5) + 0.04 * Math.sin(w * 9 + a.getY(i)); a.setX(i, a.getX(i) * k); a.setZ(i, a.getZ(i) * k); }
-    g.computeVertexNormals(); netz(szene, [[g, '#5a4036']], p).material.side = THREE.DoubleSide;
+    g.computeVertexNormals(); netz(szene, [[g, '#5a4036', 'fels']], p).material.side = THREE.DoubleSide;
     const glut = new THREE.MeshStandardMaterial({ color: '#e03204', emissive: '#ff3a00', emissiveIntensity: 0.45, roughness: 0.6 });
     const lava = new THREE.Mesh(new THREE.CircleGeometry(9.6 * s, 20).rotateX(-Math.PI / 2), glut); lava.position.set(p.x, p.y + H - 1.5, p.z); szene.add(lava);
     for (const w of [0.5, 2.4, 4.4]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(1.1 * s, 2.6 * s, H * 0.75, 6).scale(1, 1, 0.35), glut); m.position.set(p.x + Math.sin(w) * 18.5 * s, p.y + H * 0.62, p.z + Math.cos(w) * 18.5 * s); m.rotation.set(-Math.atan2(25 * s, H + 6), w, 0, 'YXZ'); szene.add(m); }
@@ -145,8 +148,8 @@ const DEKO = {
     for (const f of ['#b9793f', '#d9a05c', '#8a5a34', '#e6a9b8', '#c08a54']) {
       const p = platz(r, 9, belegt, frei, { runde: true }) ; if (!p) continue;
       const hell = '#f3dcb4';
-      netz(szene, [[ellipse(5, 6, 4.4, 0, 5.5, 0, 18), f], [ellipse(3.4, 4.2, 1.4, 0, 5.3, 3.4, 16), hell], [ellipse(4, 3.7, 3.6, 0, 13.6, 0.3, 18), f], [ellipse(1.8, 1.4, 1.3, 0, 12.7, 3.5, 12), hell], [ellipse(0.6, 0.45, 0.4, 0, 13.3, 4.7), '#2a1c14'],
-        ...[1, -1].flatMap(s => [[ellipse(1.5, 1.5, 0.8, s * 3.1, 16.8, 0.2, 12), f], [ellipse(0.9, 0.9, 0.5, s * 3.1, 16.8, 0.75, 10), hell], [ellipse(0.45, 0.5, 0.3, s * 1.4, 14.4, 3.6), '#2a1c14'], [ellipse(1.5, 3.3, 1.6, 0, 0, 0, 12).rotateZ(s * 0.6).translate(s * 5.4, 7.4, 1), f], [ellipse(2, 1.9, 3.6, s * 3, 1.7, 4, 12), f], [ellipse(1.3, 1.3, 0.5, s * 3, 1.9, 7.4, 12), hell]])], p, r() * 6, 1, false);
+      netz(szene, mit([[ellipse(5, 6, 4.4, 0, 5.5, 0, 18), f], [ellipse(3.4, 4.2, 1.4, 0, 5.3, 3.4, 16), hell], [ellipse(4, 3.7, 3.6, 0, 13.6, 0.3, 18), f], [ellipse(1.8, 1.4, 1.3, 0, 12.7, 3.5, 12), hell], [ellipse(0.6, 0.45, 0.4, 0, 13.3, 4.7), '#2a1c14'],
+        ...[1, -1].flatMap(s => [[ellipse(1.5, 1.5, 0.8, s * 3.1, 16.8, 0.2, 12), f], [ellipse(0.9, 0.9, 0.5, s * 3.1, 16.8, 0.75, 10), hell], [ellipse(0.45, 0.5, 0.3, s * 1.4, 14.4, 3.6), '#2a1c14'], [ellipse(1.5, 3.3, 1.6, 0, 0, 0, 12).rotateZ(s * 0.6).translate(s * 5.4, 7.4, 1), f], [ellipse(2, 1.9, 3.6, s * 3, 1.7, 4, 12), f], [ellipse(1.3, 1.3, 0.5, s * 3, 1.9, 7.4, 12), hell]])], { [f]: 'stoff', [hell]: 'stoff' }), p, r() * 6, 1, false);
       hindernisse.dazu({ x: p.x, z: p.z, r: 7, oben: p.y + 16 });
     }
   },
@@ -156,16 +159,16 @@ const DEKO = {
       const p = platz(r, 6, belegt, frei, { runde: true }); if (!p) continue;
       const w = r() * 3, teile = []; let i = n;
       for (const [x, y, d] of [[-3.1, 2.6, 0.1], [3.1, 2.6, -0.15], [0, 8, 0.2], ...(n % 2 ? [[0.3, 13.4, -0.1]] : [])]) { const f = F[i++ % 5]; teile.push([box(5.4, 5.4, 5.4, 0, 0, 0).rotateY(d).translate(x, y, 0), f], ...[0, 1, 2, 3].map(k => [box(3.6, 3.6, 0.2, 0, 0, 2.72).rotateY(k * Math.PI / 2 + d).translate(x, y, 0), '#fff4dc']), ...[0, 1, 2, 3].map(k => [ellipse(1.1, 1.1, 0.2, 0, 0, 2.8, 10).rotateY(k * Math.PI / 2 + d).translate(x, y, 0), f])); }
-      netz(szene, teile, p, w); hindernisse.dazu({ x: p.x, z: p.z, w, hx: 5.8, hz: 2.8, oben: p.y + 9 });
+      netz(szene, mit(teile, 'bretter'), p, w); hindernisse.dazu({ x: p.x, z: p.z, w, hx: 5.8, hz: 2.8, oben: p.y + 9 });
     }
   },
   piratenschiffe: ({ szene }) => {
-    const l = [0, 1, 2, 3].map(i => ({ m: netz(szene, schiff(i % 2 ? '#7d5030' : '#5c3c28', i % 2 ? '#fff6e0' : '#2a2c38'), { x: 0, y: 0, z: 0 }, 0, 2.2, false, true), a: i * 1.6, R: 500 + (i % 2) * 40 }));
+    const l = [0, 1, 2, 3].map(i => ({ m: netz(szene, mit(schiff(i % 2 ? '#7d5030' : '#5c3c28', i % 2 ? '#fff6e0' : '#2a2c38'), HOLZ), { x: 0, y: 0, z: 0 }, 0, 2.2, false, true), a: i * 1.6, R: 500 + (i % 2) * 40 }));
     return (dt, zeit) => l.forEach(({ m, a, R }, i) => { const w = a + zeit * 0.008; m.position.set(Math.sin(w) * R, MEER.y + 0.5 + Math.sin(zeit * 0.7 + i) * 0.7, Math.cos(w) * R); m.rotation.set(Math.sin(zeit * 0.5 + i) * 0.03, w + Math.PI / 2, Math.sin(zeit * 0.6 + i * 2) * 0.05); });
   },
   wrack: ({ szene, hindernisse, belegt, frei }) => {
     const p = platz(zufall(19), 14, belegt, frei, { runde: true }); if (!p) return;
-    const m = netz(szene, schiff('#6d4a30', '#fff6e0'), p, 0.7, 1.15, false, true); m.rotation.z = 0.16; m.position.y += 1; hindernisse.dazu({ x: p.x, z: p.z, w: 0.7, hx: 4.6, hz: 11.5, oben: p.y + 7 });
+    const m = netz(szene, mit(schiff('#6d4a30', '#fff6e0'), HOLZ), p, 0.7, 1.15, false, true); m.rotation.z = 0.16; m.position.y += 1; hindernisse.dazu({ x: p.x, z: p.z, w: 0.7, hx: 4.6, hz: 11.5, oben: p.y + 7 });
   },
   achterbahn: ({ szene, hindernisse, belegt, bahn }) => {
     const { runde } = bahn, T = runde.lagen.length, v = a => new THREE.Vector3(...a), hilf = new THREE.Object3D(), matrix = new THREE.Matrix4();

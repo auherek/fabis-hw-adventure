@@ -60,6 +60,7 @@ Häuser: Wer gegen ein Haus, die Scheune oder die Windmühle fährt, macht Risse
 - js/sammeln.js: Plätze, Vorrat und Nachwachsen der Sammelstücke (nur Rechnung)
 - js/luft.js: Himmelsrunde mit Ringen, Wolken und Ballons (nur Rechnung)
 - js/talente.js: Name, Dauer und Ladezeit der Talente
+- js/muster.js: Oberflächen wie Ziegel, Holz, Gras (berechnet); js/oberflaeche.js bringt sie auf die Körper
 - js/baeume.js: umfallende Bäume (nur Rechnung)
 - js/tauchen.js: Luftblasen im See; js/bahn.js: Verlauf der Achterbahn (beides nur Rechnung)
 - js/haeuser.js: Schaden, Risse und Trümmer der Häuser (nur Rechnung), js/abriss.js zeichnet sie

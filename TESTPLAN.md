@@ -67,6 +67,8 @@ Was die Automatik nicht sieht. Der Reihe nach abhaken, Abweichungen unten unter 
 - [ ] 2.2.28 Ich-Sicht (Kamera viermal wechseln): Lenkrad dreht richtig herum, niemandem wird schwindlig
 
 - [ ] 2.2.29 Talent jedes Autos mit E und (T, H) mit dem runden Knopf auslösen: Wirkung ist verständlich, der Ring zeigt Dauer und Aufladen
+- [ ] 2.2.30 In jeder Welt dicht an ein Haus fahren: Muster ist scharf, nicht verzerrt und flimmert beim Fahren nicht
+- [ ] 2.2.31 (T, H) Laden dauert nicht störend länger, das Fahren bleibt flüssig
 
 ### 2.3 Anzeige und Ton
 

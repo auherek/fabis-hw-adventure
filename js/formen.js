@@ -1,23 +1,37 @@
 // Bausteine der Landschaft: Pflanzen, Steine, Laternen und andere kleine Körper, die vielfach gezeichnet werden.
 import * as THREE from '../lib/three.module.js';
 import { rauschen } from './gelaende.js';
+import { MUSTER, NUMMER } from './muster.js';
+import { bemustere } from './oberflaeche.js';
 
-/** Mehrere einfarbige Körper [Geometrie, Farbe] zu einem Netz mit Eckfarben zusammenfassen. */
+/**
+ * Mehrere einfarbige Körper [Geometrie, Farbe, Muster] zu einem Netz mit Eckfarben zusammenfassen.
+ * Das Muster (Name aus muster.js, ohne Angabe glatt) wird in Metern aufgelegt: quer waagerecht, hoch die Fläche hinauf, auch auf Dachschrägen.
+ */
 export function verschmelze(teile) {
-  const pos = [], nor = [], col = [], c = new THREE.Color();
-  for (const [geo, f] of teile) {
+  const pos = [], nor = [], col = [], mus = [], c = new THREE.Color(), [A, B, C, q, h] = Array.from({ length: 5 }, () => new THREE.Vector3());
+  for (const [geo, f, muster = 'glatt'] of teile) {
     const g = geo.index ? geo.toNonIndexed() : geo, p = g.attributes.position.array, n = g.attributes.normal.array;
     c.set(f);
     for (let i = 0; i < p.length; i++) { pos.push(p[i]); nor.push(n[i]); }
     for (let i = 0; i < p.length; i += 3) col.push(c.r, c.g, c.b);
+    const nr = NUMMER[muster], gross = MUSTER[muster].gross;
+    for (let i = 0; i < p.length; i += 9) {
+      if (!nr) { mus.push(0, 0, 0, 0, 0, 0, 0, 0, 0); continue; }
+      A.fromArray(p, i); B.fromArray(p, i + 3); C.fromArray(p, i + 6); q.subVectors(B, A); h.subVectors(C, A).cross(q).negate().normalize();     // h = Flächennormale
+      if (Math.abs(h.y) > 0.98) q.set(1, 0, 0); else q.set(h.z, 0, -h.x).normalize();
+      h.cross(q);
+      for (const e of [A, B, C]) mus.push(e.dot(q) / gross, e.dot(h) / gross, nr);
+    }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('muster', new THREE.Float32BufferAttribute(mus, 3));
   return g;
 }
-export const eckig = (flach = true) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: flach });
+export const eckig = (flach = true) => bemustere(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: flach }));
 export const box = (w, h, d, x = 0, y = 0, z = 0) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
 export const rohr = (oben, unten, h, x = 0, y = 0, z = 0, n = 8) => new THREE.CylinderGeometry(oben, unten, h, n).translate(x, y, z);
 export const kugel = (r, x = 0, y = 0, z = 0, n = 10) => new THREE.SphereGeometry(r, n, Math.ceil(n * 0.7)).translate(x, y, z);
@@ -91,6 +105,11 @@ export const FORMEN = {
   zuckerstange: () => [...Array.from({ length: 8 }, (_, i) => [rohr(0.2, 0.2, 0.45, 0, 0.22 + i * 0.45, 0, 9), i % 2 ? '#e8324c' : '#ffffff']), ...Array.from({ length: 6 }, (_, i) => { const a = Math.PI - (i + 0.5) * Math.PI / 5; return [rohr(0.2, 0.2, 0.5, 0, 0, 0, 9).rotateZ(a - Math.PI).translate(0.7 + Math.cos(a) * 0.7, 3.6 + Math.sin(a) * 0.7, 0), i % 2 ? '#e8324c' : '#ffffff']; })],
   gummi: (f = '#ff5a6e') => [[new THREE.SphereGeometry(1, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 1.25, 1), f], ...rund(9).map((a, i) => [box(0.09, 0.09, 0.09, Math.sin(a) * 0.86, 0.45 + (i % 3) * 0.2, Math.cos(a) * 0.86), '#ffffff'])],
 };
+
+// Muster je Form: [erster Teil (meist der Stamm), alle übrigen]
+const HAUT = { tanne: ['rinde', 'nadeln'], schneetanne: ['rinde', 'nadeln'], laub: ['rinde', 'laub'], busch: ['laub', 'laub'], stein: ['fels'], kiste: ['bretter'], klotz: ['bretter'], kahlbaum: ['rinde', 'rinde'], palme: ['rinde', 'rinde'], fass: ['bretter', 'bretter'], truhe: ['bretter', 'bretter'], grabstein: ['stein', 'putz'], kaktus: ['rinde', 'rinde'], koralle: ['lehm', 'lehm'], schneehaufen: ['schnee', 'schnee'], schneemann: ['schnee'], ballen: ['schnee', 'schnee'] };
+/** Pflanze oder Gegenstand aus FORMEN mit passender Oberfläche. */
+export const gestalt = (form, farbe) => verschmelze(FORMEN[form](farbe).map(([g, f, m], i) => [g, f, m ?? HAUT[form]?.[Math.min(i, 1)]]));
 
 /** Gleiche Körper vielfach zeichnen; in Kacheln, damit alles außerhalb des Bildes wegfällt. */
 export function instanzen(szene, geo, plaetze, schatten = true) {
