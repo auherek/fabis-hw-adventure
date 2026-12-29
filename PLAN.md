@@ -87,6 +87,7 @@ Straßennetz, Rampen und Looping sind in allen Welten gleich. Weitere Ideen: Rit
 
 - [x] Bat-Jeep, Blaues Monster, Graues Cabrio, Schwarzer Renner nach den Fotos gebaut; damit zehn Autos
 - [x] Fledermaus-Zeichen selbst entworfen, keine Markenlogos übernommen
+- [x] Blauer Van: Aufdruck „SB-1“ am Heck (Wunsch, eigener Entwurf)
 - [x] Graues Cabrio: schwarze Linien und geometrische Formen auf Seiten, Haube und Heck (Wunsch, nicht auf dem Foto)
 - [ ] Graues Cabrio: Foto von links fehlt, linke Seite ist gespiegelt
 - [ ] Mit Fabian vergleichen: Umriss, Farben (Fotos sind bei wenig Licht entstanden)

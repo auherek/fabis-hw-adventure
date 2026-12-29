@@ -85,6 +85,12 @@ function querschnitt(plan, z) {
 
 /** Bild, das sich der Karosserie anpasst: art 'seite' (links und rechts) oder 'oben'. */
 function aufdruck(plan, a) {
+  if (a.art === 'heck') {
+    const c = document.createElement('canvas'), [b, h] = a.gr; c.width = b * 600; c.height = h * 600; ZEICHNER[a.bild](c.getContext('2d'));
+    const bild = new THREE.CanvasTexture(c); bild.colorSpace = THREE.SRGBColorSpace; bild.anisotropy = 8;
+    const n = new THREE.Mesh(new THREE.PlaneGeometry(b, h).rotateY(Math.PI), new THREE.MeshStandardMaterial({ map: bild, transparent: true, alphaTest: 0.05, roughness: 0.45, polygonOffset: true, polygonOffsetFactor: -2 }));
+    n.position.set(0, a.y, a.z); return [n];
+  }
   const [x0, x1] = a.x, [y0, y1] = a.y, { mitte, null: nul, m } = a.mass, netze = [];
   for (const s of a.art === 'oben' ? [1] : [1, -1]) {
     const c = document.createElement('canvas'); c.width = x1 - x0; c.height = y1 - y0;

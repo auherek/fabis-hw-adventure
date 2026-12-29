@@ -27,6 +27,19 @@ export const ZEICHNER = {
     for (let i = 0; i < 8; i++) linie(k, tuerkis, 3.5, [1460 + i * 32, 372], [1430 + i * 26, 425 - i * 3]);
     text('SB-1', 985, 532, 'italic 900 132px "Arial Black", Arial, sans-serif', '#f2f4f7', 370);
   },
+  /** Eigener Entwurf passend zu den Seiten (das echte Auto ist hinten leer). 864 x 288 Pixel. */
+  vanHeck(k) {
+    const tuerkis = '#1f93b4';
+    for (const s of [1, -1]) {
+      const p = (x, y) => [432 + s * x, y];
+      flaeche(k, tuerkis, p(300, 16), p(344, 16), p(424, 100), p(344, 184), p(300, 184), p(380, 100));
+      flaeche(k, '#f3cf1c', p(248, 16), p(282, 16), p(362, 100), p(282, 184), p(248, 184), p(328, 100));
+      for (let i = 0; i < 4; i++) linie(k, tuerkis, 5, p(396 - i * 4, 14 + i * 14), p(426 - i * 2, 40 + i * 14));
+    }
+    flaeche(k, '#d9781c', [212, 26], [676, 26], [652, 174], [188, 174]);
+    k.font = 'italic 900 142px "Arial Black", Arial, sans-serif'; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillStyle = '#f2f4f7'; k.fillText('SB-1', 430, 106, 390);
+    flaeche(k, '#e9edf2', [236, 200], [648, 200], [644, 220], [232, 220]); flaeche(k, tuerkis, [270, 234], [604, 234], [601, 250], [267, 250]);
+  },
   flitzerSeite(k, text) {
     const gelb = '#e0a81e', schwarz = '#19141a';
     flaeche(k, schwarz, [495, 285], [690, 290], [800, 408], [495, 415]);

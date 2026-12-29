@@ -7,7 +7,8 @@
 
 //   mulde   = wie viel tiefer die Mitte zwischen den Kotflügeln liegt (Fotos von vorn und oben)
 //   aufdrucke = Bilder aus aufdrucke.js in Foto-Pixeln; mass: mitte = Pixel der Automitte,
-//               null = Pixel des Bodens (bzw. der Mittellinie), m = Pixel je Meter
+//               null = Pixel des Bodens (bzw. der Mittellinie), m = Pixel je Meter;
+//               art 'heck' = ebenes Bild hinten: z, y = Mitte, gr = Breite und Höhe in Metern, 600 Pixel je Meter
 // Autos ohne profil bestehen nur aus teile (siehe Gelbe Katze).
 
 /** Bogen für Umrisse: Punkte [z, y] um (z, y) mit Radius r, Winkel in Grad (0 = vorn, 90 = oben). */
@@ -25,7 +26,7 @@ export const AUTOS = [
     breite: [[-2.12, 0.84], [-1.6, 0.87], [1.2, 0.87], [2.2, 0.76]],
     kabine: { kontur: [[-2.12, 1.2], [-2.06, 1.76], [0.55, 1.74], [0.95, 1.68], [1.4, 1.18]], unten: 0.8, oben: 0.66, fenster: [[-1.66, -1.27], [-1.08, -0.1], [0.08, 1.12]], heckZu: true },
     raeder: { vorn: 1.39, hinten: -1.48, r: 0.42, rVorn: 0.38, b: 0.24, art: 'stern', farbe: '#ffb636', reifen: '#ff5f14', tief: '#d94a0a' },
-    aufdrucke: [{ bild: 'van', art: 'seite', x: [440, 1790], y: [365, 640], mass: { mitte: 950, null: 835, m: 411 } }],
+    aufdrucke: [{ bild: 'van', art: 'seite', x: [440, 1790], y: [365, 640], mass: { mitte: 950, null: 835, m: 411 } }, { bild: 'vanHeck', art: 'heck', z: -2.142, y: 0.85, gr: [1.44, 0.48] }],
     teile: [
       // Schweller, Kotflügel, Stoßstangen
       { form: 'platte', pos: [0.79, 0, 0], gr: [0.2], stoff: 'tuerkis', spiegel: true, umriss: [[0.92, 0.17], [0.92, 0.49], [-0.95, 0.49], [-0.95, 0.15]] },
