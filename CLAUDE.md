@@ -1,0 +1,51 @@
+# CLAUDE.md: Fabians Hot Wheels Adventure
+
+Einstieg für jede Folgesitzung, auch mit einem anderen Account. Alles Wichtige steht in diesem Repo, nichts davon nur in einem Chat.
+
+- [README.md](README.md): Start, Tasten, Dateien
+- [PLAN.md](PLAN.md): Ziele, Phasen, Entscheidungen, offene Fragen
+- [TESTPLAN.md](TESTPLAN.md): automatische Prüfungen und Abhakliste für Geräte
+- [fotos/LIESMICH.md](fotos/LIESMICH.md): so werden die echten Autos fotografiert
+
+## Projekt
+
+Im Browser spielbares 3D-Spiel: mit Spielzeugautos über Straßen und durch eine Landschaft fahren. Die Fahrzeuge sollen nach Fotos echter Matchbox- und Hot-Wheels-Autos modelliert werden. Später kommen spannende und witzige Elemente dazu.
+
+## Regeln
+
+- **Sprache:** Alles auf Deutsch: Spieltexte, Doku, Commits und auch Namen im Code (ohne Umlaute: `hoehe`, `strasse`). Im sichtbaren Text typografische Zeichen „ “ ’ … verwenden.
+- **Kein Build:** ES-Module direkt im Browser, alle Pfade relativ, keine Laufzeit-Abhängigkeit außer `lib/` (three.js 0.188, unverändert, nicht bearbeiten). `playwright` ist nur für Screenshots da.
+- **Rechnung und Darstellung trennen:** `gelaende.js`, `fahren.js` und `autos.js` bleiben ohne Browser und ohne three.js, damit sie in Node testbar sind.
+- **Eigene Bilder und Töne:** Texturen und Geräusche werden im Code erzeugt. Fremdes Material nur mit passender Lizenz.
+- **Tablet und Handy mitdenken:** Alles muss auch per Touch gehen, Tippflächen mindestens 44 px, viele gleiche Körper über `instanzen()` in `welt.js` zeichnen.
+- **Vor jedem Commit:** `npm test`. Bei sichtbaren Änderungen zusätzlich `npm run shots` und die Übersichten in `tools/shots/` ansehen.
+- **Nach jeder Phase:** PLAN.md und TESTPLAN.md nachführen.
+- **Name:** „Hot Wheels“ ist eine Marke von Mattel. Privat in Ordnung, vor einer öffentlichen Veröffentlichung umbenennen. Keine Markenlogos nachbauen.
+- **Fotos** nicht mit veröffentlichen, sie sind nur Vorlage.
+
+## Technische Fallstricke
+
+- **Achsen:** Meter, y nach oben. Fahrtrichtung bei Gierwinkel `w` ist `(sin w, cos w)` in `(x, z)`. Rechts ist dabei `-x`, rechts lenken macht `w` also **kleiner**. Die Karte ist entsprechend gespiegelt.
+- **Höhe:** `hoehe()` enthält Rampen, `bodenHoehe()` nur den Boden. Die Interpolation nutzt dieselbe Dreiecksdiagonale wie das sichtbare Netz in `welt.js`. Wer eine Seite ändert, muss die andere mitziehen.
+- **Kreuzungen:** Straßen liegen immer auf `grund(x, z)`, das nur vom Ort abhängt. Deshalb treffen sie sich ohne Sonderfälle auf gleicher Höhe. Neue Straßen nur in `PLAN` in `gelaende.js` eintragen.
+- **Sprünge** entstehen von selbst, wenn der Boden schneller abfällt als das Auto. Es gibt keinen eigenen Sprungcode.
+- **Physik** läuft mit festem Schritt (`SCHRITT`, 1/120 s), unabhängig von der Bildrate.
+- **Zufall** beim Weltaufbau immer über `zufall(saat)`, damit die Welt gleich bleibt.
+- **Radkästen:** Der Bogen wird aus der Karosserie ausgespart. Die Oberkante im `profil` muss über den Rädern höher liegen als `2 × r + 0,05`.
+- **Testmodus:** Mit `#test` an der Adresse zeichnet das Spiel nur auf Abruf (`window.spiel.bilder(n)`).
+
+## Neues Auto nach Fotos
+
+1. Fotos in `fotos/<name>/` ansehen: Seite, vorn, hinten, oben, schräg.
+2. In der Seitenansicht Umriss, Kabine und Radmitten abmessen und auf rund 4,3 m Länge umrechnen (z = 0 ist die Automitte).
+3. Eintrag in `AUTOS` in `js/autos.js` ergänzen. Aufbau siehe Kommentar am Dateianfang und vorhandene Autos.
+4. Fehlt eine Form, in `anbau()` in `js/autobau.js` ergänzen.
+5. `npm test` prüft jedes Auto automatisch auf Ringstraße und Rampen. Danach `npm run shots` und mit den Fotos vergleichen.
+
+## Online-Fassung
+
+Privates Artifact: https://claude.ai/artifact/R3faFMKChgxNnvEC8VFqVL
+
+- Bei Änderungen dieses Artifact aktualisieren, kein zweites anlegen. Es gehört dem Account, der es angelegt hat. Von einem anderen Account aus ist es eventuell nicht erreichbar: dann neu anlegen und den Link hier ersetzen.
+- Hochgeladen werden `index.html`, `css/`, `js/` und `lib/`. Nicht: `fotos/`, `tests/`, `tools/`, die Markdown-Dateien.
+- Das Spiel läuft genauso auf jedem anderen Webspace, einfach dieselben Dateien hochladen.

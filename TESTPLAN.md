@@ -1,0 +1,63 @@
+# Testplan: Fabians Hot Wheels Adventure
+
+Stand: 29.12.2026, Phase 1
+
+## 1. Automatische Prüfungen
+
+Vor jedem Commit ausführen.
+
+- `npm test` (Node, unter 1 Sekunde): Steigung und Lage der Straßen, Lenkrichtung, Bremsen und Rückwärtsfahren, Stillstand, Hindernisse, See. Für **jedes** Auto: Sprung über jede Rampe und eine Runde Ringstraße per Autopilot (nie länger als 3 Sekunden neben der Straße).
+- `npm run shots` (Browser, rund 20 Sekunden, einmalig vorher `npm install`): lädt das Spiel, meldet JavaScript-Fehler, prüft, dass das Auto in der echten Spielschleife losfährt, und legt Bilder in `tools/shots/` ab. Nutzt das installierte Chrome, sonst `npx playwright install chromium`.
+
+Die Bilder selbst muss jemand ansehen, am schnellsten `_autos.png`, `_orte.png` und `_bildschirme.png`:
+
+- Räder stehen auf dem Boden, nichts Dunkles ragt durch die Karosserie, Streifen und Scheiben sitzen richtig
+- Kein Gras auf der Fahrbahn, keine flackernden Flächen an Kreuzungen
+- Titel, Tasten und Karte überlappen sich nicht
+
+## 2. Von Hand
+
+Was die Automatik nicht sieht. Der Reihe nach abhaken, Abweichungen unten unter „Befunde“ eintragen.
+
+**Geräte:** R = Rechner, T = Tablet, H = Handy.
+
+### 2.1 Start
+
+- [ ] 2.1.1 (R, T, H) Garage erscheint nach wenigen Sekunden, Auto dreht sich flüssig
+- [ ] 2.1.2 Autos mit den Pfeilen wechseln, Werte ändern sich, die Auswahl ist nach Neuladen noch da
+- [ ] 2.1.3 (R) Pfeiltasten und Enter bedienen die Garage
+
+### 2.2 Fahren
+
+- [ ] 2.2.1 (R) Gas, Bremse, rückwärts, lenken, driften fühlen sich gut an, auch bei Höchsttempo
+- [ ] 2.2.2 (T, H) Gas und Lenken gleichzeitig mit zwei Daumen, keine Taste bleibt hängen, die Seite zoomt und scrollt nicht
+- [ ] 2.2.3 Kind kommt ohne Hilfe zurecht: Dorf, Ringstraße, Rampe
+- [ ] 2.2.4 Alle drei Rampen: Sprung klappt, Landung wirkt glaubwürdig, Luftzeit wird gemeldet
+- [ ] 2.2.5 Gegen Haus, Baum, großen Stein und an den Weltrand fahren: Auto prallt ab und bleibt nicht stecken
+- [ ] 2.2.6 In den See fahren: „Platsch!“ und zurück auf der Straße
+- [ ] 2.2.7 Im steilen Gelände anhalten und wieder anfahren
+
+### 2.3 Anzeige und Ton
+
+- [ ] 2.3.1 Pfeil auf der Karte zeigt in Fahrtrichtung und stimmt mit der Straße überein
+- [ ] 2.3.2 Alle drei Kameras, die Kamera taucht nicht in Hügel oder Häuser ein
+- [ ] 2.3.3 Motor, Reifen, Hupe je Auto und Stummschalten; Lautstärke angenehm
+- [ ] 2.3.4 (T, H) Ton kommt nach „Losfahren“ (auf iPhone und iPad auch mit Stummschalter prüfen)
+
+### 2.4 Geräte
+
+- [ ] 2.4.1 (T, H) Läuft flüssig, auch im Dorf und im Wald; Gerät wird nicht zu heiß
+- [ ] 2.4.2 (T, H) Hochkant und quer, Drehen während der Fahrt
+- [ ] 2.4.3 (T, H) App wechseln und zurück: Spiel läuft weiter, keine hängende Taste
+- [ ] 2.4.4 Safari, Chrome und Firefox
+
+### 2.5 Neues Auto nach Fotos (je Auto)
+
+- [ ] 2.5.1 Neben das Foto gehalten: Umriss, Farbe und Räder passen
+- [ ] 2.5.2 Fabian erkennt es ohne Hinweis
+
+## Befunde
+
+| Datum | Punkt | Gerät | Beschreibung | Stand |
+|---|---|---|---|---|
+| 29.12.2026 | – | – | Bisher nur automatisch und über Screenshots geprüft (Chromium mit Software-Grafik). Bildrate und Ton sind auf echten Geräten noch ungeprüft | offen |

@@ -1,0 +1,14 @@
+{
+  "name": "fabis-hw-adventure",
+  "private": true,
+  "type": "module",
+  "description": "3D-Fahrspiel im Browser mit Spielzeugautos",
+  "scripts": {
+    "start": "python3 -m http.server 8000",
+    "test": "node --test tests/*.test.js",
+    "shots": "node tools/shots.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.1"
+  }
+}

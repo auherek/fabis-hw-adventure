@@ -1,0 +1,165 @@
+// Gelände und Straßenverlauf: reine Rechnung ohne Browser und ohne three.js (testbar in Node).
+// Einheiten: Meter. y zeigt nach oben. Fahrtrichtung bei Gierwinkel w: (sin w, cos w) in (x, z).
+
+export const GROESSE = 900;          // Kantenlänge der Welt
+export const ZELLE = 2.5;            // Rasterweite des Höhenfelds
+const N = GROESSE / ZELLE;           // Zellen je Kante
+const HALB = GROESSE / 2;
+export const RAND = 425;             // weiter hinaus geht es nicht
+
+export const klemm = (v, a, b) => Math.min(b, Math.max(a, v));
+export const misch = (a, b, t) => a + (b - a) * t;
+export const weich = (a, b, v) => { const t = klemm((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+
+/** Wiederholbarer Zufall, damit die Welt bei jedem Start gleich aussieht. */
+export function zufall(saat) {
+  let s = saat >>> 0;
+  return () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function gitterwert(ix, iz) {
+  let h = Math.imul(ix, 374761393) + Math.imul(iz, 668265263);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296 * 2 - 1;
+}
+/** Glattes Rauschen von -1 bis 1. */
+export function rauschen(x, z) {
+  const ix = Math.floor(x), iz = Math.floor(z), fx = x - ix, fz = z - iz;
+  const u = fx * fx * fx * (fx * (fx * 6 - 15) + 10), v = fz * fz * fz * (fz * (fz * 6 - 15) + 10);
+  return misch(
+    misch(gitterwert(ix, iz), gitterwert(ix + 1, iz), u),
+    misch(gitterwert(ix, iz + 1), gitterwert(ix + 1, iz + 1), u), v);
+}
+
+// ---------- Straßen ----------
+// Kreuzungen brauchen keine Sonderbehandlung: Die Straßenhöhe hängt nur vom Ort ab (grund()).
+const PLAN = [
+  { name: 'Ringstraße', art: 'asphalt', breite: 11, zu: true, punkte: [
+    [-280, -120], [-180, -260], [0, -290], [170, -240], [290, -110], [270, 60],
+    [170, 150], [210, 280], [60, 330], [-120, 270], [-200, 150], [-310, 60]] },
+  { name: 'Dorfstraße', art: 'asphalt', breite: 9, zu: false, punkte: [
+    [-280, -120], [-150, -45], [0, 0], [130, -10], [270, 60]] },
+  { name: 'Feldweg', art: 'erde', breite: 7, zu: false, punkte: [
+    [0, 0], [-15, 100], [-75, 175], [-120, 270]] },
+];
+
+function catmull(p0, p1, p2, p3, t) {
+  const f = (a, b, c, d) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
+  return [f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])];
+}
+
+/** Straße als gleichmäßige Folge von Punkten mit Abstand von rund 2 m. */
+function abtasten({ punkte, zu, ...rest }) {
+  const n = punkte.length, fein = [];
+  const p = i => zu ? punkte[(i + n) % n] : punkte[klemm(i, 0, n - 1)];
+  for (let i = 0; i < (zu ? n : n - 1); i++)
+    for (let k = 0; k < 80; k++) fein.push(catmull(p(i - 1), p(i), p(i + 1), p(i + 2), k / 80));
+  fein.push(zu ? fein[0] : punkte[n - 1]);
+  const weg = [0];
+  for (let i = 1; i < fein.length; i++) weg.push(weg[i - 1] + Math.hypot(fein[i][0] - fein[i - 1][0], fein[i][1] - fein[i - 1][1]));
+  const laenge = weg.at(-1), anzahl = Math.round(laenge / 2), stellen = [];
+  for (let i = 0, j = 0; i <= anzahl; i++) {
+    const s = laenge * i / anzahl;
+    while (j < fein.length - 2 && weg[j + 1] < s) j++;
+    const t = (s - weg[j]) / (weg[j + 1] - weg[j] || 1);
+    stellen.push({ x: misch(fein[j][0], fein[j + 1][0], t), z: misch(fein[j][1], fein[j + 1][1], t), s });
+  }
+  stellen.forEach((q, i) => {
+    const m = stellen.length - 1;
+    const a = zu ? stellen[(i - 1 + m) % m] : stellen[Math.max(0, i - 1)];
+    const b = zu ? stellen[(i + 1) % m] : stellen[Math.min(m, i + 1)];
+    const l = Math.hypot(b.x - a.x, b.z - a.z);
+    q.dx = (b.x - a.x) / l; q.dz = (b.z - a.z) / l;
+  });
+  return { ...rest, zu, laenge, stellen };
+}
+export const STRASSEN = PLAN.map(abtasten);
+
+export const SEE = { x: 95, z: -145, r: 58 };
+
+/** Sanfte Grundform der Landschaft, auf der auch die Straßen liegen. */
+const grund = (x, z) => 11 * rauschen(x / 195 + 7.3, z / 195 + 2.1) + 2 * rauschen(x / 85 + 31, z / 85 + 11);
+SEE.y = grund(SEE.x, SEE.z) - 2;
+
+// Rampen: (x, z) ist die Mitte der Anfahrkante, w die Fahrtrichtung.
+export const RAMPEN = [
+  { x: -45, z: 146, w: -0.69, breite: 6, auf: 13, ab: 4, hoch: 2.4 },
+  { x: 215, z: -45, w: 0.5, breite: 8, auf: 15, ab: 5, hoch: 3.4 },
+  { x: -235, z: 0, w: 2.4, breite: 8, auf: 14, ab: 5, hoch: 3.0 },
+];
+
+// ---------- Höhenfeld ----------
+const hoehen = new Float32Array((N + 1) * (N + 1));
+const strassenAbstand = new Float32Array((N + 1) * (N + 1)).fill(999); // Abstand zum Fahrbahnrand
+const weltX = i => i * ZELLE - HALB;
+
+for (const str of STRASSEN) for (const q of str.stellen) {
+  const R = 60, i0 = Math.max(0, Math.ceil((q.x - R + HALB) / ZELLE)), i1 = Math.min(N, Math.floor((q.x + R + HALB) / ZELLE));
+  const k0 = Math.max(0, Math.ceil((q.z - R + HALB) / ZELLE)), k1 = Math.min(N, Math.floor((q.z + R + HALB) / ZELLE));
+  for (let k = k0; k <= k1; k++) for (let i = i0; i <= i1; i++) {
+    const d = Math.hypot(weltX(i) - q.x, weltX(k) - q.z) - str.breite / 2, j = k * (N + 1) + i;
+    if (d < strassenAbstand[j]) strassenAbstand[j] = d;
+  }
+}
+
+for (let k = 0; k <= N; k++) for (let i = 0; i <= N; i++) {
+  const x = weltX(i), z = weltX(k), j = k * (N + 1) + i, r = Math.hypot(x, z);
+  let huegel = 9 * rauschen(x / 62 + 3, z / 62 + 9) + 2.2 * rauschen(x / 23, z / 23) + 5;
+  huegel *= weich(5, 45, strassenAbstand[j]) * weich(55, 110, r);
+  for (const p of RAMPEN) huegel *= weich(18, 45, Math.hypot(x - p.x - 8 * Math.sin(p.w), z - p.z - 8 * Math.cos(p.w)));
+  let h = grund(x, z) + huegel;
+  // Berge als natürliche Grenze der Welt
+  h += weich(372, 470, r) * (75 + 35 * rauschen(x / 55, z / 55));
+  // See mit flachem Ufer
+  const d = Math.hypot(x - SEE.x, z - SEE.z) + 9 * rauschen(x / 26 + 5, z / 26);
+  if (d < SEE.r + 45) {
+    const ufer = SEE.y + misch(-7, 1.4, weich(SEE.r * 0.35, SEE.r + 6, d));
+    h = misch(ufer, h, weich(SEE.r + 4, SEE.r + 45, d));
+  }
+  hoehen[j] = h;
+}
+
+export const RASTER = { N, hoehen, strassenAbstand, weltX };
+
+function feld(a, x, z) {
+  const fx = klemm((x + HALB) / ZELLE, 0, N - 1e-6), fz = klemm((z + HALB) / ZELLE, 0, N - 1e-6);
+  const i = Math.floor(fx), k = Math.floor(fz), u = fx - i, v = fz - k, j = k * (N + 1) + i;
+  const h00 = a[j], h10 = a[j + 1], h01 = a[j + N + 1], h11 = a[j + N + 2];
+  // gleiche Diagonale wie im sichtbaren Netz, damit Räder genau aufliegen
+  return u + v <= 1 ? h00 + (h10 - h00) * u + (h01 - h00) * v : h11 + (h01 - h11) * (1 - u) + (h10 - h11) * (1 - v);
+}
+export const bodenHoehe = (x, z) => feld(hoehen, x, z);
+/** Abstand zum nächsten Fahrbahnrand, negativ = auf der Straße. */
+export const abstandStrasse = (x, z) => feld(strassenAbstand, x, z);
+
+/** Höhe der Rampe an einer Stelle über ihrer Grundfläche, 0 außerhalb. */
+function rampenHoehe(p, x, z) {
+  const dx = x - p.x, dz = z - p.z, s = Math.sin(p.w), c = Math.cos(p.w);
+  const l = dx * s + dz * c, q = dx * c - dz * s;
+  if (Math.abs(q) > p.breite / 2 || l < 0 || l > p.auf + p.ab) return 0;
+  return l < p.auf ? p.hoch * l / p.auf : p.hoch * (1 - (l - p.auf) / p.ab);
+}
+/** Höhe, auf der ein Auto steht: Boden oder Rampe. */
+export function hoehe(x, z) {
+  let h = bodenHoehe(x, z);
+  for (const p of RAMPEN) {
+    const r = rampenHoehe(p, x, z);
+    if (r > 0) h += r;
+  }
+  return h;
+}
+
+/** Nächste Straßenstelle, z. B. zum Zurücksetzen. */
+export function naechsteStelle(x, z) {
+  let best = null, bd = Infinity;
+  for (const strasse of STRASSEN) for (const q of strasse.stellen) {
+    const d = (q.x - x) ** 2 + (q.z - z) ** 2;
+    if (d < bd) { bd = d; best = { ...q, strasse }; }
+  }
+  return best;
+}

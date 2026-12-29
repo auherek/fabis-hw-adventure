@@ -1,0 +1,245 @@
+import * as THREE from '../lib/three.module.js';
+import { AUTOS } from './autos.js';
+import { baueAuto } from './autobau.js';
+import { baueWelt, umgebung } from './welt.js';
+import { Fahrzeug, Hindernisse, SCHRITT } from './fahren.js';
+import { STRASSEN, SEE, hoehe, bodenHoehe, klemm } from './gelaende.js';
+import { Klang } from './klang.js';
+
+const $ = id => document.getElementById(id);
+const speicher = {
+  lies: k => { try { return localStorage.getItem('fahr-' + k); } catch { return null; } },
+  schreib: (k, v) => { try { localStorage.setItem('fahr-' + k, v); } catch { /* ohne Speicher geht es auch */ } },
+};
+const HUPEN = { blitz: [[[740, 932]], 0.35], kraxler: [[[196, 247, 294]], 0.7], eiswagen: [[523, 659, 784, 1047, 784, 1047], 0.13] };
+
+// ---------- Aufbau ----------
+const renderer = new THREE.WebGLRenderer({ canvas: $('bild'), antialias: true, powerPreference: 'high-performance' });
+renderer.shadowMap.enabled = true;
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMappingExposure = 1.25;
+const szene = new THREE.Scene(), kamera = new THREE.PerspectiveCamera(60, 1, 0.3, 1600);
+szene.fog = new THREE.Fog('#cdeafa', 200, 950);
+szene.environment = umgebung(renderer);
+szene.environmentIntensity = 0.45;
+szene.add(new THREE.HemisphereLight('#d8efff', '#7d9a4a', 0.9));
+const sonne = new THREE.DirectionalLight('#fff3d6', 2.6), SONNE = new THREE.Vector3(70, 95, 45);
+sonne.castShadow = true; sonne.shadow.mapSize.set(2048, 2048); sonne.shadow.normalBias = 0.06; sonne.shadow.bias = -0.0004;
+Object.assign(sonne.shadow.camera, { left: -65, right: 65, top: 65, bottom: -65, near: 10, far: 260 });
+szene.add(sonne, sonne.target);
+
+const hindernisse = new Hindernisse(), welt = baueWelt(szene, hindernisse), klang = new Klang();
+
+// Startplatz: Dorfstraße, rechte Spur
+const dorf = STRASSEN[1].stellen, start = dorf.reduce((a, q) => Math.hypot(q.x + 24, q.z) < Math.hypot(a.x + 24, a.z) ? q : a);
+const START = { x: start.x - start.dz * 2.2, z: start.z + start.dx * 2.2, w: Math.atan2(start.dx, start.dz) };
+
+let zustand = 'garage', nr = Math.max(0, AUTOS.findIndex(a => a.id === speicher.lies('auto')));
+let auto, fahrzeug;
+const gebaut = new Map();
+
+function waehle(neu) {
+  nr = (neu + AUTOS.length) % AUTOS.length;
+  const plan = AUTOS[nr];
+  if (auto) szene.remove(auto.gruppe);
+  if (!gebaut.has(plan.id)) gebaut.set(plan.id, baueAuto(plan));
+  auto = gebaut.get(plan.id); szene.add(auto.gruppe);
+  fahrzeug = new Fahrzeug(plan.werte, hindernisse); fahrzeug.setze(START.x, START.z, START.w);
+  Object.assign(optik, { nick: 0, roll: 0, neigung: 0, seit: 0, feder: 0, federV: 0 });
+  $('name').textContent = plan.name; $('spruch').textContent = plan.spruch;
+  $('w-tempo').style.width = plan.werte.tempo / 46 * 100 + '%'; $('w-grip').style.width = plan.werte.grip / 9.5 * 100 + '%'; $('w-gelaende').style.width = plan.werte.gelaende / 0.95 * 100 + '%';
+  speicher.schreib('auto', plan.id);
+}
+
+// ---------- Eingabe ----------
+const tasten = new Set(), finger = { links: 0, rechts: 0, gas: 0, bremse: 0, hand: 0 };
+function eingabe() {
+  const t = (...k) => k.some(c => tasten.has(c)) ? 1 : 0;
+  return {
+    gas: Math.max(t('KeyW', 'ArrowUp'), finger.gas), bremse: Math.max(t('KeyS', 'ArrowDown'), finger.bremse),
+    lenk: Math.max(t('KeyD', 'ArrowRight'), finger.rechts) - Math.max(t('KeyA', 'ArrowLeft'), finger.links), hand: !!Math.max(t('Space'), finger.hand),
+  };
+}
+const aktionen = {
+  KeyR: () => { fahrzeug.zurueckAufStrasse(); kameraSprung = true; },
+  KeyC: () => { sicht = (sicht + 1) % SICHTEN.length; },
+  KeyH: () => klang.ton(...HUPEN[AUTOS[nr].id] ?? [[440], 0.4]),
+  KeyM: () => { const aus = klang.an; klang.stumm(aus); speicher.schreib('stumm', aus ? '1' : ''); $('ton').setAttribute('aria-pressed', String(aus)); $('ton').classList.toggle('aus', aus); },
+  Escape: () => zurGarage(),
+};
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (zustand === 'garage') {
+    if (e.code === 'ArrowLeft') waehle(nr - 1); else if (e.code === 'ArrowRight') waehle(nr + 1);
+    else if (e.code === 'Enter' && !(e.target instanceof HTMLButtonElement)) losfahren();
+    return;
+  }
+  if (/^(Arrow|Space)/.test(e.code)) e.preventDefault();
+  if (!e.repeat) aktionen[e.code]?.();
+  tasten.add(e.code);
+});
+addEventListener('keyup', e => tasten.delete(e.code));
+const loslassen = () => { tasten.clear(); for (const k in finger) finger[k] = 0; document.querySelectorAll('.gedrueckt').forEach(b => b.classList.remove('gedrueckt')); };
+addEventListener('blur', loslassen);
+for (const b of document.querySelectorAll('[data-pedal]')) {
+  const setze = v => { finger[b.dataset.pedal] = v; b.classList.toggle('gedrueckt', !!v); };
+  b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch { /* Zeiger schon weg */ } setze(1); });
+  for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(n, () => setze(0));
+}
+addEventListener('contextmenu', e => { if (e.target.closest?.('#spiel')) e.preventDefault(); });
+for (const b of document.querySelectorAll('[data-taste]')) b.addEventListener('click', () => { klang.start(); aktionen[b.dataset.taste](); b.blur(); });
+$('vor').onclick = () => waehle(nr + 1); $('zurueck').onclick = () => waehle(nr - 1); $('los').onclick = losfahren;
+
+function losfahren() {
+  zustand = 'fahrt'; document.body.dataset.zustand = 'fahrt'; document.activeElement?.blur();
+  klang.start(); melde(matchMedia('(pointer: coarse)').matches ? 'Gute Fahrt!' : 'Pfeiltasten: fahren, Leertaste: driften');
+}
+function zurGarage() { zustand = 'garage'; document.body.dataset.zustand = 'garage'; loslassen(); klang.still(); waehle(nr); }
+
+let meldungEnde = 0;
+function melde(text) { $('meldung').textContent = text; $('meldung').classList.add('da'); meldungEnde = performance.now() + 3200; }
+
+// ---------- Auto zeichnen ----------
+const optik = { nick: 0, roll: 0, neigung: 0, seit: 0, feder: 0, federV: 0 };
+function zeigeAuto(dt, e) {
+  const f = fahrzeug, g = auto.gruppe, a = f.werte, s = Math.sin(f.w), c = Math.cos(f.w), L = a.radstand / 2;
+  const z = (l, q) => hoehe(f.x + s * l + c * q, f.z + c * l - s * q);   // q > 0 = linke Seite
+  const flug = f.y - hoehe(f.x, f.z) > 0.5;
+  // in der Luft folgt die Nase der Flugbahn, am Boden dem Gelände
+  const nick = flug ? Math.atan2(f.vy, Math.max(8, f.tempo)) * 0.6 : Math.atan2(z(L, 0) - z(-L, 0), 2 * L);
+  const roll = flug ? optik.roll * 0.98 : Math.atan2(z(0, a.spur) - z(0, -a.spur), 2 * a.spur);
+  const t = 1 - Math.exp(-dt * (flug ? 3 : 14));
+  optik.nick += (nick - optik.nick) * t; optik.roll += (roll - optik.roll) * t;
+  const tw = 1 - Math.exp(-dt * 7);
+  optik.seit += (klemm(f.quer * 0.0035, -0.09, 0.09) - optik.seit) * tw;
+  optik.neigung += (klemm(-f.laengs * 0.0028, -0.05, 0.06) - optik.neigung) * tw;
+  optik.federV += (-optik.feder * 160 - optik.federV * 14) * dt; optik.feder = klemm(optik.feder + optik.federV * dt, -0.16, 0.16);
+
+  // Mitte der vier Räder statt Bodenmitte: so sinkt auf Kuppen kein Rad ein
+  const y = flug ? f.y : Math.max(f.y, (z(L, a.spur) + z(L, -a.spur) + z(-L, a.spur) + z(-L, -a.spur)) / 4);
+  g.position.set(f.x, y, f.z);
+  g.rotation.set(-optik.nick, f.w, optik.roll, 'YXZ');
+  auto.aufbau.position.y = optik.feder;
+  auto.aufbau.rotation.set(optik.neigung, 0, optik.seit);
+  const vf = f.vx * s + f.vz * c;
+  for (const r of auto.raeder) { r.dreh.rotation.x += (e.hand && !r.vorn ? 0 : vf) / auto.r * dt; if (r.vorn) r.lenk.rotation.y = -f.lenk * 0.45; }
+  auto.ruecklicht.emissiveIntensity = e.bremse || e.hand ? 2.5 : 0.35;
+}
+
+// ---------- Staub ----------
+const ST = 90, staub = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({ transparent: true, opacity: 0.32, roughness: 1, depthWrite: false }), ST);
+staub.frustumCulled = false; szene.add(staub);
+const koerner = Array.from({ length: ST }, () => ({ t: 1, x: 0, y: -99, z: 0, vx: 0, vy: 0, vz: 0, gr: 0 })), hilf = new THREE.Object3D(), ton = new THREE.Color();
+koerner.forEach((_, i) => staub.setColorAt(i, ton.set('#ffffff')));
+let naechstes = 0, staubRest = 0;
+function korn(x, y, z, art, wucht = 1) {
+  const k = koerner[naechstes], r = () => Math.random() - 0.5;
+  Object.assign(k, { t: 0, x: x + r() * 0.6, y: y + 0.2, z: z + r() * 0.6, vx: r() * 3 * wucht, vy: 1 + Math.random() * 1.6 * wucht, vz: r() * 3 * wucht, gr: 0.2 + Math.random() * 0.35 });
+  staub.setColorAt(naechstes, ton.set(art === 'rauch' ? '#f2f2f2' : art === 'wasser' ? '#bfeaff' : '#c9a873')); staub.instanceColor.needsUpdate = true;
+  naechstes = (naechstes + 1) % ST;
+}
+function stauben(dt) {
+  const f = fahrzeug, rauch = !f.neben && f.rutscht > 4 && f.tempo > 6;
+  if (f.amBoden && (rauch || (f.neben && f.tempo > 7))) {
+    staubRest += dt * (rauch ? 45 : 28);
+    for (; staubRest > 1; staubRest--) { const q = (Math.random() > 0.5 ? 1 : -1) * f.werte.spur, l = -f.werte.radstand / 2, s = Math.sin(f.w), c = Math.cos(f.w); korn(f.x + s * l + c * q, f.y, f.z + c * l - s * q, rauch ? 'rauch' : 'staub'); }
+  }
+  koerner.forEach((k, i) => {
+    if (k.t < 1) { k.t += dt * 1.3; k.x += k.vx * dt; k.y += k.vy * dt; k.z += k.vz * dt; }
+    hilf.position.set(k.x, k.y, k.z); hilf.scale.setScalar(k.t < 1 ? k.gr * Math.sin(Math.PI * Math.sqrt(k.t)) * 1.3 + 1e-4 : 1e-4); hilf.updateMatrix(); staub.setMatrixAt(i, hilf.matrix);
+  });
+  staub.instanceMatrix.needsUpdate = true;
+}
+
+// ---------- Kamera ----------
+const SICHTEN = [{ weit: 8.2, hoch: 3.3, blick: 1.3 }, { weit: 14, hoch: 6.5, blick: 1 }, { weit: 5.4, hoch: 2, blick: 1.5 }];
+let sicht = 0, kameraSprung = true, kw = 0, kreis = 2.5, kh = 0;
+const ziel = new THREE.Vector3();
+function fuehreKamera(dt) {
+  const f = fahrzeug, p = auto.gruppe.position;
+  if (zustand === 'garage') {
+    kreis += dt * 0.25;
+    const hochkant = innerHeight > innerWidth, r = (hochkant ? 10.5 : 8) + (AUTOS[nr].id === 'blitz' ? 0 : 2);
+    kamera.position.set(f.x + Math.sin(kreis) * r, f.y + 2.5, f.z + Math.cos(kreis) * r);
+    kamera.position.y = Math.max(kamera.position.y, bodenHoehe(kamera.position.x, kamera.position.z) + 1);
+    ziel.set(f.x, f.y + (AUTOS[nr].id === 'blitz' ? 0.7 : 1.4), f.z); kamera.lookAt(ziel); kameraSprung = true;
+  } else {
+    const S = SICHTEN[sicht];
+    let d = f.w - kw; d = Math.atan2(Math.sin(d), Math.cos(d));
+    if (kameraSprung) { kw = f.w; kh = p.y; kameraSprung = false; } else { kw += d * (1 - Math.exp(-dt * 5)); kh += (p.y - kh) * (1 - Math.exp(-dt * 9)); }
+    const v = f.tempo / 44, weit = S.weit + v * 2;
+    kamera.position.set(f.x - Math.sin(kw) * weit, kh + S.hoch, f.z - Math.cos(kw) * weit);
+    kamera.position.y = Math.max(kamera.position.y, hoehe(kamera.position.x, kamera.position.z) + 1.1);
+    ziel.set(f.x + Math.sin(kw) * 3, kh + S.blick, f.z + Math.cos(kw) * 3); kamera.lookAt(ziel);
+  }
+  const fov = zustand === 'garage' ? 45 : 58 + 16 * klemm(f.tempo / 44, 0, 1);
+  if (Math.abs(fov - kamera.fov) > 0.05) { kamera.fov += (fov - kamera.fov) * (1 - Math.exp(-dt * 4)); kamera.updateProjectionMatrix(); }
+  // In der Garage rückt das Auto nach oben, darunter steht die Auswahl
+  if (zustand === 'garage') kamera.setViewOffset(innerWidth, innerHeight, 0, innerHeight * 0.13, innerWidth, innerHeight); else if (kamera.view?.enabled) kamera.clearViewOffset();
+  // Schatten in ganzen Schritten nachführen, sonst flimmern die Kanten
+  sonne.target.position.set(Math.round(f.x / 4) * 4, Math.round(f.y / 4) * 4, Math.round(f.z / 4) * 4); sonne.position.copy(sonne.target.position).add(SONNE);
+}
+
+// ---------- Karte ----------
+const karte = $('karte'), kk = karte.getContext('2d'), grundkarte = document.createElement('canvas');
+{
+  grundkarte.width = grundkarte.height = karte.width;
+  const k = grundkarte.getContext('2d'), m = karte.width / 740, q = v => (v + 370) * m;
+  k.lineCap = k.lineJoin = 'round';
+  k.fillStyle = '#3aa6cf'; k.beginPath(); k.arc(q(-SEE.x), q(-SEE.z), SEE.r * m, 0, 7); k.fill();
+  // Karte zeigt +z nach oben und +x nach links, passend zum Blick in Fahrtrichtung
+  for (const [dick, f] of [[9, () => '#ffffff'], [5, s => s.art === 'erde' ? '#c08a4a' : '#4a4f57']]) for (const s of STRASSEN) {
+    k.strokeStyle = f(s); k.lineWidth = dick; k.beginPath(); s.stellen.forEach((p, i) => k[i ? 'lineTo' : 'moveTo'](q(-p.x), q(-p.z))); k.stroke();
+  }
+}
+function zeichneKarte() {
+  const n = karte.width, m = n / 740, f = fahrzeug;
+  kk.clearRect(0, 0, n, n); kk.drawImage(grundkarte, 0, 0);
+  kk.save(); kk.translate((370 - f.x) * m, (370 - f.z) * m); kk.rotate(-f.w);
+  kk.fillStyle = '#ff4a12'; kk.strokeStyle = '#fff'; kk.lineWidth = 3; kk.beginPath(); kk.moveTo(0, -14); kk.lineTo(10, 11); kk.lineTo(0, 5); kk.lineTo(-10, 11); kk.closePath(); kk.stroke(); kk.fill(); kk.restore();
+}
+
+// ---------- Ablauf ----------
+function verarbeite(ereignisse) {
+  for (const e of ereignisse.splice(0)) {
+    if (e.art === 'stoss') { klang.rumms(e.wucht); optik.federV += Math.min(1.5, e.wucht * 0.1); }
+    if (e.art === 'landung') {
+      klang.rumms(e.wucht, 90); optik.federV -= Math.min(3, e.wucht * 0.25);
+      for (let i = 0; i < 12; i++) korn(fahrzeug.x, fahrzeug.y, fahrzeug.z, 'staub', 2);
+      if (e.luftzeit > 0.7) melde(`${e.luftzeit.toFixed(1).replace('.', ',')} Sekunden in der Luft!`);
+    }
+    if (e.art === 'wasser') { klang.rumms(9, 300); melde('Platsch! Zurück auf die Straße.'); kameraSprung = true; }
+  }
+}
+function groesse() {
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75)); renderer.setSize(innerWidth, innerHeight, false);
+  kamera.aspect = innerWidth / innerHeight; kamera.updateProjectionMatrix();
+}
+addEventListener('resize', groesse);
+
+let zuletzt = performance.now(), rest = 0, zeit = 0;
+function bild(jetzt) {
+  const dt = Math.min(0.1, Math.max(0, (jetzt - zuletzt) / 1000)); zuletzt = jetzt; zeit += dt;
+  const e = zustand === 'fahrt' ? eingabe() : { gas: 0, bremse: 0, lenk: 0, hand: false };
+  if (zustand === 'fahrt') {
+    for (rest += dt; rest >= SCHRITT; rest -= SCHRITT) fahrzeug.schritt(SCHRITT, e);
+    verarbeite(fahrzeug.ereignisse); klang.fahrt(fahrzeug, e.gas, AUTOS[nr].id === 'kraxler' ? 0.62 : 1);
+    $('tacho').textContent = Math.round(fahrzeug.tempo * 3.6); zeichneKarte();
+  }
+  if (meldungEnde && jetzt > meldungEnde) { $('meldung').classList.remove('da'); meldungEnde = 0; }
+  zeigeAuto(Math.max(dt, 1e-3), e); stauben(dt); fuehreKamera(dt); welt.aktualisiere(dt, zeit, kamera);
+  renderer.render(szene, kamera);
+}
+
+if (speicher.lies('stumm')) aktionen.KeyM();
+groesse(); waehle(nr);
+document.body.dataset.zustand = 'garage';
+if (location.hash === '#test') {
+  // Für automatische Prüfungen: Bilder nur auf Abruf, mit fester Zeitfolge
+  let t = zuletzt;
+  window.spiel = {
+    get fahrzeug() { return fahrzeug; }, waehle, losfahren, renderer, tasten,
+    kreis: v => { kreis = v; }, springe: () => { kameraSprung = true; },
+    bilder: n => { for (let i = 0; i < n; i++) bild(t += 1000 / 60); },
+  };
+} else renderer.setAnimationLoop(bild);

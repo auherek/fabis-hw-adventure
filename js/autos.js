@@ -1,0 +1,81 @@
+// Baupläne der Autos. Alle Maße in Metern, z zeigt nach vorn, y nach oben, x = 0 ist die Mitte.
+// Ein Bauplan lässt sich direkt von Fotos abmessen:
+//   profil  = Oberkante der Karosserie von hinten nach vorn  (Foto von der Seite)
+//   kabine  = Umriss von Scheiben und Dach                   (Foto von der Seite)
+//   breite  = halbe Breite an mehreren Stellen               (Foto von oben)
+//   teile   = Anbauten: Lampen, Stoßstangen, Spoiler ...     (Fotos von vorn und hinten)
+
+export const AUTOS = [
+  {
+    id: 'blitz', name: 'Roter Blitz', spruch: 'Flach, schnell und ein bisschen eingebildet.',
+    werte: { tempo: 44, kraft: 17, grip: 9, gelaende: 0.5, radstand: 2.6, spur: 0.82 },
+    lack: '#d40f1c', streifen: { farbe: '#ffffff', innen: 0.05, aussen: 0.24 },
+    unten: 0.2,
+    profil: [[-2.15, 0.66], [-1.95, 0.88], [-1.3, 0.94], [-0.6, 0.88], [0.6, 0.83], [1.3, 0.86], [1.85, 0.68], [2.15, 0.5]],
+    breite: [[-2.15, 0.84], [-1.3, 0.98], [-0.2, 0.9], [1.3, 0.96], [2.15, 0.78]],
+    kabine: { kontur: [[-1.65, 0.9], [-0.75, 1.21], [-0.1, 1.26], [0.15, 1.24], [1.0, 0.84]], unten: 0.8, oben: 0.56, fenster: [[-0.95, -0.42], [-0.34, 0.8]] },
+    raeder: { vorn: 1.3, hinten: -1.3, r: 0.36, b: 0.28, art: 'stern', farbe: '#e8c04a' },
+    nummer: { text: '7', z: 0.15, y: 0.56, r: 0.2 },
+    teile: [
+      { form: 'kugel', pos: [0.6, 0.62, 1.93], gr: [0.17, 0.07, 0.16], stoff: 'licht', spiegel: true },
+      { form: 'box', pos: [0, 0.36, 2.13], gr: [1.0, 0.16, 0.06], stoff: 'schwarz' },
+      { form: 'box', pos: [0.58, 0.7, -2.12], gr: [0.42, 0.09, 0.06], stoff: 'ruecklicht', spiegel: true },
+      { form: 'box', pos: [0, 0.38, -2.13], gr: [1.2, 0.2, 0.06], stoff: 'schwarz' },
+      { form: 'rohr', pos: [0.35, 0.33, -2.18], gr: [0.06, 0.16], stoff: 'chrom', spiegel: true },
+      { form: 'box', pos: [0.62, 1.03, -1.85], gr: [0.07, 0.26, 0.22], stoff: 'schwarz', spiegel: true },
+      { form: 'box', pos: [0, 1.18, -1.9], gr: [1.66, 0.05, 0.4], stoff: 'lack', dreh: [0.12, 0, 0] },
+      { form: 'box', pos: [0.94, 0.95, 0.62], gr: [0.16, 0.1, 0.12], stoff: 'lack', spiegel: true },
+      { form: 'box', pos: [0, 0.2, 0], gr: [1.78, 0.08, 1.7], stoff: 'schwarz' },
+    ],
+  },
+  {
+    id: 'kraxler', name: 'Kraxler', spruch: 'Straßen sind für ihn nur ein Vorschlag.',
+    werte: { tempo: 34, kraft: 15, grip: 7.5, gelaende: 0.92, radstand: 2.9, spur: 1.05 },
+    lack: '#1769d2', streifen: { farbe: '#ffc21a', innen: 0, aussen: 0.3 },
+    unten: 1.12,
+    profil: [[-2.35, 1.72], [-0.35, 1.72], [-0.25, 1.86], [0.9, 1.86], [1.9, 1.78], [2.3, 1.62]],
+    breite: [[-2.35, 0.9], [0, 0.93], [1.6, 0.93], [2.3, 0.84]],
+    kabine: { kontur: [[-0.42, 1.8], [-0.3, 2.45], [0.45, 2.48], [1.0, 1.84]], unten: 0.84, oben: 0.7, fenster: [[-0.2, 0.75]] },
+    raeder: { vorn: 1.45, hinten: -1.45, r: 0.76, b: 0.62, art: 'stollen', farbe: '#f2f2f2' },
+    teile: [
+      { form: 'box', pos: [0.86, 1.86, -1.36], gr: [0.1, 0.3, 1.96], stoff: 'lack', spiegel: true },
+      { form: 'box', pos: [0, 1.86, -2.3], gr: [1.8, 0.3, 0.1], stoff: 'lack' },
+      { form: 'box', pos: [0, 1.76, -1.33], gr: [1.6, 0.03, 1.85], stoff: 'schwarz' },
+      { form: 'box', pos: [0, 1.4, 2.3], gr: [1.3, 0.2, 0.06], stoff: 'schwarz' },
+      { form: 'kugel', pos: [0.68, 1.48, 2.24], gr: [0.14, 0.14, 0.1], stoff: 'licht', spiegel: true },
+      { form: 'box', pos: [0, 1.18, 2.38], gr: [1.9, 0.16, 0.18], stoff: 'chrom' },
+      { form: 'box', pos: [0, 1.18, -2.42], gr: [1.9, 0.16, 0.18], stoff: 'chrom' },
+      { form: 'box', pos: [0.72, 1.5, -2.36], gr: [0.2, 0.24, 0.05], stoff: 'ruecklicht', spiegel: true },
+      { form: 'rohr', pos: [0.62, 2.15, -0.55], gr: [0.05, 0.9], stoff: 'chrom', spiegel: true, dreh: [Math.PI / 2, 0, 0] },
+      { form: 'box', pos: [0, 2.56, 0.1], gr: [1.2, 0.06, 0.1], stoff: 'schwarz' },
+      { form: 'kugel', pos: [0.45, 2.64, 0.14], gr: [0.11, 0.11, 0.07], stoff: 'licht', spiegel: true },
+      { form: 'kugel', pos: [0.15, 2.64, 0.14], gr: [0.11, 0.11, 0.07], stoff: 'licht', spiegel: true },
+      { form: 'rohr', pos: [0, 0.76, 1.45], gr: [0.1, 1.7], stoff: 'chrom', dreh: [0, Math.PI / 2, 0] },
+      { form: 'rohr', pos: [0, 0.76, -1.45], gr: [0.1, 1.7], stoff: 'chrom', dreh: [0, Math.PI / 2, 0] },
+      { form: 'rohr', pos: [0.45, 1.0, 0.95], gr: [0.06, 1.2], stoff: 'gelb', spiegel: true, dreh: [0.42, 0, 0] },
+      { form: 'rohr', pos: [0.45, 1.0, -0.95], gr: [0.06, 1.2], stoff: 'gelb', spiegel: true, dreh: [-0.42, 0, 0] },
+    ],
+  },
+  {
+    id: 'eiswagen', name: 'Schleckermobil', spruch: 'Kippelt in Kurven, schmeckt nach Vanille.',
+    werte: { tempo: 30, kraft: 12, grip: 6.5, gelaende: 0.6, radstand: 2.5, spur: 0.8 },
+    lack: '#ff8fb8', dach: '#fff4dc',
+    unten: 0.28,
+    profil: [[-2.1, 1.12], [1.5, 1.12], [1.85, 1.04], [2.12, 0.86]],
+    breite: [[-2.1, 0.88], [-1.6, 0.93], [1.4, 0.93], [2.12, 0.8]],
+    kabine: { kontur: [[-2.08, 1.08], [-2.0, 2.05], [-1.7, 2.14], [0.9, 2.14], [1.12, 2.04], [1.72, 1.06]], unten: 0.89, oben: 0.8, fenster: [[-1.35, 0.1], [0.55, 1.35]] },
+    raeder: { vorn: 1.25, hinten: -1.25, r: 0.37, b: 0.24, art: 'scheibe', farbe: '#fff4dc' },
+    teile: [
+      { form: 'kugel', pos: [0.58, 0.78, 2.04], gr: [0.16, 0.16, 0.1], stoff: 'licht', spiegel: true },
+      { form: 'box', pos: [0, 0.42, 2.14], gr: [1.7, 0.14, 0.14], stoff: 'chrom' },
+      { form: 'box', pos: [0, 0.42, -2.14], gr: [1.76, 0.14, 0.14], stoff: 'chrom' },
+      { form: 'box', pos: [0, 0.74, 2.1], gr: [0.7, 0.08, 0.06], stoff: 'chrom' },
+      { form: 'box', pos: [0.72, 0.85, -2.1], gr: [0.16, 0.26, 0.06], stoff: 'ruecklicht', spiegel: true },
+      { form: 'markise', pos: [0.88, 1.98, -0.62], gr: [0.5, 1.5], stoff: 'markise', spiegel: true },
+      { form: 'kegel', pos: [0, 2.62, -0.5], gr: [0.36, 0.95], stoff: 'waffel', dreh: [Math.PI, 0, 0] },
+      { form: 'kugel', pos: [0, 3.2, -0.5], gr: [0.42, 0.4, 0.42], stoff: 'vanille' },
+      { form: 'kugel', pos: [0, 3.62, -0.5], gr: [0.33, 0.32, 0.33], stoff: 'erdbeere' },
+      { form: 'kugel', pos: [0, 3.98, -0.5], gr: [0.1, 0.1, 0.1], stoff: 'kirsche' },
+    ],
+  },
+];
