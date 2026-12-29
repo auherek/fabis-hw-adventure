@@ -124,6 +124,159 @@ export const AUTOS = [
     ],
   },
   {
+    id: 'bat', name: 'Bat-Jeep', spruch: 'Fährt am liebsten, wenn alle schlafen.', foto: 'bat-jeep',
+    werte: { tempo: 41, kraft: 19, grip: 8.2, gelaende: 0.75, radstand: 2.08, spur: 0.82 },
+    lack: '#0a0f3a', glas: '#1c2a38', unten: 0.3,
+    // Heckflossen: außen hoch, dazwischen durch die mulde tief
+    profil: [[-1.9, 1.52], [-1.78, 1.62], [-1.27, 1.6], [-0.72, 1.53], [-0.18, 1.42], [0.3, 1.32], [0.74, 1.3], [1.18, 1.25], [1.72, 1.17], [1.9, 1.08], [2.0, 0.92]],
+    mulde: [[-1.9, 0.46], [-1.3, 0.38], [-0.7, 0.28], [-0.1, 0.18], [0.5, 0.08], [1.2, 0.07], [2.0, 0.03]],
+    breite: [[-1.9, 0.96], [-1.0, 0.98], [-0.2, 0.87], [0.4, 0.86], [1.14, 0.95], [2.0, 0.84]],
+    raeder: { vorn: 1.14, hinten: -0.94, r: 0.52, rVorn: 0.44, b: 0.3, art: 'stern', farbe: '#7d7c86', ring: '#6a6972' },
+    aufdrucke: [
+      { bild: 'batSeite', art: 'seite', x: [4, 725], y: [85, 350], mass: { mitte: 367, null: 392, m: 184 } },
+      { bild: 'batOben', art: 'oben', x: [10, 780], y: [30, 370], mass: { mitte: 400, null: 200, m: 200 } },
+    ],
+    teile: [
+      // Spitze Flossen, nach hinten außen gestellt
+      { form: 'platte', pos: [0.86, 0, -1.2], gr: [0.12], stoff: 'lack', dreh: [0, -0.16, 0.12], spiegel: true, umriss: [[0.25, 1.36], [0, 1.5], [-0.95, 1.86], [-1.0, 1.8], [-0.86, 1.3], [-0.66, 1.0]] },
+      // Offenes Cockpit mit Sitzen
+      { form: 'scheibe', pos: [0, 1.2, 0], gr: [0.1], stoff: 'schwarz', umriss: [[-0.5, -0.55], [-0.62, -0.2], [-0.62, 0.4], [-0.4, 0.72], [0.4, 0.72], [0.62, 0.4], [0.62, -0.2], [0.5, -0.55]] },
+      { form: 'box', pos: [0.33, 1.42, -0.12], gr: [0.42, 0.42, 0.14], stoff: 'schwarz', dreh: [-0.2, 0, 0], spiegel: true },
+      // Zwei Glaskuppeln vorn und hinten, dazwischen offen
+      { form: 'kuppel', pos: [0.33, 1.24, 0.34], gr: [0.36, 0.76, 0.62], stoff: 'rauchglas', spiegel: true },
+      { form: 'kuppel', pos: [0.33, 1.24, -0.1], gr: [0.36, 0.78, 0.62], stoff: 'rauchglas', dreh: [0, Math.PI, 0], spiegel: true },
+      { form: 'ring', pos: [0.33, 1.24, 0.34], gr: [0.36, 0.03, 2.1], stoff: 'schwarz', spiegel: true },
+      { form: 'ring', pos: [0.33, 1.24, -0.1], gr: [0.36, 0.03, 2.16], stoff: 'schwarz', spiegel: true },
+      { form: 'box', pos: [0, 1.86, 0.12], gr: [0.34, 0.08, 0.5], stoff: 'schwarz' },
+      { form: 'box', pos: [0, 1.95, 0.12], gr: [0.26, 0.14, 0.2], stoff: 'schwarz' },
+      { form: 'box', pos: [0, 1.62, 0.12], gr: [0.05, 0.5, 0.06], stoff: 'schwarz' },
+      // Lufthutze hinter dem Cockpit, Düse und Auspuffe
+      { form: 'box', pos: [0, 1.47, -0.8], gr: [0.4, 0.5, 0.07], stoff: 'grau', dreh: [-0.5, 0, 0] },
+      { form: 'rohr', pos: [0, 0.92, -1.95], gr: [0.2, 0.34], stoff: 'schwarz' },
+      { form: 'rohr', pos: [0, 0.92, -2.11], gr: [0.14, 0.04], stoff: 'rot' },
+      { form: 'box', pos: [0.4, 0.88, -1.98], gr: [0.26, 0.34, 0.16], stoff: 'grau', spiegel: true },
+      { form: 'box', pos: [0.74, 0.86, -1.98], gr: [0.22, 0.12, 0.05], stoff: 'ruecklicht', spiegel: true },
+      { form: 'box', pos: [0, 0.5, -1.95], gr: [1.5, 0.22, 0.1], stoff: 'schwarz' },
+      // Schweller mit Trittkasten, Front
+      { form: 'box', pos: [0.84, 0.42, 0.12], gr: [0.14, 0.34, 0.86], stoff: 'lack', spiegel: true },
+      { form: 'box', pos: [0.4, 0.72, 1.99], gr: [0.6, 0.3, 0.06], stoff: 'dunkelblau', spiegel: true },
+      { form: 'box', pos: [0.62, 0.8, 2.02], gr: [0.2, 0.1, 0.05], stoff: 'licht', spiegel: true },
+      { form: 'box', pos: [0, 0.38, 1.94], gr: [1.5, 0.18, 0.14], stoff: 'schwarz' },
+      { form: 'box', pos: [0, 0.93, 1.99], gr: [0.05, 0.12, 0.04], stoff: 'rot' },
+    ],
+  },
+  {
+    id: 'monster', name: 'Blaues Monster', spruch: 'Die Nummer ONE. Sagt es jedenfalls selbst.', foto: 'blaues-monster',
+    werte: { tempo: 45, kraft: 19, grip: 8.2, gelaende: 0.55, radstand: 2.93, spur: 0.86 },
+    lack: '#170f4c', glas: '#1c9fdc', unten: 0.3,
+    profil: [[-2.24, 1.08], [-2.0, 1.25], [-1.4, 1.28], [-0.7, 1.12], [0.3, 1.08], [0.6, 1.15], [1.3, 1.13], [1.85, 0.98], [2.12, 0.82], [2.26, 0.62]],
+    breite: [[-2.24, 0.86], [-1.43, 0.99], [-0.5, 0.87], [0.6, 0.88], [1.5, 0.96], [2.0, 0.9], [2.26, 0.76]],
+    kabine: { kontur: [[-1.95, 1.22], [-1.27, 1.45], [-0.6, 1.57], [-0.08, 1.5], [0.66, 1.1]], unten: 0.76, oben: 0.6, fenster: [[-0.85, 0.42]] },
+    raeder: { vorn: 1.5, hinten: -1.43, r: 0.43, rVorn: 0.37, b: 0.28, art: 'stern', farbe: '#ffab2e', reifen: '#ff5312', tief: '#c9400a' },
+    aufdrucke: [{ bild: 'monster', art: 'seite', x: [180, 600], y: [125, 262], mass: { mitte: 375, null: 300, m: 162 } }],
+    teile: [
+      // Glashaube über dem Motor, Dachhutze mit Leuchtstein
+      { form: 'scheibe', pos: [0, 1.15, 0], gr: [0.1], stoff: 'dunkelblau', dreh: [0.06, 0, 0], umriss: [[-0.36, 0.72], [-0.36, 1.45], [0, 1.68], [0.36, 1.45], [0.36, 0.72]] },
+      { form: 'scheibe', pos: [0, 1.2, 0], gr: [0.1], stoff: 'glas', dreh: [0.06, 0, 0], umriss: [[-0.31, 0.77], [-0.31, 1.42], [0, 1.61], [0.31, 1.42], [0.31, 0.77]] },
+      { form: 'platte', gr: [0.44], stoff: 'lack', umriss: [[-0.95, 1.5], [-0.2, 1.66], [-0.14, 1.52]] },
+      { form: 'scheibe', pos: [0, 1.52, 0], gr: [0.1], stoff: 'glas', dreh: [0.12, 0, 0], umriss: [[-0.2, -0.16], [0, 0.06], [0.2, -0.16]] },
+      // Spoiler: Mitte höher als die Seiten
+      { form: 'platte', pos: [0.56, 0, 0], gr: [0.42], stoff: 'lack', spiegel: true, umriss: [[-1.72, 1.2], [-2.0, 1.46], [-2.24, 1.44], [-2.2, 1.14]] },
+      { form: 'platte', gr: [0.76], stoff: 'lack', umriss: [[-1.66, 1.24], [-1.86, 1.6], [-2.2, 1.6], [-2.12, 1.46], [-2.2, 1.14]] },
+      // Front
+      { form: 'box', pos: [0.42, 0.76, 2.17], gr: [0.52, 0.17, 0.1], stoff: 'schwarz', dreh: [-0.4, 0.14, 0], spiegel: true },
+      { form: 'box', pos: [0.42, 0.765, 2.2], gr: [0.44, 0.09, 0.09], stoff: 'licht', dreh: [-0.4, 0.14, 0], spiegel: true },
+      { form: 'box', pos: [0, 0.42, 2.2], gr: [1.5, 0.12, 0.14], stoff: 'chrom' },
+      { form: 'box', pos: [0.76, 0.42, 2.12], gr: [0.26, 0.12, 0.14], stoff: 'chrom', dreh: [0, 0.5, 0], spiegel: true },
+      { form: 'kugel', pos: [0.32, 0.5, 2.26], gr: [0.05, 0.05, 0.05], stoff: 'chrom', spiegel: true },
+      // Heck
+      { form: 'box', pos: [0, 0.84, -2.25], gr: [1.4, 0.3, 0.05], stoff: 'schwarz' },
+      { form: 'box', pos: [0.5, 0.86, -2.28], gr: [0.34, 0.1, 0.04], stoff: 'ruecklicht', spiegel: true },
+      { form: 'box', pos: [0, 0.46, -2.2], gr: [1.66, 0.32, 0.2], stoff: 'sonnengelb' },
+      { form: 'box', pos: [0, 0.4, -2.31], gr: [0.44, 0.14, 0.04], stoff: 'orange' },
+      { form: 'rohr', pos: [0.48, 0.38, -2.3], gr: [0.06, 0.12], stoff: 'schwarz', spiegel: true },
+    ],
+  },
+  {
+    id: 'cabrio', name: 'Graues Cabrio', spruch: 'Dach? Wozu denn ein Dach?', foto: 'graues-cabrio',
+    werte: { tempo: 44, kraft: 16, grip: 9.2, gelaende: 0.5, radstand: 2.79, spur: 0.84 },
+    lack: '#454f4c', glas: '#2b2a2e', unten: 0.22,
+    profil: [[-2.2, 1.02], [-2.05, 1.13], [-1.5, 1.12], [-0.95, 1.08], [-0.7, 0.98], [0.2, 0.9], [0.75, 0.94], [1.15, 0.98], [1.6, 0.9], [1.95, 0.74], [2.2, 0.54]],
+    mulde: [[-2.2, 0], [-0.92, 0], [-0.8, 0.34], [0.45, 0.34], [0.6, 0], [1.2, 0.03], [2.2, 0]],
+    breite: [[-2.2, 0.8], [-1.31, 0.97], [-0.4, 0.87], [0.5, 0.87], [1.48, 0.96], [1.95, 0.84], [2.2, 0.58]],
+    raeder: { vorn: 1.48, hinten: -1.31, r: 0.39, rVorn: 0.35, b: 0.26, art: 'speichen', farbe: '#a79fa2', ring: '#2a2a2d' },
+    aufdrucke: [{ bild: 'cabrio', art: 'seite', x: [90, 640], y: [100, 210], mass: { mitte: 373, null: 241, m: 161 } }],
+    teile: [
+      // Innenraum mit Sitzen und Lenkrad
+      { form: 'box', pos: [0, 0.6, -0.15], gr: [1.12, 0.1, 1.2], stoff: 'schwarz' },
+      { form: 'box', pos: [0.31, 0.72, -0.3], gr: [0.42, 0.14, 0.5], stoff: 'schwarz', spiegel: true },
+      { form: 'kugel', pos: [0.31, 0.95, -0.66], gr: [0.22, 0.32, 0.12], stoff: 'schwarz', dreh: [-0.25, 0, 0], spiegel: true },
+      { form: 'box', pos: [0, 0.7, -0.15], gr: [0.12, 0.16, 1.1], stoff: 'grau' },
+      { form: 'box', pos: [0, 0.86, 0.45], gr: [1.12, 0.14, 0.24], stoff: 'schwarz' },
+      { form: 'ring', pos: [0.31, 0.92, 0.22], gr: [0.14, 0.02, 1], stoff: 'schwarz', dreh: [-0.5, 0, 0] },
+      // Höcker hinter den Sitzen
+      { form: 'kugel', pos: [0.34, 1.07, -1.08], gr: [0.23, 0.13, 0.36], stoff: 'lack', spiegel: true },
+      // Flache Frontscheibe mit Rahmen
+      { form: 'platte', gr: [1.22], stoff: 'glas', umriss: [[0.82, 0.94], [-0.14, 1.3], [-0.17, 1.27], [0.74, 0.92]] },
+      { form: 'platte', pos: [0.62, 0, 0], gr: [0.07], stoff: 'lack', spiegel: true, umriss: [[0.92, 0.92], [-0.15, 1.33], [-0.21, 1.28], [0.72, 0.9]] },
+      { form: 'box', pos: [0, 1.31, -0.17], gr: [1.3, 0.05, 0.09], stoff: 'lack' },
+      { form: 'box', pos: [0.86, 1.0, 0.42], gr: [0.16, 0.09, 0.13], stoff: 'lack', spiegel: true },
+      // Haube: Kante links und rechts, Lüftungsgitter
+      { form: 'platte', pos: [0.27, 0, 0], gr: [0.12], stoff: 'lack', spiegel: true, umriss: [[0.78, 0.95], [1.1, 1.015], [1.55, 0.94], [1.9, 0.78], [1.9, 0.7], [0.78, 0.85]] },
+      { form: 'scheibe', pos: [0, 0.92, 1.45], gr: [0.08], stoff: 'schwarz', dreh: [0.2, 0, 0], umriss: [[-0.2, -0.14], [-0.18, 0.1], [0, 0.17], [0.18, 0.1], [0.2, -0.14]] },
+      ...[-0.07, 0, 0.07].map(z => ({ form: 'box', pos: [0, 0.965 - z * 0.2, 1.45 + z], gr: [0.32, 0.02, 0.025], stoff: 'grau', dreh: [0.2, 0, 0] })),
+      // Front und Heck
+      { form: 'box', pos: [0.68, 0.71, 1.93], gr: [0.3, 0.06, 0.16], stoff: 'schwarz', dreh: [0.35, 0.75, -0.1], spiegel: true },
+      { form: 'box', pos: [0.68, 0.73, 1.95], gr: [0.25, 0.035, 0.14], stoff: 'licht', dreh: [0.35, 0.75, -0.1], spiegel: true },
+      { form: 'box', pos: [0, 0.38, 2.17], gr: [0.92, 0.14, 0.08], stoff: 'schwarz' },
+      { form: 'box', pos: [0, 0.23, 2.14], gr: [1.2, 0.05, 0.2], stoff: 'schwarz' },
+      { form: 'platte', gr: [1.4], stoff: 'lack', umriss: [[-1.85, 1.1], [-2.2, 1.165], [-2.25, 1.14], [-2.16, 1.02]] },
+      ...[0.36, 0.6].flatMap(x => [{ form: 'box', pos: [x, 0.85, -2.2], gr: [0.2, 0.13, 0.05], stoff: 'ruecklicht', spiegel: true }, { form: 'box', pos: [x, 0.85, -2.225], gr: [0.08, 0.06, 0.03], stoff: 'weiss', spiegel: true }]),
+      { form: 'box', pos: [0, 0.42, -2.18], gr: [1.36, 0.3, 0.08], stoff: 'schwarz' },
+      ...[0.08, 0.24].map(x => ({ form: 'rohr', pos: [x, 0.36, -2.22], gr: [0.055, 0.12], stoff: 'chrom', spiegel: true })),
+    ],
+  },
+  {
+    id: 'renner', name: 'Schwarzer Renner', spruch: 'Schneller als sein eigener Donner.', foto: 'schwarzer-renner',
+    werte: { tempo: 46, kraft: 20, grip: 8.8, gelaende: 0.5, radstand: 3.0, spur: 0.85 },
+    lack: '#121116', glas: '#1690c8', unten: 0.34,
+    profil: [[-2.24, 1.14], [-2.05, 1.3], [-1.5, 1.27], [-0.9, 1.12], [0.3, 1.08], [0.7, 1.18], [1.4, 1.16], [1.8, 1.06], [2.05, 0.94], [2.22, 0.76]],
+    breite: [[-2.24, 0.72], [-1.9, 0.88], [-1.48, 0.98], [-0.6, 0.86], [0.5, 0.86], [1.52, 0.97], [1.95, 0.84], [2.22, 0.6]],
+    kabine: { kontur: [[-2.05, 1.27], [-1.0, 1.53], [-0.45, 1.6], [-0.05, 1.55], [0.6, 1.14]], unten: 0.74, oben: 0.55, fenster: [[-1.0, 0.24]] },
+    raeder: { vorn: 1.52, hinten: -1.48, r: 0.44, rVorn: 0.41, b: 0.27, art: 'scheibe', farbe: '#f04a14', ring: '#ff9a66', reifen: '#ff4a12', tief: '#b8340a' },
+    aufdrucke: [{ bild: 'renner', art: 'seite', x: [215, 690], y: [90, 192], mass: { mitte: 371, null: 270, m: 161.5 } }],
+    teile: [
+      // Heckscheibe
+      { form: 'scheibe', pos: [0, 1.545, -1.0], gr: [0.05], stoff: 'glas', dreh: [-0.24, 0, 0], umriss: [[-0.36, -0.22], [-0.3, 0.1], [0.3, 0.1], [0.36, -0.22]] },
+      // Hutze mit schrägen Wangen, Kühlergitter und Lüftungen in Chrom
+      { form: 'box', pos: [0, 1.26, 1.1], gr: [0.62, 0.2, 0.64], stoff: 'schwarz', dreh: [0.06, 0, 0] },
+      { form: 'box', pos: [0.32, 1.4, 1.06], gr: [0.09, 0.32, 0.62], stoff: 'lack', dreh: [0.05, 0, -0.5], spiegel: true },
+      ...[0.88, 1.0, 1.12, 1.24, 1.36].map(z => ({ form: 'box', pos: [0, 1.375 - (z - 0.88) * 0.06, z], gr: [0.5, 0.03, 0.04], stoff: 'lack' })),
+      { form: 'scheibe', pos: [0, 1.105, 1.64], gr: [0.05], stoff: 'chrom', dreh: [0.24, 0, 0], umriss: [[-0.4, -0.16], [-0.26, 0.2], [0.26, 0.2], [0.4, -0.16]] },
+      ...[-4, -3, -2, -1, 0, 1, 2, 3, 4].map(i => ({ form: 'box', pos: [i * 0.055, 1.15, 1.67], gr: [0.022, 0.03, 0.2], stoff: 'schwarz', dreh: [0.24, 0, 0] })),
+      ...[0.88, 1.2].map(z => ({ form: 'scheibe', pos: [0.6, 1.175, z], gr: [0.05], stoff: 'chrom', dreh: [0.04, 0, -0.1], spiegel: true, umriss: [[-0.13, -0.13], [-0.09, 0.13], [0.11, 0.13], [0.13, -0.13]] })),
+      // Seitenrohre
+      ...[0.92, 0.82, 0.72, 0.62].map(z => ({ form: 'schlauch', stoff: 'chrom', rund: 10, spiegel: true, punkte: [[0.8, 0.78, z + 0.05, 0.05], [0.93, 0.7, z, 0.055], [0.94, 0.5, z - 0.05, 0.055], [0.92, 0.44, z - 0.16, 0.05]] })),
+      { form: 'rohr', pos: [0.92, 0.43, -0.05], gr: [0.055, 1.2], stoff: 'chrom', spiegel: true },
+      { form: 'box', pos: [0.92, 0.4, -0.76], gr: [0.12, 0.16, 0.36], stoff: 'chrom', dreh: [0.2, 0, 0], spiegel: true },
+      // Gelbe Schweller und Ecken
+      { form: 'platte', pos: [0.8, 0, 0], gr: [0.2], stoff: 'sonnengelb', spiegel: true, umriss: [[1.02, 0.14], [1.02, 0.34], [-0.5, 0.34], [-0.4, 0.14]] },
+      { form: 'box', pos: [0.72, 0.32, 2.0], gr: [0.26, 0.1, 0.18], stoff: 'sonnengelb', dreh: [0, 0.6, 0], spiegel: true },
+      { form: 'platte', pos: [0.78, 0, 0], gr: [0.16], stoff: 'sonnengelb', spiegel: true, umriss: [[-1.98, 0.42], [-1.98, 0.18], [-2.1, 0.16], [-2.22, 0.44]] },
+      // Front
+      { form: 'box', pos: [0, 0.62, 2.2], gr: [1.1, 0.26, 0.08], stoff: 'schwarz' },
+      { form: 'box', pos: [0.26, 0.64, 2.245], gr: [0.05, 0.2, 0.03], stoff: 'sonnengelb', dreh: [0, 0, 0.3], spiegel: true },
+      { form: 'box', pos: [0.62, 0.84, 2.1], gr: [0.28, 0.05, 0.1], stoff: 'licht', dreh: [0.2, 0.6, -0.15], spiegel: true },
+      // Heck
+      { form: 'platte', gr: [1.0], stoff: 'lack', umriss: [[-1.8, 1.29], [-2.24, 1.335], [-2.31, 1.3], [-2.2, 1.16]] },
+      { form: 'box', pos: [0, 0.94, -2.25], gr: [1.24, 0.1, 0.05], stoff: 'ruecklicht' },
+      { form: 'box', pos: [0, 0.94, -2.27], gr: [0.56, 0.06, 0.04], stoff: 'chrom' },
+      { form: 'box', pos: [0, 0.44, -2.2], gr: [1.1, 0.24, 0.1], stoff: 'chrom' },
+      { form: 'rohr', pos: [0.42, 0.42, -2.28], gr: [0.08, 0.2], stoff: 'chrom', spiegel: true },
+      { form: 'rohr', pos: [0.42, 0.42, -2.385], gr: [0.055, 0.02], stoff: 'schwarz', spiegel: true },
+    ],
+  },
+  {
     id: 'blitz', name: 'Roter Blitz', spruch: 'Flach, schnell und ein bisschen eingebildet.',
     werte: { tempo: 44, kraft: 17, grip: 9, gelaende: 0.5, radstand: 2.6, spur: 0.82 },
     lack: '#d40f1c', streifen: { farbe: '#ffffff', innen: 0.05, aussen: 0.24 },

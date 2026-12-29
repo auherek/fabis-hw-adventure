@@ -24,3 +24,7 @@ Tipps:
 | blauer-van | Blauer Van „SB-1“: orange Räder und Scheiben, Chrom-Kotflügel, türkise Schweller, Dachspoiler |
 | gelbe-katze | Raubkatze auf Rädern: Pfoten auf den Vorderrädern, verchromter Motor im Maul, Sitz im Rücken |
 | roter-flitzer | Roter Rennwagen: hohe Hecktürme, schwarz-gelbe Haube, schwarze Räder mit gelbem Ring |
+| bat-jeep | Kurzer dunkelblauer Wagen mit Heckflossen, zwei Glaskuppeln, roten Zierlinien, Düse am Heck |
+| blaues-monster | Dunkelvioletter Sportwagen: orange Räder, blaue Scheiben, „ONE“ an der Tür, Glashaube |
+| graues-cabrio | Graugrünes Cabrio mit flacher Frontscheibe (Foto von links fehlt) |
+| schwarzer-renner | Schwarz mit gelb-weißen Blitzen, orange Räder, Hutze, Seitenrohre in Chrom |

@@ -17,7 +17,7 @@ const speicher = {
   lies: k => { try { return localStorage.getItem('fahr-' + k); } catch { return null; } },
   schreib: (k, v) => { try { localStorage.setItem('fahr-' + k, v); } catch { /* ohne Speicher geht es auch */ } },
 };
-const HUPEN = { van: [[[392, 494], [392, 494]], 0.22], flitzer: [[[587, 740]], 0.4], blitz: [[[740, 932]], 0.35], kraxler: [[[196, 247, 294]], 0.7], eiswagen: [[523, 659, 784, 1047, 784, 1047], 0.13] };
+const HUPEN = { van: [[[392, 494], [392, 494]], 0.22], flitzer: [[[587, 740]], 0.4], blitz: [[[740, 932]], 0.35], bat: [[[147, 175], [147, 175], [139, 165]], 0.2], monster: [[[220, 277, 330]], 0.55], cabrio: [[[494, 622]], 0.3], renner: [[[330, 415], [440, 554]], 0.18], kraxler: [[[196, 247, 294]], 0.7], eiswagen: [[523, 659, 784, 1047, 784, 1047], 0.13] };
 
 // ---------- Aufbau ----------
 const renderer = new THREE.WebGLRenderer({ canvas: $('bild'), antialias: true, powerPreference: 'high-performance' });

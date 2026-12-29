@@ -266,6 +266,8 @@ function stoffeFuer(plan) {
     chrom: new THREE.MeshStandardMaterial({ color: '#e4e8ec', roughness: 0.15, metalness: 1 }),
     licht: new THREE.MeshStandardMaterial({ color: '#fffbe6', emissive: '#fff2c0', emissiveIntensity: 0.6, roughness: 0.2 }),
     ruecklicht: new THREE.MeshStandardMaterial({ color: '#b00010', emissive: '#ff1020', emissiveIntensity: 0.35, roughness: 0.3 }),
+    rauchglas: new THREE.MeshStandardMaterial({ color: '#22384a', roughness: 0.05, metalness: 0.3, transparent: true, opacity: 0.62, side: THREE.DoubleSide }),
+    grau: matt('#85858f', 0.45), orange: matt('#f07a14', 0.45), sonnengelb: matt('#f2b01c', 0.45),
     tuerkis: lack('#0f7d8a'), dunkelblau: matt('#0c2470', 0.5), dunkelrot: matt('#7c0a10', 0.5), rot: matt('#e0342c', 0.4), weiss: matt('#ffffff', 0.3),
     gelb: matt('#ffc21a', 0.4), waffel: matt('#d99a4e'), vanille: matt('#fff0b8', 0.5), erdbeere: matt('#ff7f9f', 0.5), kirsche: matt('#c4001a', 0.2),
   };
@@ -287,6 +289,11 @@ function anbau(t, stoffe, s = 1) {
     geo = new THREE.ExtrudeGeometry(new THREE.Shape(t.umriss.map(([z, y]) => new THREE.Vector2(z, y))), { depth: a - 0.04, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 2 });
     geo.translate(0, 0, -(a - 0.04) / 2).applyMatrix4(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0), new THREE.Vector3(-1, 0, 0)));
   }
+  if (t.form === 'scheibe') { // liegende Platte: Umriss aus [x, z], a dick
+    geo = new THREE.ExtrudeGeometry(new THREE.Shape(t.umriss.map(([x, z]) => new THREE.Vector2(x, z))), { depth: a - 0.03, bevelThickness: 0.015, bevelSize: 0.015, bevelSegments: 2 });
+    geo.translate(0, 0, -(a - 0.03) / 2).applyMatrix4(new THREE.Matrix4().makeBasis(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, -1, 0)));
+  }
+  if (t.form === 'kuppel') geo = new THREE.SphereGeometry(1, 24, 14, 0, Math.PI, 0, Math.PI / 2).scale(a, b, c);   // Viertelkugel, nach hinten offen
   if (t.form === 'schlauch') {
     geo = schlauch(t.punkte, t.rund, s);
     if (t.bild) {

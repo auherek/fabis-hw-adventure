@@ -37,6 +37,64 @@ export const ZEICHNER = {
     schlange(975, 305, 8, 20, 6, 28, -36); schlange(1270, 300, 8, 19, -8, 24, 36); schlange(1290, 335, 8, 19, -8, 22, 34); schlange(1690, 95, 9, 23, 7, 22, -38);
     k.strokeStyle = gelb; k.lineWidth = 8; for (const [x, y, r] of [[1558, 78, 24], [1100, 275, 16], [1200, 275, 20]]) { k.beginPath(); k.arc(x, y, r, 0, 7); k.stroke(); }
   },
+  batSeite(k) {
+    const rot = '#d8321f', grau = '#8d8c9c';
+    linie(k, rot, 6, [8, 306], [44, 304], [64, 250], [98, 216], [150, 201], [194, 207], [228, 234], [262, 272], [428, 270], [468, 214], [510, 184], [562, 180], [612, 206], [650, 243], [722, 240]);
+    linie(k, rot, 5, [306, 168], [420, 131], [560, 110], [712, 98]);
+    linie(k, grau, 4, [196, 184], [250, 196], [286, 244], [300, 250]); linie(k, grau, 4, [425, 246], [446, 206], [486, 170], [524, 160]);
+    linie(k, grau, 4, [600, 176], [640, 208], [664, 230], [700, 228]);
+    linie(k, grau, 4, [274, 292], [288, 344], [322, 344]); linie(k, grau, 4, [388, 344], [414, 344], [428, 292]);
+    // eigene Comic-Fledermaus
+    const tier = (g, farbe) => { const p = (x, y) => [333 + x * g, 212 + y * g]; flaeche(k, farbe, p(-5, -9), p(-4, -17), p(0, -11), p(4, -17), p(5, -9), p(18, -16), p(42, -13), p(38, 6), p(27, 3), p(21, 13), p(11, 7), p(0, 19), p(-11, 7), p(-21, 13), p(-27, 3), p(-38, 6), p(-42, -13), p(-18, -16)); };
+    tier(1.32, '#f1eef2'); tier(1.14, '#d0281e');
+  },
+  /** Links im Bild ist vorn; Mitte bei y = 200, 200 Pixel je Meter. */
+  batOben(k) {
+    const rot = '#d8432c', grau = '#8d8c9c';
+    for (const s of [-1, 1]) {
+      const p = (x, y) => [x, 200 + s * y];
+      linie(k, grau, 8, p(28, 82), p(232, 92)); linie(k, grau, 5, p(28, 98), p(232, 108));
+      linie(k, grau, 6, p(70, 14), p(228, 10)); linie(k, grau, 6, p(70, 14), p(74, 44), p(228, 54));
+      linie(k, rot, 9, p(14, 0), p(44, 5), p(58, 34));
+      linie(k, grau, 7, p(560, 92), p(690, 92), p(690, 112));
+      for (let i = 0; i < 4; i++) linie(k, rot, 6, p(626 + i * 12, 2), p(652 + i * 12, 48));
+      linie(k, grau, 5, p(604, 2), p(630, 58), p(580, 62));
+    }
+  },
+  monster(k, text) {
+    const orange = '#f0801c', weiss = '#eceaf4', lila = '#6a5aa8', gelb = '#f0c022';
+    flaeche(k, gelb, [190, 186], [236, 181], [230, 200], [204, 204]); flaeche(k, orange, [242, 181], [264, 179], [270, 196], [248, 198]);
+    flaeche(k, lila, [224, 208], [272, 202], [290, 238], [240, 243]); for (const y of [212, 226, 239]) linie(k, weiss, 4, [224 + (y - 208) * 0.5, y], [276 + (y - 202) * 0.4, y - 5]);
+    flaeche(k, gelb, [250, 248], [300, 243], [304, 256], [256, 260]);
+    flaeche(k, orange, [270, 179], [372, 169], [398, 242], [306, 254]);
+    flaeche(k, '#ffa53c', [280, 184], [362, 176], [368, 190], [288, 198]);
+    flaeche(k, orange, [404, 242], [484, 238], [592, 150], [588, 142], [556, 144], [470, 212], [398, 224]);
+    linie(k, weiss, 7, [382, 194], [462, 188], [546, 138]); linie(k, weiss, 5, [386, 206], [462, 200]);
+    linie(k, lila, 5, [390, 215], [456, 210]);
+    k.fillStyle = weiss; k.fillRect(486, 200, 26, 30); text('A', 499, 216, '900 22px "Arial Black", Arial, sans-serif', orange, 24);
+    text('ONE', 336, 214, 'italic 900 47px "Arial Black", Impact, sans-serif', '#ffffff', 88);
+  },
+  cabrio(k) {
+    const dunkel = '#262b2c';
+    // gezeichnet als linke Seite: das Foto von rechts, gespiegelt an der Automitte
+    const m = x => 746 - x;
+    flaeche(k, dunkel, [m(556), 122], [m(520), 142], [m(490), 170], [m(520), 164], [m(548), 146]);
+    linie(k, '#7d8886', 3, [m(556), 121], [m(515), 142], [m(486), 172]);
+    flaeche(k, dunkel, [m(275), 184], [m(470), 180], [m(520), 172], [m(505), 188], [m(290), 189]);
+    linie(k, '#3a4242', 2.5, [m(243), 104], [m(238), 150], [m(268), 188]);
+    linie(k, '#3a4242', 2.5, [m(500), 104], [m(478), 128], [m(470), 180]);
+    linie(k, '#7d8886', 3, [m(250), 120], [m(400), 128], [m(480), 126]);
+  },
+  renner(k) {
+    const zacken = p => { linie(k, '#eef0f8', 15, ...p.map(([x, y]) => [x + 5, y + 7])); linie(k, '#f08a14', 13, ...p); linie(k, '#ffc63c', 5, ...p.map(([x, y]) => [x - 1, y - 2])); };
+    k.lineJoin = 'miter';
+    zacken([[312, 116], [378, 124], [286, 150], [372, 160], [318, 180]]);
+    zacken([[398, 118], [462, 124], [376, 146], [470, 154], [408, 180]]);
+    zacken([[508, 108], [586, 114], [496, 134], [556, 146]]);
+    for (let i = 0; i < 3; i++) linie(k, '#9d9cc4', 5, [236 + i * 22, 104], [268 + i * 22, 128]);
+    for (let i = 0; i < 4; i++) linie(k, '#c9c8dc', 4, [300 + i * 14, 186], [308 + i * 14, 178]);
+    flaeche(k, '#8d8d98', [628, 116], [672, 112], [668, 124], [634, 127]);
+  },
   flitzerHaube(k) {
     const gelb = '#f0b41c', schwarz = '#1b171a';
     // unten im Foto = linke Seite; Mitte bei y = 485

@@ -83,6 +83,13 @@ Ziel ist ein erkennbarer, leicht vereinfachter Nachbau, kein exakter 3D-Scan.
 
 Straßennetz, Rampen und Looping sind in allen Welten gleich. Weitere Ideen: Kinderzimmer (Spielzeugauto zwischen Bauklötzen), Spukland bei Nacht, Pirateninsel, Ritterland; eigene Strecken je Welt; auf den Schienen der Achterbahn mitfahren.
 
+## Vier weitere Fotoautos (29.12.2026)
+
+- [x] Bat-Jeep, Blaues Monster, Graues Cabrio, Schwarzer Renner nach den Fotos gebaut; damit zehn Autos
+- [x] Fledermaus-Zeichen selbst entworfen, keine Markenlogos übernommen
+- [ ] Graues Cabrio: Foto von links fehlt, linke Seite ist gespiegelt
+- [ ] Mit Fabian vergleichen: Umriss, Farben (Fotos sind bei wenig Licht entstanden), Namen
+
 ## Phase 4e: Ideen (noch nicht entschieden)
 
 - Steilkurven und zweiter Looping
@@ -117,7 +124,7 @@ Straßennetz, Rampen und Looping sind in allen Welten gleich. Weitere Ideen: Kin
 
 ## Offene Fragen
 
-- Wie heißen die drei Autos im Spiel, und was sollen sie besonders gut können?
+- Wie heißen die sieben Fotoautos im Spiel, und was sollen sie besonders gut können?
 - Welche Ideen aus Phase 4e zuerst?
 - Auf welchem Gerät wird hauptsächlich gespielt?
 - Bleiben die drei Platzhalter-Autos im Spiel?
