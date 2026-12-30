@@ -6,11 +6,12 @@ import { schmuecke } from './deko.js';
 import { abstandRunde } from './luft.js';
 import { FAELLT } from './baeume.js';
 import { bemustere } from './oberflaeche.js';
+import { baueGewoelbe } from './tunnelbau.js';
 
 const farbe = f => new THREE.Color(f);
 
 // ---------- Boden ----------
-function boden(F, M) {
+function boden(F, M, gewoelbe) {
   const { N, hoehen, strassenAbstand, weltX } = RASTER, B = N + 1;
   const pos = new Float32Array(B * B * 3), col = new Float32Array(B * B * 3), idx = new Uint32Array(N * N * 6), steine = new Float32Array(B * B);
   const [wiese, hell, dunkel, fels, gipfel, ufer, saum] = ['wiese', 'hell', 'dunkel', 'fels', 'gipfel', 'ufer', 'saum'].map(k => farbe(F[k])), c = new THREE.Color();
@@ -23,7 +24,8 @@ function boden(F, M) {
     steine[j] = weich(0.6, 0.95, steil + m * 0.1); c.lerp(fels, steine[j]);
     c.lerp(gipfel, weich(F.gipfelAb, F.gipfelAb + 12, y + m * 6));
     c.lerp(ufer, weich(1.9, 0.9, y - SEE.y) * weich(SEE.r + 30, SEE.r + 12, Math.hypot(x - SEE.x, z - SEE.z)));
-    c.lerp(saum, 0.6 * weich(2.2, 0, strassenAbstand[j]));
+    const o = gewoelbe.ort(x, z); if (o && Math.abs(o.q) < o.s.W + 1.5) { c.copy(fels).multiplyScalar(0.8); steine[j] = 1; }     // Felsboden in Tunnel und Höhle
+    c.lerp(saum, (o ? 0 : 0.6) * weich(2.2, 0, strassenAbstand[j]));
     col.set([c.r, c.g, c.b], j * 3);
   }
   let o = 0;
@@ -33,9 +35,18 @@ function boden(F, M) {
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   g.setAttribute('fels', new THREE.BufferAttribute(steine, 1));
   g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeVertexNormals();
-  const m = new THREE.Mesh(g, bemustere(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), 'boden', M.boden));
-  m.receiveShadow = true;
-  return m;
+  // In Kacheln zerlegt, damit nur gezeichnet wird, was im Blick ist. Alle Kacheln teilen sich dieselben Ecken.
+  const gruppe = new THREE.Group(), stoff = bemustere(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), 'boden', M.boden), S = N / 8;
+  for (let a = 0; a < 8; a++) for (let b = 0; b < 8; b++) {
+    const teil = new Uint32Array(S * S * 6), kachel = new THREE.BufferGeometry(); let tief = Infinity, hoch = -Infinity;
+    for (let k = 0; k < S; k++) { const von = ((a * S + k) * N + b * S) * 6; teil.set(idx.subarray(von, von + S * 6), k * S * 6); }
+    for (const j of teil) { tief = Math.min(tief, hoehen[j]); hoch = Math.max(hoch, hoehen[j]); }
+    for (const n of ['position', 'color', 'fels', 'normal']) kachel.setAttribute(n, g.attributes[n]);
+    kachel.setIndex(new THREE.BufferAttribute(teil, 1));
+    const halb = S * ZELLE / 2; kachel.boundingSphere = new THREE.Sphere(new THREE.Vector3(weltX(b * S) + halb, (tief + hoch) / 2, weltX(a * S) + halb), Math.hypot(halb, halb, (hoch - tief) / 2));
+    const m = new THREE.Mesh(kachel, stoff); m.receiveShadow = true; gruppe.add(m);
+  }
+  return gruppe;
 }
 
 // ---------- Straßen ----------
@@ -75,7 +86,7 @@ function strassen(F, M) {
     for (let i = 0; i < s.stellen.length - 1; i++) for (let j = 0; j < Q; j++) { const a = i * (Q + 1) + j, b = a + 1, c = a + Q + 1, d = c + 1; idx.push(a, b, c, b, d, c); }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
-    const m = new THREE.Mesh(geo, bemustere(new THREE.MeshStandardMaterial({ map: strassenBild(s.art, F), roughness: 0.95, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1 - (STRASSEN.length - nr), polygonOffsetUnits: -2 }), 'strasse', [M[s.art] ?? 'glatt']));
+    const m = new THREE.Mesh(geo, bemustere(new THREE.MeshStandardMaterial({ map: strassenBild(s.art, F), roughness: 0.95, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1 - (STRASSEN.length - nr) * 0.6, polygonOffsetUnits: -2 }), 'strasse', [M[s.art] ?? 'glatt']));
     m.receiveShadow = true; g.add(m);
   });
   return g;
@@ -155,14 +166,14 @@ const freieBahn = (x, z, r = 0) => Math.hypot(x - SEE.x, z - SEE.z) > SEE.r + 14
 function bepflanzen(szene, hindernisse, belegt, liste) {
   const r = zufall(42), wald = (x, z) => rauschen(x / 75 + 20, z / 75 + 4);
   const orte = {
-    wald: (x, z, R) => wald(x, z) > 0.12 || R > 385, licht: (x, z, R) => wald(x, z) < 0.05 && wald(x, z) > -0.35 && R < 380,
-    wiese: (x, z, R) => wald(x, z) < 0 && R < 370, rand: (x, z, R) => R > 372, see: (x, z) => Math.hypot(x - SEE.x, z - SEE.z) < SEE.r + 40, '': (x, z, R) => R > 40 && R < 380,
+    wald: (x, z, R) => wald(x, z) > 0.12 || R > 520, licht: (x, z, R) => wald(x, z) < 0.05 && wald(x, z) > -0.35 && R < 515,
+    wiese: (x, z, R) => wald(x, z) < 0 && R < 505, rand: (x, z, R) => R > 507, see: (x, z) => Math.hypot(x - SEE.x, z - SEE.z) < SEE.r + 40, '': (x, z, R) => R > 40 && R < 515,
   };
-  for (const [form, n, luft, wo, gr, farben, radius] of liste) {
-    const plaetze = (farben ?? [undefined]).map(() => []);
+  for (const [form, zahl, luft, wo, gr, farben, radius] of liste) {
+    const n = Math.round(zahl * 1.55), plaetze = (farben ?? [undefined]).map(() => []);
     for (let i = 0, v = 0; i < n && v < n * 30; v++) {
-      const x = (r() - 0.5) * 860, z = (r() - 0.5) * 860, R = Math.hypot(x, z);
-      if (R > 440 || abstandStrasse(x, z) < luft || !orte[wo](x, z, R) || !freieBahn(x, z) || belegt.some(b => Math.hypot(x - b.x, z - b.z) < b.r + luft)) continue;
+      const x = (r() - 0.5) * 1130, z = (r() - 0.5) * 1130, R = Math.hypot(x, z);
+      if (R > 575 || abstandStrasse(x, z) < luft || !orte[wo](x, z, R) || !freieBahn(x, z) || belegt.some(b => Math.hypot(x - b.x, z - b.z) < b.r + luft)) continue;
       const s = misch(gr[0], gr[1], r()), y = bodenHoehe(x, z) - 0.12 * s;
       if (y > 60) continue;
       const p = { x, y, z, w: r() * 6.3, s, hell: 0.85 + r() * 0.3 }; plaetze[i++ % plaetze.length].push(p);
@@ -318,11 +329,12 @@ export function umgebung(renderer) {
 }
 
 /** Baut die Welt T in die Gruppe szene. Vorher muss praege(T.relief) das Gelände geformt haben. */
-export function baueWelt(szene, hindernisse, T, bahn) {
-  const belegt = [];
-  szene.add(boden(T.boden, T.muster), strassen(T.strasse, T.muster), rampen(), looping(hindernisse, T.strasse.bahn));
+export function baueWelt(szene, hindernisse, T, bahn, gewoelbe, parcours, ketten) {
+  const belegt = [...gewoelbe.belegt(), ...parcours.belegt(), ...ketten.map(k => ({ x: k.x, z: k.z, r: k.r + 1 }))]; for (const w of gewoelbe.portale()) hindernisse.dazu(w);
+  szene.add(boden(T.boden, T.muster, gewoelbe), strassen(T.strasse, T.muster), rampen(), looping(hindernisse, T.strasse.bahn));
   const { fluegel, bauten } = dorf(szene, hindernisse, belegt, T), { kuppel, wolken } = himmel(szene, T);
   const bewegt = schmuecke({ szene, hindernisse, belegt, kuppel, bahn, frei: freieBahn }, T);
+  bewegt.push(...baueGewoelbe(szene, gewoelbe, T));
   bepflanzen(szene, hindernisse, belegt, T.pflanzen);
   if (T.reihe) reihe(szene, T.reihe, belegt);
   const S = T.see, see = new THREE.Mesh(new THREE.CircleGeometry(SEE.r + (S.eis ? 12 : 26), 48).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: S.farbe, emissive: S.leuchtet ? S.farbe : '#000000', emissiveIntensity: S.leuchtet ?? 0, side: THREE.DoubleSide, roughness: S.dick ? 0.6 : S.eis ? 0.05 : 0.12, metalness: S.dick ? 0 : 0.2, envMapIntensity: S.dick ? 0.3 : 1, transparent: !S.dick, opacity: S.dick ? 1 : S.eis ? 0.8 : 0.86, polygonOffset: true, polygonOffsetFactor: -1 }));

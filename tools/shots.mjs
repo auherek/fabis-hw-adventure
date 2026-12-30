@@ -1,6 +1,6 @@
 // Screenshots und Startprüfung im echten Browser. Aufruf: npm run shots
-// Nur einzelne Gruppen: npm run shots -- vergleich garage orte momente handy schleife haus welten wechsel abenteuer baum innen talente
-// Ergebnis in tools/shots/: Einzelbilder und Übersichten (_autos, _orte, _momente, _haus, _welten, _abenteuer, _baum, _innen, _talente, _bildschirme),
+// Nur einzelne Gruppen: npm run shots -- vergleich garage orte momente handy schleife haus welten wechsel abenteuer baum innen talente parcours kette
+// Ergebnis in tools/shots/: Einzelbilder und Übersichten (_autos, _orte, _momente, _haus, _welten, _abenteuer, _baum, _innen, _talente, _parcours, _bildschirme),
 // dazu _vergleich-<foto-ordner>: oben das Foto, darunter das Modell aus gleicher Richtung.
 // Bricht mit Fehlercode ab, wenn die Seite JavaScript-Fehler meldet oder das Auto nicht losfährt.
 import { chromium } from 'playwright';
@@ -26,7 +26,7 @@ const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignor
 const browser = await chromium.launch({ channel: 'chrome', args }).catch(() => chromium.launch({ args }));
 fs.rmSync(ZIEL, { recursive: true, force: true }); fs.mkdirSync(ZIEL, { recursive: true });
 
-const fehler = [], bilder = { autos: [], orte: [], momente: [], haus: [], welten: [], bildschirme: [], abenteuer: [], baum: [], innen: [], talente: [] };
+const fehler = [], bilder = { autos: [], orte: [], momente: [], haus: [], welten: [], bildschirme: [], abenteuer: [], baum: [], innen: [], talente: [], parcours: [], kette: [] };
 async function seite(groesse, hash = '#test') {
   const p = await (await browser.newContext(groesse)).newPage();
   p.on('console', m => m.type() === 'error' && fehler.push(m.text()));
@@ -46,7 +46,7 @@ async function foto(p, gruppe, name) {
 
 // [Name, Auto, x, z, Winkel, Sekunden Vollgas vor dem Bild]
 const ORTE = [
-  ['see', 'flitzer', 150, -215, -0.75, 0], ['rampe', 'katze', -38, 137, -0.69, 1.75], ['berge', 'kraxler', -270, 20, 3, 0],
+  ['see', 'flitzer', 150, -215, -0.75, 0], ['rampe', 'katze', -38, 137, -0.69, 1.75], ['berge', 'kraxler', -478, -50, 3.6, 0],
   ['ring', 'van', 240, -10, 0.2, 0], ['scheune', 'eiswagen', -14, 70, 0, 0], ['muehle', 'katze', 60, -8, 0.9, 0],
 ];
 const aufgaben = {
@@ -258,11 +258,66 @@ const aufgaben = {
     await p.evaluate(() => { spiel.betrete('achterbahn'); spiel.fahrzeug.bahn = { s: 230, v: 18 }; spiel.bilder(20); }); await foto(p, 'innen', 'innen-bahn');
     const h = await seite({ viewport: { width: 390, height: 780 }, isMobile: true, hasTouch: true }); await h.tap('#los'); await h.evaluate(() => { spiel.sehe(3); spiel.bilder(5); }); await foto(h, 'innen', 'innen-handy');
   },
+  parcours: async () => { // Tunnel, Höhle, Rampe mit Feuerreifen, Kartonwand
+    const p = await unterwegs();
+    const stelle = (name, welt, auto, x, z, w, n, v = 14, y = 0, sicht = 0) => p.evaluate(([welt, auto, x, z, w, n, v, y, sicht]) => {
+      const r = spiel.renderer.render; spiel.renderer.render = () => {}; if (spiel.THEMEN.findIndex(t => t.id === welt) >= 0 && spiel.weltId !== welt) { spiel.betrete(welt); spiel.weltId = welt; }
+      spiel.waehle(auto); spiel.sehe(sicht); const f = spiel.fahrzeug; f.setze(x, z, w); f.y += y; f.vx = Math.sin(w) * v; f.vz = Math.cos(w) * v; spiel.springe(); spiel.tasten.add('ArrowUp'); spiel.bilder(n); spiel.tasten.clear(); spiel.renderer.render = r; spiel.bilder(1);
+      return { drin: f.drinnen?.g.name ?? null, sterne: spiel.sammlung.sterne, durch: spiel.parcours.durch, kartons: spiel.parcours.waende.filter(w => w.zeit >= 0).length };
+    }, [welt, auto, x, z, w, n, v, y, sicht]).then(async r => { await foto(p, 'parcours', name); return r; });
+    const [T, H, R, GT, ST, SA] = await p.evaluate(() => {
+      const l = n => spiel.gewoelbe.liste.find(g => g.name === n), o = (g, i, k = 0) => { const s = g.st[k], w = Math.atan2(s.dx, s.dz); return [s.x - s.dx * i, s.z - s.dz * i, w]; }, r = spiel.parcours.reifen;
+      return [o(l('Waldtunnel'), 26), o(l('Kristallhöhle'), 20), r.map(q => [q.x - Math.sin(q.w) * 48, q.z - Math.cos(q.w) * 48, q.w]), o(l('Gabeltunnel'), 0, 30), o(l('Kristallstollen'), 0, 62), o(l('Abzweig Dorf'), 0, 24)];
+    });
+    await stelle('tunnel-davor', 'land', 1, ...T, 1);
+    const t = await stelle('tunnel-drin', 'land', 1, ...T, 130, 18); if (!t.drin) throw new Error('nicht im Tunnel');
+    await stelle('gabelung', 'land', 1, ...GT, 1); await stelle('gabelung-stollen', 'land', 1, ST[0], ST[1], ST[2], 1); await stelle('abzweig-dorf', 'land', 1, ...SA, 1); await stelle('abzweig-zurueck', 'land', 1, ...await p.evaluate(() => { const s = spiel.gewoelbe.liste.find(g => g.name === 'Südtunnel').st[70]; return [s.x, s.z, Math.atan2(-s.dx, -s.dz)]; }), 1);
+    await stelle('hoehle-davor', 'land', 8, ...H, 1);
+    const h = await stelle('hoehle-drin', 'land', 8, ...H, 130); if (h.drin !== 'Kristallhöhle') throw new Error('nicht in der Höhle');
+    await stelle('hoehle-innensicht', 'land', 8, ...H, 100, 14, 0, 3);
+    await stelle('reifen-davor', 'land', 6, ...R[1], 66); const s = await stelle('reifen-durch', 'land', 6, ...R[4], 115, 18); if (!s.durch) throw new Error('nicht durch den Reifen');
+    const K = await p.evaluate(() => { const w = spiel.parcours.waende.find(w => w.art === 'karton' && w.kartons.length === 12); return [w.x - Math.sin(w.w) * 16, w.z - Math.cos(w.w) * 16, w.w]; });
+    await stelle('kartons-davor', 'land', 4, ...K, 1); const k = await stelle('kartons-durch', 'land', 4, ...K, 75); if (!k.kartons) throw new Error('Kartons stehen noch');
+    await stelle('auf-dem-huegel', 'land', 2, ...await p.evaluate(() => { const s = spiel.gewoelbe.liste[0].st[4]; return [s.x, s.z, Math.atan2(s.dx, s.dz)]; }), 45, 8, 13);
+    const vor = (was, l, quer = 0, dreh = 0) => p.evaluate(([was, l, quer, dreh]) => { const o = new Function('P', 'return ' + was)(spiel.parcours), s = Math.sin(o.w + dreh), c = Math.cos(o.w + dreh); return [o.x - s * l + c * quer, o.z - c * l - s * quer, o.w + dreh]; }, [was, l, quer, dreh]);
+    for (const [name, was, l, q, d, n = 1] of [['pfeile-gruen', 'P.felder[3]', 12, 0, 0], ['pfeile-rot', 'P.felder[3]', 12, 0, Math.PI], ['abrissbirne', 'P.pendel[0]', 20, -2, 0], ['drehkreuz', 'P.kreuze[0]', 14, -2, 0], ['trampolin', 'P.trampoline[0]', 12, 0, 0], ['trampolin-flug', 'P.trampoline[0]', 12, 0, 0, 70], ['slalom', "P.waende.find(w => w.art === 'kegel')", 12, 0, 0], ['faesser', "P.waende.find(w => w.art === 'fass')", 14, 0, 0]]) await stelle(name, 'land', 0, ...await vor(was, l, q, d), n);
+    // Stafetten: Anfahrt, mittendrin, unter dem Stampfer
+    for (const [nr, name] of [[0, 'birnen'], [1, 'stampfer']]) {
+      const o = await p.evaluate(nr => { const S = spiel.parcours.stafetten[nr], t = S.tore[0]; return [t.x - Math.sin(t.w) * 30 - Math.cos(t.w) * 2.7, t.z - Math.cos(t.w) * 30 + Math.sin(t.w) * 2.7, t.w]; }, nr);
+      await stelle('stafette-' + name, 'land', 6, ...o, 3, 14);
+      await p.evaluate(nr => { document.getElementById('meldung').style.visibility = ''; const t = spiel.parcours.stafetten[nr].tore[2], f = spiel.fahrzeug, R = spiel.renderer.render; spiel.renderer.render = () => {}; f.setze(t.x - Math.cos(t.w) * 2, t.z + Math.sin(t.w) * 2, t.w); spiel.springe(); for (let i = 0; i < 500 && !f.wirbel && !f.platt; i++) spiel.bilder(1); if (!f.wirbel && !f.platt) throw new Error('Stafette trifft nicht'); spiel.bilder(12); spiel.renderer.render = R; spiel.bilder(1); }, nr);
+      await foto(p, 'parcours', 'stafette-treffer-' + name); await p.evaluate(() => { document.getElementById('meldung').style.visibility = 'hidden'; });
+    }
+    // Abrissbirne trifft: Bildfolge vom Abflug. Drehkreuz: mitten hindurch
+    for (const bilder of [2, 14, 16, 20, 40]) {
+      await p.evaluate(([n, los]) => {
+        const P = spiel.parcours, b = P.pendel[1], f = spiel.fahrzeug, R = spiel.renderer.render; spiel.renderer.render = () => {};
+        if (los) { f.setze(b.x, b.z, b.w); spiel.springe(); for (let i = 0; i < 400 && !f.wirbel; i++) spiel.bilder(1); if (!f.wirbel) throw new Error('Abrissbirne trifft nicht'); }
+        spiel.bilder(n - 1); spiel.renderer.render = R; spiel.bilder(1);
+      }, [bilder, bilder === 2]); await foto(p, 'parcours', 'abflug-' + bilder);
+    }
+    if (await p.evaluate(() => !!spiel.fahrzeug.wirbel)) throw new Error('Überschlag endet nicht');
+    for (const n of [35, 55, 75]) await stelle('drehkreuz-durch-' + n, 'land', 1, ...await vor('P.kreuze[1]', 22, 0, 0), n, 18);
+    for (const w of ['winter', 'wasser', 'bonbon', 'weltraum']) await stelle('tunnel-' + w, w, 1, ...T, 1);
+  },
+  kette: async () => { // geheime Kettenreaktionen von der Entdeckung bis zum Finale
+    const p = await unterwegs(); await p.evaluate(() => { document.getElementById('meldung').style.visibility = ''; });
+    const bis = (n, nr) => p.evaluate(([n, nr]) => { const R = spiel.renderer.render, k = spiel.ketten[nr]; spiel.renderer.render = () => {}; for (let i = 0; i < 900 && k.zeit < n; i++) spiel.bilder(1); spiel.renderer.render = R; spiel.bilder(1); }, [n, nr]);
+    for (const [nr, auto, welt] of [[0, 1, 'land'], [1, 5, 'land'], [2, 8, 'winter']]) {
+      await p.evaluate(([nr, auto, welt]) => { if (welt !== 'land') spiel.betrete(welt); spiel.waehle(auto); const k = spiel.ketten[nr], a = k.w - 0.7, f = spiel.fahrzeug; f.setze(k.x + Math.sin(a) * 24, k.z + Math.cos(a) * 24, a + Math.PI); spiel.springe(); spiel.bilder(1); }, [nr, auto, welt]);
+      await foto(p, 'kette', `kette-${nr}-entdeckt`);
+      await p.evaluate(nr => { const k = spiel.ketten[nr]; spiel.fahrzeug.setze(k.x, k.z, k.w - 0.7 + Math.PI); }, nr);
+      const Z = await p.evaluate(nr => spiel.ketten[nr].zeiten, nr);
+      for (const [n, t] of [['domino', Z.domino + 1.6], ['kugel', Z.kugel + 1.9], ['glocke', Z.glocke + 0.1], ['aufzug', Z.finale - 0.3], ['finale', Z.finale + 1], ['danach', Z.ende + 1.5]]) { if (nr && ['kugel', 'glocke'].includes(n)) continue; await bis(t, nr); await foto(p, 'kette', `kette-${nr}-${n}`); }
+    }
+    // Das Aussehen wird zurückgenommen, wenn die Zeit um ist
+    const ok = await p.evaluate(() => { const R = spiel.renderer.render; spiel.renderer.render = () => {}; const an = spiel.verkleidung.art; spiel.fahrzeug.setze(-24, 0, 1.4); spiel.bilder(46 * 60); spiel.renderer.render = R; return an === 'mini' && !spiel.verkleidung.art && spiel.verkleidung.gross > 0.99; }); if (!ok) throw new Error('Schrumpfen endet nicht');
+  },
   talente: async () => { // jedes Talent über die Taste E auslösen
     const p = await unterwegs();
     await p.evaluate(() => { document.getElementById('meldung').style.visibility = ''; });
     for (let i = 0; i < AUTOS.length; i++) {
-      const t = AUTOS[i].talent, [x, z, w, nach] = { eis: [150, -205, -0.785, 90], riese: [-30, 0, 1.35, 50], geist: [-60, -14, 1.35, 30], donner: [-230, 90, 2.4, 12], klettern: [-20, 350, 0, 100], magnet: [-60, -14, 1.35, 20], sprung: [-60, -14, 1.35, 35], flug: [-60, -14, 1.35, 90], rakete: [-60, -14, 1.35, 50] }[t] ?? [-60, -14, 1.35, 6];
+      const t = AUTOS[i].talent, [x, z, w, nach] = { eis: [150, -205, -0.785, 90], riese: [-30, 0, 1.35, 50], geist: [-60, -14, 1.35, 30], donner: [-230, 90, 2.4, 12], klettern: [-20, 490, 0, 100], magnet: [-60, -14, 1.35, 20], sprung: [-60, -14, 1.35, 35], flug: [-60, -14, 1.35, 90], rakete: [-60, -14, 1.35, 50] }[t] ?? [-60, -14, 1.35, 6];
       const r = await p.evaluate(([i, x, z, w]) => { spiel.waehle(i); spiel.fahrzeug.setze(x, z, w); spiel.springe(); const r = spiel.renderer.render; spiel.renderer.render = () => {}; spiel.bilder(2); spiel.tasten.add('ArrowUp'); spiel.bilder(25); spiel.renderer.render = r; }, [i, x, z, w]);
       await p.keyboard.press('KeyE');
       if (!await p.evaluate(() => { spiel.bilder(1); return spiel.fahrzeug.ladung > 0; })) throw new Error('Talent startet nicht: ' + t);

@@ -1,5 +1,7 @@
 // Fahrphysik: bewusst einfach und gutmütig ("Spielzeug-Gefühl"), ohne Browser testbar.
 import { BAUM } from './baeume.js';
+import { KARTON } from './parcours.js';
+import { Gewoelbe } from './gewoelbe.js';
 import { TALENTE, DONNER, RIESE, BLITZSPRUNG } from './talente.js';
 import { hoehe, bodenHoehe, aufRampe, abstandStrasse, naechsteStelle, klemm, SEE, RAND, LOOPING, loopingSpur } from './gelaende.js';
 
@@ -53,13 +55,14 @@ export class Fahrzeug {
   constructor(werte, hindernisse = new Hindernisse(), umwelt = {}) {
     this.umwelt = { schwerkraft: 1, griff: 1, eis: 1, see: 'tauchen', ...umwelt };       // siehe themen.js
     this.talent = 'rakete'; this.ladung = 0;   // Name aus talente.js, Sekunden bis es wieder bereit ist
+    this.gewoelbe = null;                      // Tunnel und Höhle, siehe gewoelbe.js
     this.strecke = null;                       // Achterbahn der Welt, siehe bahn.js
     this.werte = werte;
     this.hindernisse = hindernisse;
     this.setze(0, 0, 0);
   }
   setze(x, z, w) {
-    Object.assign(this, { x, z, y: hoehe(x, z), vx: 0, vy: 0, vz: 0, w, lenk: 0, laengs: 0, quer: 0, amBoden: true, luftzeit: 0, rutscht: 0, neben: false, looping: null, boost: 0, flug: null, fluegelBereit: 0, zielhoehe: null, vonRampe: false, tauch: null, bahn: null, kraft: null });
+    Object.assign(this, { x, z, y: hoehe(x, z), vx: 0, vy: 0, vz: 0, w, lenk: 0, laengs: 0, quer: 0, amBoden: true, luftzeit: 0, rutscht: 0, neben: false, looping: null, boost: 0, flug: null, fluegelBereit: 0, zielhoehe: null, vonRampe: false, tauch: null, bahn: null, kraft: null, wirbel: null, platt: 0, halt: null });
     this.ereignisse = [];
   }
   /** Auf die nächste Straße zurück, möglichst in der bisherigen Richtung. */
@@ -72,13 +75,25 @@ export class Fahrzeug {
   }
   get tempo() { return this.bahn ? this.bahn.v : this.looping ? Math.abs(this.looping.v) : Math.hypot(this.vx, this.vz); }
   /** Höhe, auf der das Auto hier steht; mit Eiszauber trägt auch der See. */
-  boden(x, z) { const h = hoehe(x, z); return this.kraft?.art === 'eis' && Math.hypot(x - SEE.x, z - SEE.z) < SEE.r + 26 ? Math.max(h, SEE.y + 0.05) : h; }
+  boden(x, z) {
+    const o = this.gewoelbe?.ort(x, z), h = this.#grund(x, z);
+    return o && !Gewoelbe.drin(o, this.y) ? Math.max(h, o.dach) : h;            // oben auf dem Tunnel
+  }
+  /** Fährt das Auto gerade in einem Tunnel oder der Höhle? Liefert die Stelle, sonst null. */
+  get drinnen() { const o = this.gewoelbe?.ort(this.x, this.z); return o && Math.abs(o.q) < o.s.W && Gewoelbe.drin(o, this.y) ? o : null; }
+  /** Unter der Decke bleiben. */
+  #ducken(h) { const o = this.drinnen; if (o && this.y > o.decke - 1.5) { this.y = Math.max(h, o.decke - 1.5); this.vy = Math.min(this.vy, 0); } }
+  /** Berührt ein Kreis die Tunnelwand? Nur für Autos, die drinnen sind. */
+  #fels(x, z, r) { const G = this.gewoelbe, o = G?.ort(x, z); return o && Gewoelbe.drin(o, this.y) ? G.wand(x, z, r) : null; }
+  /** Wände eines Tunnels gelten nicht für ein Auto, das oben darüber fährt. */
+  #darueber(h, x, z) { if (!h.fels) return false; const o = this.gewoelbe?.ort(x, z); return !!o && !Gewoelbe.drin(o, this.y); }
+  #grund(x, z) { const h = hoehe(x, z); return this.kraft?.art === 'eis' && Math.hypot(x - SEE.x, z - SEE.z) < SEE.r + 26 ? Math.max(h, SEE.y + 0.05) : h; }
   /** Setzt das Talent ein. Liefert null, wenn es geklappt hat, sonst den Grund. */
   nutzeTalent() {
     const art = this.talent, T = TALENTE[art], s = Math.sin(this.w), c = Math.cos(this.w);
     if (this.kraft) return 'laeuft';
     if (this.ladung > 0) return 'laedt';
-    if (this.bahn || this.looping) return 'schiene';
+    if (this.bahn || this.looping || this.halt) return 'schiene';
     if (art === 'sprung' && !this.amBoden) return 'luft';
     if (art === 'flug' && (this.flug || this.tauch)) return this.tauch ? 'wasser' : 'luft';
     if (art === 'rakete') { this.boost = Math.max(this.boost, T.dauer); if (this.amBoden) { this.vx += s * 11; this.vz += c * 11; } }
@@ -107,18 +122,19 @@ export class Fahrzeug {
     for (let l = BLITZSPRUNG; l >= 12; l -= 3) {
       const x = this.x + s * l, z = this.z + c * l;
       if (Math.hypot(x, z) > RAND - 8 || (Math.hypot(x - SEE.x, z - SEE.z) < SEE.r + 25 && hoehe(x, z) < SEE.y) || Math.hypot(x - LOOPING.x, z - LOOPING.z) < 13) continue;
-      if (this.hindernisse.nahe(x, z).some(h => !h.weg && beruehrung(h, x, z, this.werte.radstand))) continue;
+      if (this.hindernisse.nahe(x, z).some(h => !h.weg && beruehrung(h, x, z, this.werte.radstand)) || this.gewoelbe?.wand(x, z, this.werte.radstand)) continue;
       this.x = x; this.z = z; this.y = hoehe(x, z) + ueber; if (this.tauch) { this.tauch = null; this.ereignisse.push({ art: 'aufgetaucht' }); }
       return true;
     }
     return false;
   }
   /** Steckt das Auto gerade in einem Hindernis? */
-  #steckt() { return this.hindernisse.nahe(this.x, this.z).some(h => !h.weg && this.y < h.oben && beruehrung(h, this.x, this.z, this.werte.radstand)); }
+  #steckt() { return !!this.#fels(this.x, this.z, this.werte.radstand) || this.hindernisse.nahe(this.x, this.z).some(h => !h.weg && this.y < h.oben && !this.#darueber(h, this.x, this.z) && beruehrung(h, this.x, this.z, this.werte.radstand)); }
   zuendeBoost() { this.boost = BOOST.dauer; }
 
   schritt(dt, { gas = 0, bremse = 0, lenk = 0, hand = false }) {
     const a = this.werte;
+    if (this.halt) return;                       // steht auf dem Aufzug einer Kettenreaktion, kette.js bewegt es
     if (this.kraft) {
       this.kraft.rest -= dt;
       // Die Tarnkappe hält, bis das Auto wieder im Freien ist
@@ -191,6 +207,7 @@ export class Fahrzeug {
       this.vy = Math.max(this.vy, Math.min(steig, 16));
       this.luftzeit = 0;
     }
+    this.#ducken(h);
     this.amBoden = this.y - h < HAFT_HOEHE;
     if (this.amBoden) this.vonRampe = aufRampe(this.x, this.z);
     else {
@@ -262,7 +279,7 @@ export class Fahrzeug {
     this.rutscht = 0; this.quer = 0; this.laengs = 0; this.neben = false; this.amBoden = false; this.luftzeit += dt;
     this.x += this.vx * dt; this.y += this.vy * dt; this.z += this.vz * dt;
     this.#anstossen();
-    const h = this.boden(this.x, this.z);
+    const h = this.boden(this.x, this.z); this.#ducken(h);
     if (this.y <= h) {
       this.y = h; this.vy = 0; this.amBoden = true; this.flug = null;
       this.ereignisse.push({ art: 'landung', wucht: 4, luftzeit: this.luftzeit, geflogen: true, ringe: u.ringe }); this.luftzeit = 0;
@@ -307,8 +324,12 @@ export class Fahrzeug {
     if (this.kraft?.art !== 'geist') for (const l of [a.radstand * 0.52 * gross, -a.radstand * 0.52 * gross]) {
       const px = this.x + s * l, pz = this.z + c * l;
       for (const h of this.hindernisse.nahe(px, pz)) {
-        if (h.weg || this.y > h.oben) continue;             // weg = eingestürzt
+        if (h.weg || (h.pfosten && this.wirbel) || this.y > h.oben || this.#darueber(h, px, pz)) continue;             // weg = eingestürzt
         const b = beruehrung(h, px, pz, r);
+        if (b && h.karton) {                                // Kartons fliegen auseinander und bremsen kaum
+          const v = Math.hypot(this.vx, this.vz);
+          if (v > KARTON.ab || riese) { h.weg = true; this.ereignisse.push({ art: 'kartons', hindernis: h, wucht: v, x: this.x, z: this.z, dx: v > 1 ? this.vx / v : s, dz: v > 1 ? this.vz / v : c }); this.vx *= KARTON.bremst; this.vz *= KARTON.bremst; continue; }
+        }
         if (b && h.baum) {                                  // Bäume fallen um, das Auto fährt etwas langsamer weiter
           const v = Math.hypot(this.vx, this.vz);
           if (v > BAUM.ab || riese) {
@@ -317,12 +338,13 @@ export class Fahrzeug {
           }
         }
         if (b && this.kraft?.art === 'klettern' && !h.baum && h.hx === undefined) continue;     // klettert über Steine
-        if (b && riese) {                                   // walzt alles nieder, Steine rollen einfach unten durch
+        if (b && riese && !h.fels) {                                   // walzt alles nieder, Steine rollen einfach unten durch
           if (h.haus) { h.weg = true; this.ereignisse.push({ art: 'stoss', riese: true, hindernis: h, wucht: 20, nx: b.nx, nz: b.nz, x: px - b.nx * r, y: this.y, z: pz - b.nz * r }); }
           continue;
         }
         if (b) this.#abprallen(b, { hindernis: h, x: px - b.nx * r, y: this.y, z: pz - b.nz * r });
       }
+      const f = this.#fels(this.x + s * l, this.z + c * l, r); if (f) this.#abprallen(f, { x: px - f.nx * r, y: this.y, z: pz - f.nz * r });
     }
     const d = Math.hypot(this.x, this.z);
     if (d > RAND) this.#abprallen({ nx: -this.x / d, nz: -this.z / d, t: d - RAND });

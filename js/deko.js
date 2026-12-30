@@ -10,7 +10,7 @@ function kreisler(szene, geo, { n, hoch, gross = [1, 1], tempo = 6, saat = 3, sc
   const m = new THREE.InstancedMesh(geo, eckig(false), n), r = zufall(saat), h = new THREE.Object3D(); m.frustumCulled = false; m.castShadow = schatten; szene.add(m);
   let g;
   const wesen = Array.from({ length: n }, (_, i) => {
-    if (i % schwarm === 0) g = { x: (r() - 0.5) * 480, z: (r() - 0.5) * 480, R: bogen[0] + r() * (bogen[1] - bogen[0]), a: r() * 7, y: hoch[0] + r() * (hoch[1] - hoch[0]), t: r() > 0.5 ? 1 : -1 };
+    if (i % schwarm === 0) g = { x: (r() - 0.5) * 760, z: (r() - 0.5) * 760, R: bogen[0] + r() * (bogen[1] - bogen[0]), a: r() * 7, y: hoch[0] + r() * (hoch[1] - hoch[0]), t: r() > 0.5 ? 1 : -1 };
     const eng = schwarm > 1 ? 1 : 0;
     return { ...g, R: g.R + eng * (r() - 0.5) * 7, a: g.a + eng * r() * 9 / g.R, dy: eng * (r() - 0.5) * 4, s: gross[0] + r() * (gross[1] - gross[0]), p: r() * 7 };
   });
@@ -28,7 +28,7 @@ function kreisler(szene, geo, { n, hoch, gross = [1, 1], tempo = 6, saat = 3, sc
 const ellipse = (rx, ry, rz, x = 0, y = 0, z = 0, n = 12) => kugel(1, 0, 0, 0, n).scale(rx, ry, rz).translate(x, y, z);
 
 /** Freie Stelle für etwas Großes: weg von Straßen, See, Himmelsrunde und Gebäuden. */
-function platz(r, radius, belegt, frei, { weit = [70, 330], runde = false } = {}) {
+function platz(r, radius, belegt, frei, { weit = [70, 460], runde = false } = {}) {
   for (let v = 0; v < 4000; v++) {
     const a = r() * 6.3, R = weit[0] + r() * (weit[1] - weit[0]), x = Math.sin(a) * R, z = Math.cos(a) * R;
     if (abstandStrasse(x, z) < radius + 4 || !frei(x, z, radius) || belegt.some(b => Math.hypot(b.x - x, b.z - z) < b.r + radius + 2) || (runde && abstandRunde(x, z) < radius + 10)) continue;
@@ -86,12 +86,12 @@ const DEKO = {
   },
   kamele: ({ szene, hindernisse, belegt, frei }) => {
     const r = zufall(8), f = '#c08a4e', teile = [[ellipse(0.75, 0.7, 1.4, 0, 2, 0), f], [ellipse(0.4, 0.6, 0.45, 0, 2.7, 0.45), f], [ellipse(0.4, 0.6, 0.45, 0, 2.7, -0.55), f], [rohr(0.2, 0.3, 1.6, 0, 0.7, 0).rotateX(0.5).translate(0, 2, 1.2), f], [ellipse(0.26, 0.28, 0.5, 0, 3.4, 2.15), f], [box(1.55, 0.12, 0.7, 0, 2.45, -0.05), '#d8322c'], ...[[0.4, 0.9], [-0.4, 0.9], [0.4, -0.9], [-0.4, -0.9]].map(([x, z]) => [rohr(0.14, 0.11, 1.8, x, 0.85, z, 6), f])];
-    for (let i = 0; i < 9; i++) { const p = platz(r, 2.5, belegt, frei, { weit: [40, 330] }); if (p) { netz(szene, teile, p, r() * 6, 1.1 + r() * 0.3, false); hindernisse.dazu({ x: p.x, z: p.z, r: 1.4, oben: p.y + 3 }); } }
+    for (let i = 0; i < 9; i++) { const p = platz(r, 2.5, belegt, frei, { weit: [40, 460] }); if (p) { netz(szene, teile, p, r() * 6, 1.1 + r() * 0.3, false); hindernisse.dazu({ x: p.x, z: p.z, r: 1.4, oben: p.y + 3 }); } }
   },
   dinos: ({ szene, hindernisse, belegt, frei }) => {
     const r = zufall(14), koepfe = [];
     for (let i = 0; i < 8; i++) {
-      const p = platz(r, 6, belegt, frei, { weit: [50, 330] }); if (!p) continue;
+      const p = platz(r, 6, belegt, frei, { weit: [50, 460] }); if (!p) continue;
       const f = ['#5f9a4a', '#4a86a8', '#b0703c', '#8a5aa8'][i % 4], w = r() * 6, s = 1 + r() * 0.7, stehend = i % 2 === 1;
       const g = netz(szene, stehend // T-Rex oder Langhals
         ? [[ellipse(1.1, 1.3, 2, 0, 3.4, 0), f], [ellipse(0.9, 0.9, 1.2, 0, 3, 0.7), '#f0dba8'], [kegel(0.8, 4.4, 0).rotateX(-1.75).translate(0, 3.2, -3.4), f], ...[1, -1].flatMap(v => [[rohr(0.55, 0.35, 2.4, v * 0.75, 1.2, -0.1), f], [box(0.7, 0.3, 1.2, v * 0.75, 0.15, 0.3), f], [rohr(0.12, 0.1, 0.8, 0, 0, 0, 6).rotateX(0.9).translate(v * 0.7, 3.6, 1.9), f]])]
@@ -105,7 +105,7 @@ const DEKO = {
     return (dt, zeit) => { for (const { kopf, p } of koepfe) { kopf.rotation.y = Math.sin(zeit * 0.7 + p) * 0.45; kopf.rotation.x = Math.sin(zeit * 1.1 + p) * 0.09; } };
   },
   vulkan: ({ szene, hindernisse, belegt, frei }) => {
-    const r = zufall(4), R = 34, p = platz(r, R, belegt, frei, { runde: true, weit: [40, 340] }) ?? platz(r, R * 0.7, belegt, frei); if (!p) return;
+    const r = zufall(4), R = 34, p = platz(r, R, belegt, frei, { runde: true, weit: [40, 460] }) ?? platz(r, R * 0.7, belegt, frei); if (!p) return;
     const s = belegt.at(-1).r / R, H = 40 * s, g = new THREE.CylinderGeometry(9 * s, R * s, H + 6, 18, 6, true).translate(0, H / 2 - 3, 0), a = g.attributes.position;
     for (let i = 0; i < a.count; i++) { const w = Math.atan2(a.getX(i), a.getZ(i)), k = 1 + 0.07 * Math.sin(w * 5) + 0.04 * Math.sin(w * 9 + a.getY(i)); a.setX(i, a.getX(i) * k); a.setZ(i, a.getZ(i) * k); }
     g.computeVertexNormals(); netz(szene, [[g, '#5a4036', 'fels']], p).material.side = THREE.DoubleSide;
@@ -129,7 +129,7 @@ const DEKO = {
   },
   zimmer: ({ szene }) => {
     // Vier Wände mit Tapete, Fenster, Tür und Regal; das Land ist der Spielteppich
-    const H = 330, B = 896, wand = nr => {
+    const H = 440, B = 1196, wand = nr => {
       const c = document.createElement('canvas'); c.width = 1024; c.height = 378; const k = c.getContext('2d'), kasten = (f, x, y, b, h) => { k.fillStyle = f; k.fillRect(x, y, b, h); };
       for (let i = 0; i < 16; i++) kasten(i % 2 ? '#ffdf9e' : '#ffe9bd', i * 64, 0, 64, 378);
       const r = zufall(nr + 4); k.fillStyle = '#ffb65c'; for (let i = 0; i < 40; i++) { const x = r() * 1024, y = r() * 300; k.beginPath(); for (let j = 0; j < 10; j++) { const a = j * 0.628, d = j % 2 ? 4 : 9; k.lineTo(x + Math.sin(a) * d, y + Math.cos(a) * d); } k.fill(); }

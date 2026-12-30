@@ -1,6 +1,6 @@
 # Plan: Fabians Hot Wheels Adventure
 
-Stand: 29.12.2026. Jede Phase ergibt eine lauffähige Version, die einzeln committet wird.
+Stand: 30.12.2026. Jede Phase ergibt eine lauffähige Version, die einzeln committet wird.
 
 ## Ziele
 
@@ -22,7 +22,9 @@ Vorgabe:
 | 4c | Häuser bekommen Risse und stürzen ein | fertig, Praxistest offen |
 | 4d | Zehn Welten | fertig, Praxistest offen |
 | 4e | Weitere spannende und witzige Elemente | Ideensammlung, Auswahl offen |
+| 4j bis 4l | Tunnel mit Abzweigungen, Höhlen, größere Welt, Pfeilflächen, viele Hindernisse, Stafetten, geheime Kettenreaktionen | fertig, Praxistest offen |
 | 5 | Feinschliff | Ideensammlung |
+| 6 | Verkehr, mehr Autos, Flügelstufen, Grafik, Schaden und Ersatzteile, Quests | vorgemerkt |
 
 ## Phase 1: Grundspiel
 
@@ -121,13 +123,39 @@ Straßennetz, Rampen und Looping sind in allen Welten gleich. Weitere Ideen: Rit
 - [x] Fensterkreuze, Fensterbänke, Türknauf, Schornsteinkappe, spiegelnde Scheiben
 - [ ] Ladezeit und Bildrate auf echten Tablets und Handys prüfen
 
+## Phase 4j: Unterwegs mehr erleben (29.12.2026)
+
+- [x] Zwei Tunnel auf der Ringstraße und eine Kristallhöhle mit Schatz am Waldweg (`gewoelbe.js`), innen dunkler mit Lampe, Hupe mit Echo, oben überfahrbar
+- [x] Feuerreifen hinter allen Rampen, zwei neue Rampen (Seestraße, Rennbahn), Kartonwände (`parcours.js`)
+- [x] Turbo-Fläschchen auf allen Straßen (in 4k durch Pfeilflächen ersetzt)
+- [x] Rückmeldung: Die Höhle ist hell genug, mehr Hindernisse und längere Tunnel gewünscht
+
+## Phase 4k: Größere Welt, Abzweigungen, Pfeilflächen (30.12.2026)
+
+- [x] Welt 1200 × 1200 m statt 900 × 900 m, sechs neue Straßen: Panoramastraße außen herum (3 km), Kristallstollen, Stollenweg, Klippenweg, Passstraße, Südstraße
+- [x] Drei lange Tunnel (rund 210 bis 300 m) mit je einer Abzweigung im Berg; der Kristallstollen ist eine zweite Höhle mit eigener Truhe
+- [x] Pfeilflächen statt Fläschchen: animiert, fest am Boden, mit den Pfeilen Schwung (grün), dagegen Bremse (rot)
+- [x] Neue Hindernisse: Fässer, Kegel-Slalom, Abrissbirnen, Drehkreuze, Trampoline, mehr Kartonwände
+- [x] Drei weitere Rampen mit Feuerreifen und eine zweite Himmelsrunde über der Panoramastraße
+- [x] Boden in Kacheln, damit nur gezeichnet wird, was im Blick ist
+- [ ] Auf Tablet und Handy prüfen: rund ein Drittel mehr Zeichenaufrufe und ein Viertel mehr Dreiecke als vor Phase 4j
+- [x] Rückmeldung umgesetzt: Die Abrissbirne schleudert das Auto mit Überschlag weg, das Drehkreuz lässt sich wie eine Drehtür aufdrücken und bremst nicht mehr
+- [ ] Mit Fabian ausprobieren: Bremsen die roten Pfeile zu stark? Fliegt man bei der Abrissbirne weit genug?
+
+## Phase 4l: Stafetten und Geheimnisse (30.12.2026)
+
+- [x] Zwei Stafetten auf der Panoramastraße (`stafette.js`): fünf Abrissbirnen bei 70 km/h, fünf Stampfer bei 50 km/h. Grüne Welle aus beiden Richtungen, Schild, Ampeln, Zieltempo am Tacho, Tipp nach einem Treffer, 8 Sterne
+- [x] Drei geheime Kettenreaktionen abseits der Straßen (`kette.js`): versteckte Platte, Domino, Kugelbahn, Wippe mit Glocke, Aufzug. Finale: Katapult, Regenbogenlack (60 s), Schrumpfstrahl (45 s). 15 Sterne beim ersten Mal, das Gerät merkt sich die Funde
+- [ ] Mit Fabian ausprobieren: Findet man die Geheimnisse? Stafetten zu leicht oder zu schwer?
+- Ideen für weitere Geheimnisse: Riesenräder, goldenes Auto, Geheimtür im Fels, Musikstraße, Ufo
+
 ## Phase 4e: Ideen (noch nicht entschieden)
 
 - Steilkurven und zweiter Looping
-- Umwerfbare Kegel, Heuballen, Kartons
+- Umwerfbare Heuballen
 - Kühe auf der Straße, die muhen und ausweichen
 - Mit Sternen auch neue Autos oder Lackfarben kaufen, Sterne über den Spielstart hinaus behalten
-- Turbo-Felder, Riesenfön, Trampolin
+- Riesenfön
 - Zeitrennen auf der Ringstraße, Geisterauto der besten Runde
 - Sprungwertung: Weite und Luftzeit
 - Zu zweit am geteilten Bildschirm
@@ -138,6 +166,17 @@ Straßennetz, Rampen und Looping sind in allen Welten gleich. Weitere Ideen: Rit
 - Gamepad
 - Installierbar und offline spielbar
 - Tageszeiten und Wetter, Bremsspuren
+
+## Phase 6: Vorgemerkt für später (Vorgabe vom 30.12.2026)
+
+Noch nicht begonnen, Reihenfolge offen.
+
+1. **Verkehr:** Weitere Fahrzeuge fahren zufällig herum und parken vor den Häusern.
+2. **Mehr Fahrzeuge**, auch ausgefallene.
+3. **Flügel je Stufe:** Die Stufen der Flügel sehen unterschiedlich aus, gegebenenfalls eigens je Fahrzeug.
+4. **Realistischere Grafik** insgesamt.
+5. **Schaden und Ersatzteile:** Bei Kollisionen kann das Fahrzeug Schaden nehmen. Dann muss man zum Beispiel Ersatzteile auf der Karte finden, eventuell mit Hinweis-Items, die bei der Suche helfen.
+6. **Weitere Quests**, die das Spiel interessant machen.
 
 ## Entscheidungen
 
@@ -151,10 +190,12 @@ Straßennetz, Rampen und Looping sind in allen Welten gleich. Weitere Ideen: Rit
 | 29.12.2026 | Eingestürzte Häuser stehen nach einer Weile wieder | sonst ist das Dorf schnell leer |
 | 29.12.2026 | Alle Welten teilen sich ein Straßennetz | Rampen, Looping, Ringe und Sterne sind so überall geprüft und fahrbar |
 | 29.12.2026 | Welt aus fester Zufallssaat | immer gleiche Landschaft, keine großen Dateien |
+| 30.12.2026 | Pfeilflächen fest auf der Straße statt Turbo-Fläschchen | Vorgabe; wer rechts fährt, wird schneller, auf der Gegenspur bremsen die Pfeile |
+| 30.12.2026 | Tunnelwände werden gerechnet statt aus Kästen gebaut | nur so passen Abzweigungen; das Bild wird an derselben Form beschnitten |
 | 29.12.2026 | Name „Fabians Hot Wheels Adventure“ | Vorgabe; bei öffentlicher Veröffentlichung umbenennen (Marke) |
 
 ## Offene Fragen
 
-- Welche Ideen aus Phase 4e zuerst?
+- Was aus Phase 6 oder 4e zuerst?
 - Auf welchem Gerät wird hauptsächlich gespielt?
 - Bleiben die drei Platzhalter-Autos im Spiel?

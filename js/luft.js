@@ -9,26 +9,31 @@ export const WOLKE = { r: 6, kostet: 2.5 };
 export const BALLON = { r: 5 };
 const WIEDER = 15;
 
-// Geschlossene Runde, die hinter allen drei Rampen in Flugrichtung vorbeiführt
-const RUNDE = kurvenzug([[255, 45], [228, 135], [145, 215], [45, 228], [-40, 208], [-112, 190], [-185, 140], [-225, 60], [-205, -30], [-165, -95], [-100, -175], [0, -222], [110, -215], [205, -140], [240, -50]]);
-const stelle = s => RUNDE.stellen[Math.round(((s % RUNDE.laenge) + RUNDE.laenge) % RUNDE.laenge / RUNDE.laenge * (RUNDE.stellen.length - 1))];
+// Geschlossene Runden, die hinter den Rampen in Flugrichtung vorbeiführen: eine innen, eine über der Panoramastraße
+const RUNDEN = [kurvenzug([[255, 45], [228, 135], [145, 215], [45, 228], [-40, 208], [-112, 190], [-185, 140], [-225, 60], [-205, -30], [-165, -95], [-100, -175], [0, -222], [110, -215], [205, -140], [240, -50]]), kurvenzug([[-462, -40], [-405, -232], [-258, -372], [-58, -447], [152, -425], [336, -308], [446, -116],
+  [440, 106], [333, 299], [134, 430], [-87, 454], [-299, 352], [-439, 154]])];
+const stelle = (R, s) => R.stellen[Math.round(((s % R.laenge) + R.laenge) % R.laenge / R.laenge * (R.stellen.length - 1))];
 /** Flughöhe der Runde: über dem Schnitt der Umgebung, damit sie ruhig bleibt. */
-function hoehe(s) {
-  let h = 0;
-  for (let k = -3; k <= 3; k++) { const q = stelle(s + k * 14); h += bodenHoehe(q.x, q.z) / 7; }
-  return h + 20 + 3 * Math.sin(s / 75);
+function hoehe(R, s) {
+  let h = 0, kuppe = -Infinity;
+  for (let k = -3; k <= 3; k++) { const q = stelle(R, s + k * 14); h += bodenHoehe(q.x, q.z) / 7; }
+  for (let k = -2; k <= 2; k++) { const q = stelle(R, s + k * 6); kuppe = Math.max(kuppe, bodenHoehe(q.x, q.z)); }
+  return Math.max(h + 20 + 3 * Math.sin(s / 75), kuppe + 16);
 }
-/** Waagerechter Abstand zur Himmelsrunde: Hohe Bauten halten Abstand. */
-export const abstandRunde = (x, z) => RUNDE.stellen.reduce((a, q) => Math.min(a, Math.hypot(q.x - x, q.z - z)), Infinity);
-const punkt = (s, seite = 0) => { const q = stelle(s); return { x: q.x + q.dz * seite, z: q.z - q.dx * seite, y: hoehe(s), w: Math.atan2(q.dx, q.dz), s }; };
+/** Waagerechter Abstand zur nächsten Himmelsrunde: Hohe Bauten halten Abstand. */
+export const abstandRunde = (x, z) => Math.min(...RUNDEN.map(R => R.stellen.reduce((a, q) => Math.min(a, Math.hypot(q.x - x, q.z - z)), Infinity)));
+const punkt = (R, s, seite = 0) => { const q = stelle(R, s); return { x: q.x + q.dz * seite, z: q.z - q.dx * seite, y: hoehe(R, s), w: Math.atan2(q.dx, q.dz), s }; };
 
 export class Luftraum {
   constructor() {
-    const r = zufall(7), n = Math.round(RUNDE.laenge / 48), abstand = RUNDE.laenge / n;
-    this.ringe = Array.from({ length: n }, (_, i) => ({ ...punkt(i * abstand), art: i % 4 === 3 ? 'blau' : 'gold', weg: 0 }));
-    // Wolken knapp neben der Ideallinie zwischen zwei Ringen, Ballons etwas weiter außen
-    this.wolken = [2, 7, 12, 17, 22, 26].filter(i => i < n).map((i, k) => ({ ...punkt((i + 0.5) * abstand, (k % 2 ? 1 : -1) * (9 + r() * 3)), weg: 0 }));
-    this.ballons = [4, 9, 15, 20, 24].filter(i => i < n).map((i, k) => ({ ...punkt((i + 0.5) * abstand, (k % 2 ? -1 : 1) * (15 + r() * 6)), nr: k, weg: 0 }));
+    this.ringe = []; this.wolken = []; this.ballons = [];
+    for (const R of RUNDEN) {
+      const r = zufall(7), n = Math.round(R.laenge / 48), abstand = R.laenge / n, jedes = von => Array.from({ length: Math.ceil((n - von) / 5.2) }, (_, k) => Math.round(von + k * 5.2)).filter(i => i < n);
+      this.ringe.push(...Array.from({ length: n }, (_, i) => ({ ...punkt(R, i * abstand), art: i % 4 === 3 ? 'blau' : 'gold', weg: 0 })));
+      // Wolken knapp neben der Ideallinie zwischen zwei Ringen, Ballons etwas weiter außen
+      this.wolken.push(...jedes(2).map((i, k) => ({ ...punkt(R, (i + 0.5) * abstand, (k % 2 ? 1 : -1) * (9 + r() * 3)), weg: 0 })));
+      this.ballons.push(...jedes(4).map((i, k) => ({ ...punkt(R, (i + 0.5) * abstand, (k % 2 ? -1 : 1) * (15 + r() * 6)), nr: this.ballons.length + k, weg: 0 })));
+    }
   }
   /** Einmal je Bild; ändert Flugzeit und Tempo und liefert die Ereignisse. */
   schritt(dt, f) {

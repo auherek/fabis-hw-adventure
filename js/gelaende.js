@@ -1,11 +1,11 @@
 // Gelände und Straßenverlauf: reine Rechnung ohne Browser und ohne three.js (testbar in Node).
 // Einheiten: Meter. y zeigt nach oben. Fahrtrichtung bei Gierwinkel w: (sin w, cos w) in (x, z).
 
-export const GROESSE = 900;          // Kantenlänge der Welt
+export const GROESSE = 1200;         // Kantenlänge der Welt
 export const ZELLE = 2.5;            // Rasterweite des Höhenfelds
 const N = GROESSE / ZELLE;           // Zellen je Kante
 const HALB = GROESSE / 2;
-export const RAND = 425;             // weiter hinaus geht es nicht
+export const RAND = 560;             // weiter hinaus geht es nicht
 
 export const klemm = (v, a, b) => Math.min(b, Math.max(a, v));
 export const misch = (a, b, t) => a + (b - a) * t;
@@ -56,6 +56,20 @@ const PLAN = [
     [-150, -45], [-100, -105], [-145, -165], [-115, -220], [-180, -260]] },
   { name: 'Waldweg', art: 'erde', breite: 7, zu: false, punkte: [
     [-150, -45], [-165, 35], [-120, 105], [-75, 175]] },
+  // Außen herum und die Verbindungen dorthin
+  { name: 'Panoramastraße', art: 'asphalt', breite: 11, zu: true, punkte: [
+    [-478, -50], [-420, -240], [-270, -385], [-60, -462], [160, -440], [350, -320], [462, -120],
+    [455, 110], [345, 310], [140, 445], [-90, 470], [-310, 365], [-455, 160]] },
+  { name: 'Kristallstollen', art: 'erde', breite: 9, zu: false, punkte: [
+    [350, -320], [392, -230], [372, -120], [365, -10], [398, 80], [440, 160]] },
+  { name: 'Stollenweg', art: 'asphalt', breite: 9, zu: false, punkte: [
+    [-243, 122], [-300, 165], [-360, 180], [-415, 205], [-441, 195]] },
+  { name: 'Klippenweg', art: 'erde', breite: 7, zu: false, punkte: [
+    [60, 330], [35, 385], [55, 430], [25, 462]] },
+  { name: 'Passstraße', art: 'asphalt', breite: 9, zu: false, punkte: [
+    [-280, -120], [-330, -165], [-350, -230], [-420, -240]] },
+  { name: 'Südstraße', art: 'asphalt', breite: 9, zu: false, punkte: [
+    [170, -240], [205, -300], [180, -370], [160, -440]] },
 ];
 
 function catmull(p0, p1, p2, p3, t) {
@@ -119,17 +133,27 @@ export function loopingLage(runde, vorn, hinten) {
 /** Sanfte Grundform der Landschaft, auf der auch die Straßen liegen. Rund um den Looping ist sie eben. */
 const LAND = { grund: 1, huegel: 1, berge: 1, wellen: 0, krater: 0, eis: false, meer: false };
 let relief = LAND;
-export const MEER = { y: -12, ab: 405 };       // Wasserspiegel rund um eine Insel; das Ufer liegt knapp hinter RAND
+export const MEER = { y: -12, ab: 540 };       // Wasserspiegel rund um eine Insel; das Ufer liegt knapp hinter RAND
 const huegelland = (x, z) => relief.grund * (11 * rauschen(x / 195 + 7.3, z / 195 + 2.1) + 2 * rauschen(x / 85 + 31, z / 85 + 11))
   + (relief.wellen ? relief.wellen * Math.sin(x / 17) * Math.sin(z / 17 + 1) : 0);
 const grund = (x, z) => misch(LOOPING.y, huegelland(x, z), weich(22, 95, Math.hypot(x - LOOPING.x, z - LOOPING.z)));
 
 // Rampen: (x, z) ist die Mitte der Anfahrkante, w die Fahrtrichtung.
+/** Rampe auf einer Fahrspur; q = Lage quer, positiv = links. */
+const aufSpur = (strasse, i, q, masse) => { const p = STRASSEN[strasse].stellen[i]; return { x: p.x + p.dz * q, z: p.z - p.dx * q, w: Math.atan2(p.dx, p.dz), ...masse }; };
 export const RAMPEN = [
   { x: -45, z: 146, w: -0.69, breite: 6, auf: 13, ab: 4, hoch: 2.4 },
   { x: 215, z: -45, w: 0.5, breite: 8, auf: 15, ab: 5, hoch: 3.4 },
   { x: -235, z: 0, w: 2.4, breite: 8, auf: 14, ab: 5, hoch: 3.0 },
+  aufSpur(4, 52, -2, { breite: 4.4, auf: 12, ab: 4, hoch: 2.4 }),
+  aufSpur(3, 32, -3, { breite: 5.4, auf: 13, ab: 4, hoch: 2.8 }),
+  aufSpur(8, 330, -2.7, { breite: 5, auf: 14, ab: 4, hoch: 3 }),
+  aufSpur(8, 1010, -2.7, { breite: 5, auf: 14, ab: 4, hoch: 3 }),
+  aufSpur(8, 1270, -2.7, { breite: 5, auf: 16, ab: 5, hoch: 3.6 }),
 ];
+
+/** Geheime Plätze abseits der Straßen, siehe kette.js; w = Richtung der Maschine und des Katapults. Rundherum ist es eben. */
+export const GEHEIM = [{ x: -190, z: 335, w: 1.99, finale: 'katapult' }, { x: 80, z: -370, w: 0.4, finale: 'regenbogen' }, { x: 212, z: 340, w: -2, finale: 'mini' }];
 
 // ---------- Höhenfeld ----------
 const hoehen = new Float32Array((N + 1) * (N + 1));
@@ -150,7 +174,7 @@ export function praege(neu = {}) {
   relief = { ...LAND, ...neu };
   LOOPING.y = 0; LOOPING.y = huegelland(LOOPING.x, LOOPING.z);
   SEE.y = grund(SEE.x, SEE.z) - 2;
-  const r0 = zufall(61), krater = Array.from({ length: relief.krater }, () => ({ x: (r0() - 0.5) * 760, z: (r0() - 0.5) * 760, r: 8 + r0() * 20 }));
+  const r0 = zufall(61), krater = Array.from({ length: relief.krater * 1.8 }, () => ({ x: (r0() - 0.5) * 1040, z: (r0() - 0.5) * 1040, r: 8 + r0() * 20 }));
   for (let k = 0; k <= N; k++) for (let i = 0; i <= N; i++) {
     const x = weltX(i), z = weltX(k), j = k * (N + 1) + i, r = Math.hypot(x, z);
     let huegel = relief.huegel * (9 * rauschen(x / 62 + 3, z / 62 + 9) + 2.2 * rauschen(x / 23, z / 23) + 5);
@@ -160,10 +184,11 @@ export function praege(neu = {}) {
     }
     huegel *= weich(5, 45, strassenAbstand[j]) * weich(55, 110, r);
     for (const p of RAMPEN) huegel *= weich(18, 45, Math.hypot(x - p.x - 8 * Math.sin(p.w), z - p.z - 8 * Math.cos(p.w)));
+    for (const p of GEHEIM) huegel *= weich(20, 45, Math.hypot(x - p.x, z - p.z));
     let h = grund(x, z) + huegel;
     // Berge als natürliche Grenze der Welt
-    h += relief.berge * weich(372, 470, r) * (75 + 35 * rauschen(x / 55, z / 55));
-    if (relief.meer) h = misch(h, MEER.y - 8, weich(410, 450, r));
+    h += relief.berge * weich(507, 605, r) * (75 + 35 * rauschen(x / 55, z / 55));
+    if (relief.meer) h = misch(h, MEER.y - 8, weich(545, 585, r));
     // See mit flachem Ufer
     const d = Math.hypot(x - SEE.x, z - SEE.z) + 9 * rauschen(x / 26 + 5, z / 26);
     if (d < SEE.r + 45) {

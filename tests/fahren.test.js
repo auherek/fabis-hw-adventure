@@ -9,6 +9,7 @@ import { FLUG, LUFT } from '../js/fahren.js';
 import { Unterwasser } from '../js/tauchen.js';
 import { Baeume, BAUM } from '../js/baeume.js';
 import { TALENTE, DONNER } from '../js/talente.js';
+import { Gewoelbe } from '../js/gewoelbe.js';
 import { THEMEN } from '../js/themen.js';
 import { Haeuser, ABRISS, risse, zerlege } from '../js/haeuser.js';
 
@@ -182,11 +183,11 @@ for (const auto of AUTOS) test(`${auto.name}: mit Flügeln wird der Rampensprung
   }
 });
 test('Alles zum Sammeln liegt erreichbar', () => {
-  const { dinge } = new Sammlung();
+  const { dinge } = new Sammlung(), hoehle = new Gewoelbe();
   console.log(`  ${dinge.filter(d => d.art === 'blitz').length} Blitze, ${dinge.filter(d => d.art === 'stern').length} Sterne, ${(g.STRASSEN.reduce((a, s) => a + s.laenge, 0) / 1000).toFixed(1)} km Straße`);
   for (const d of dinge) {
     assert.ok(Math.hypot(d.x - g.SEE.x, d.z - g.SEE.z) > g.SEE.r + 10);
-    assert.ok(g.abstandStrasse(d.x, d.z) < 0 || g.RAMPEN.some(p => Math.hypot(p.x - d.x, p.z - d.z) < 45));
+    assert.ok(g.abstandStrasse(d.x, d.z) < 0 || g.RAMPEN.some(p => Math.hypot(p.x - d.x, p.z - d.z) < 45) || Math.abs(hoehle.ort(d.x, d.z)?.q) < hoehle.ort(d.x, d.z)?.s.W - 2);
   }
 });
 
@@ -365,7 +366,7 @@ test('Donnerschlag fällt Bäume nur ringsum, Magnet holt Sterne aus der Ferne',
   const s = new Sammlung(), d = s.dinge.find(d => d.art === 'stern'), m = mit('magnet', d.x + 12, d.z); m.y = d.y - 0.8; assert.ok(!s.schritt(0.01, m).some(e => e.ding === d)); m.nutzeTalent(); assert.ok(s.schritt(0.01, m).some(e => e.ding === d));
 });
 test('Kletterkralle kommt besser bergauf, Eiszauber trägt über den See und rettet beim Tauchen', () => {
-  const weit = an => { const f = mit('klettern', 0, 340, 0); if (an) f.nutzeTalent(); fahre(f, 6, { gas: 1 }); return f.y; }; assert.ok(weit(true) > weit(false) + 5, `${weit(true).toFixed(0)} gegen ${weit(false).toFixed(0)} m`);
+  const weit = an => { const f = mit('klettern', 0, 490, 0); if (an) f.nutzeTalent(); fahre(f, 6, { gas: 1 }); return f.y; }; assert.ok(weit(true) > weit(false) + 5, `${weit(true).toFixed(0)} gegen ${weit(false).toFixed(0)} m`);
   let f = mit('eis', g.SEE.x, g.SEE.z - g.SEE.r - 30, 0); f.nutzeTalent(); fahre(f, 7, { gas: 1 }); assert.ok(!arten(f).includes('eingetaucht') && f.z > g.SEE.z);
   f = mit('eis', g.SEE.x, g.SEE.z, 0); fahre(f, 2, {}); assert.ok(f.tauch); f.nutzeTalent(); fahre(f, 0.5, {}); assert.ok(!f.tauch && f.y >= g.SEE.y);
 });

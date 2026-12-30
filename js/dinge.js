@@ -1,6 +1,7 @@
 // Sichtbare Sammelstücke (Blitz, Stern, Flügel) sowie Flügel und Flammen am Auto.
 import * as THREE from '../lib/three.module.js';
 import { RIESE } from './talente.js';
+import { verschmelze, gestalt } from './formen.js';
 
 const form = p => new THREE.Shape(p.map(([x, y]) => new THREE.Vector2(x, y)));
 const dick = (f, tiefe) => new THREE.ExtrudeGeometry(f, { depth: tiefe, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 2 }).translate(0, 0, -tiefe / 2);
@@ -14,10 +15,11 @@ export class Dinge {
       stern: [dick(form(STERN), 0.16), '#ffd21f', '#c87800'],
       blitz: [dick(form(BLITZ), 0.2), '#25d7ff', '#0a78d8'],
       fluegel: [dick(form([...FLIEGER, ...FLIEGER.slice(1, -1).reverse().map(([x, y]) => [-x, y])]), 0.14), '#ffffff', '#5a86d8'],
+      schatz: [gestalt('truhe').translate(0, -0.6, 0).scale(1.2, 1.2, 1.2), '#ffffff', '#3a2400'],
     };
     this.gruppen = Object.entries(arten).map(([art, [geo, farbe, glut]]) => {
       const dinge = liste.filter(d => d.art === art);
-      const m = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color: farbe, emissive: glut, emissiveIntensity: 0.55, roughness: 0.3, metalness: 0.1 }), dinge.length);
+      const m = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color: farbe, vertexColors: !!geo.attributes.color, emissive: glut, emissiveIntensity: 0.55, roughness: 0.3, metalness: 0.1 }), dinge.length);
       m.castShadow = true; m.frustumCulled = false; szene.add(m);
       return { m, dinge, gross: dinge.map(() => 1) };
     });
@@ -32,7 +34,7 @@ export class Dinge {
         g.gross[i] += ((d.weg ? 0 : 1) - g.gross[i]) * (1 - Math.exp(-dt * 9));
         if (g.gross[i] < 0.02 || Math.abs(d.x - x) > 260 || Math.abs(d.z - z) > 260) return;
         h.position.set(d.x, d.y + Math.sin(zeit * 2.4 + i) * 0.14 + (1 - g.gross[i]) * 2.5, d.z);
-        h.rotation.y = zeit * 2 + i * 0.5; h.scale.setScalar(g.gross[i]); h.updateMatrix(); g.m.setMatrixAt(n++, h.matrix);
+        h.rotation.y = d.art === 'schatz' ? Math.sin(zeit) * 0.4 : zeit * 2 + i * 0.5; h.scale.setScalar(g.gross[i]); h.updateMatrix(); g.m.setMatrixAt(n++, h.matrix);
       });
       g.m.count = n; g.m.instanceMatrix.needsUpdate = true;
     }

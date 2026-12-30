@@ -2,9 +2,11 @@
 import { STRASSEN, LOOPING, RAMPEN, SEE, hoehe, zufall } from './gelaende.js';
 import { BOOST, FLUG } from './fahren.js';
 import { MAGNET } from './talente.js';
+import { Gewoelbe } from './gewoelbe.js';
 
+export const SCHATZ = 10;               // Sterne in der Truhe
 export const STERNE_FUER_BOOST = 10, FLUEGEL_PREIS = 10;
-const WIEDER = { blitz: 20, stern: 45, fluegel: 30 };   // Sekunden bis zum Nachwachsen
+const WIEDER = { blitz: 20, stern: 45, fluegel: 30, schatz: 90 };   // Sekunden bis zum Nachwachsen
 
 /** Feste Plätze: Reihen auf allen Straßen, über den Rampen und hinter dem Looping. */
 function plaetze(imSee) {
@@ -34,6 +36,11 @@ function plaetze(imSee) {
   }
   // Schatz auf dem Grund des Sees
   if (imSee) for (let i = 0; i < 9; i++) { const a = i * 0.698, r = SEE.r * 0.24; dazu('stern', SEE.x + Math.sin(a) * r, SEE.z + Math.cos(a) * r); }
+  // In jeder Höhle: Truhe am Rand, Sterne im Halbkreis davor
+  for (const h of new Gewoelbe().liste) if (h.art === 'hoehle') {
+    const m = h.st[h.bauchStelle], k = m.W / 15, ort = (l, q) => [m.x + m.dx * l + m.dz * q, m.z + m.dz * l - m.dx * q];
+    dazu('schatz', ...ort(0, m.W - 4.5), 0.7); for (let i = 0; i < 6; i++) { const a = 0.25 + i * 0.53; dazu('stern', ...ort(Math.cos(a) * 9, (-4 - Math.sin(a) * 6) * k)); }
+  }
   return liste;
 }
 
@@ -52,7 +59,8 @@ export class Sammlung {
       } else if (d.art === 'fluegel') {
         if (this.fluegel >= FLUG.paare) continue;
         this.fluegel++;
-      } else if (this.sterne++, ++this.gesamt % STERNE_FUER_BOOST === 0) {   // Boost zählt alle je gesammelten Sterne
+      } else if (d.art === 'schatz') this.sterne += SCHATZ;
+      else if (this.sterne++, ++this.gesamt % STERNE_FUER_BOOST === 0) {   // Boost zählt alle je gesammelten Sterne
         this.boosts = Math.min(BOOST.vorrat, this.boosts + 1);
         ereignisse.push({ art: 'sternboost' });
       }

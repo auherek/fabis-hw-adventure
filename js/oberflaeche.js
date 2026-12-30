@@ -23,7 +23,8 @@ const LESEN = {
     lies: `mOrt = vWelt.xz / lagen.y; mWert = texture(musterBild, vec3(mOrt, lagen.x));
       float grob = texture(musterBild, vec3(mOrt.yx * 0.13, lagen.x)).r; mWert.r *= 0.55 + 0.9 * grob;
       vec3 felsX = texture(musterBild, vec3(vWelt.zy / lagen.w, lagen.z)).rgb, felsZ = texture(musterBild, vec3(vWelt.xy / lagen.w, lagen.z)).rgb;
-      mWert.rgb = mix(mWert.rgb, mix(felsZ, felsX, vSteil.x / max(vSteil.x + vSteil.z, 0.001)), vFels);` },
+      vec3 felsY = texture(musterBild, vec3(vWelt.xz / lagen.w, lagen.z)).rgb;
+      mWert.rgb = mix(mWert.rgb, mix(mix(felsZ, felsX, vSteil.x / max(vSteil.x + vSteil.z, 0.001)), felsY, smoothstep(0.8, 0.95, vSteil.y)), vFels);` },
   strasse: { vor: 'varying vec3 vWelt;', ecke: 'vWelt = position;', kopf: 'varying vec3 vWelt; uniform vec4 lagen;', lies: 'mOrt = vWelt.xz / lagen.y; mWert = texture(musterBild, vec3(mOrt, lagen.x));' },
 };
 /** Erweitert einen MeshStandardMaterial um Muster. art: teile, boden oder strasse; lagen: Namen der Muster für boden und strasse. */

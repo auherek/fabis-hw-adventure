@@ -40,6 +40,10 @@ Talente (E), danach laden sie einige Sekunden auf:
 | Kraxler | Kletterkralle | rast über Wiesen und Berge |
 | Schleckermobil | Eiszauber | fährt übers Wasser |
 
+Unterwegs: drei lange Tunnel mit Abzweigungen im Berg (hupen gibt ein Echo, man kann auch oben über den Hügel fahren), Kristallhöhle und Kristallstollen mit je einer Schatztruhe, Feuerreifen hinter jeder der acht Rampen. Pfeilflächen auf der Straße geben in Pfeilrichtung Schwung (grün) und bremsen in Gegenrichtung (rot). Dazu Kartonwände, Fässer, Kegel-Slalom, Abrissbirnen, Drehkreuze und Trampoline. Tunnel und Höhlen sind auf der Karte eingezeichnet.
+
+Stafetten auf der Panoramastraße: Das Tempo auf dem Schild halten, dann kommt man durch alle Abrissbirnen oder Stampfer. Abseits der Straßen liegen drei Geheimnisse, die auf keiner Karte stehen. (Für Eltern: Orte in `GEHEIM` in `js/gelaende.js`.)
+
 Bäume: Wer einen Baum anfährt, wirft ihn um und wird etwas langsamer. Später wächst er nach.
 
 Kamera: C schaltet zwischen hinter dem Auto, weit weg, ganz nah und Ich-Sicht am Steuer um.
@@ -61,6 +65,8 @@ Häuser: Wer gegen ein Haus, die Scheune oder die Windmühle fährt, macht Risse
 - js/luft.js: Himmelsrunde mit Ringen, Wolken und Ballons (nur Rechnung)
 - js/talente.js: Name, Dauer und Ladezeit der Talente
 - js/muster.js: Oberflächen wie Ziegel, Holz, Gras (berechnet); js/oberflaeche.js bringt sie auf die Körper
+- js/gewoelbe.js: Tunnel und Höhle, js/parcours.js: Feuerreifen, Pfeilflächen und alle Hindernisse (nur Rechnung); js/tunnelbau.js zeichnet Tunnel, Reifen und Umfahrbares, js/hindernisbild.js Pfeile und Bewegtes
+- js/stafette.js: Stafetten mit Solltempo, js/kette.js: geheime Kettenreaktionen (nur Rechnung); js/kettenbild.js zeichnet sie und das veränderte Auto
 - js/baeume.js: umfallende Bäume (nur Rechnung)
 - js/tauchen.js: Luftblasen im See; js/bahn.js: Verlauf der Achterbahn (beides nur Rechnung)
 - js/haeuser.js: Schaden, Risse und Trümmer der Häuser (nur Rechnung), js/abriss.js zeichnet sie

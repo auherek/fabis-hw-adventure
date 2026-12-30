@@ -6,7 +6,7 @@ Stand: 29.12.2026, Phase 4d
 
 Vor jedem Commit ausführen.
 
-- `npm test` (Node, unter 1 Sekunde): Steigung und Lage der Straßen, Lenkrichtung, Bremsen und Rückwärtsfahren, Stillstand, Hindernisse, See. Für **jedes** Auto: Sprung über jede Rampe Looping aus beiden Richtungen, Flug mit Flügeln und eine Runde Ringstraße per Autopilot (nie länger als 3 Sekunden neben der Straße). `welten.test.js` wiederholt Runde, Rampen und Looping für jedes Auto in jeder Welt.
+- `npm test` (Node, rund 10 Sekunden, mehrere Dateien gleichzeitig): Steigung und Lage der Straßen, Lenkrichtung, Bremsen und Rückwärtsfahren, Stillstand, Hindernisse, See. Für **jedes** Auto: Sprung über jede Rampe Looping aus beiden Richtungen, Flug mit Flügeln und eine Runde Ringstraße per Autopilot (nie länger als 3 Sekunden neben der Straße). `welten.test.js` wiederholt Runde, Rampen und Looping für jedes Auto in jeder Welt.
 - `npm run shots` (Browser, rund 40 Sekunden, einzelne Gruppen mit `npm run shots -- momente handy`, einmalig vorher `npm install`): lädt das Spiel, meldet JavaScript-Fehler, prüft, dass das Auto in der echten Spielschleife losfährt, und legt Bilder in `tools/shots/` ab. Nutzt das installierte Chrome, sonst `npx playwright install chromium`.
 
 Die Bilder selbst muss jemand ansehen, am schnellsten `_autos.png`, `_orte.png`, `_momente.png`, `_haus.png`, `_welten.png`, `_bildschirme.png` und je Fotoauto `_vergleich-….png`:
@@ -69,6 +69,14 @@ Was die Automatik nicht sieht. Der Reihe nach abhaken, Abweichungen unten unter 
 - [ ] 2.2.29 Talent jedes Autos mit E und (T, H) mit dem runden Knopf auslösen: Wirkung ist verständlich, der Ring zeigt Dauer und Aufladen
 - [ ] 2.2.30 In jeder Welt dicht an ein Haus fahren: Muster ist scharf, nicht verzerrt und flimmert beim Fahren nicht
 - [ ] 2.2.31 (T, H) Laden dauert nicht störend länger, das Fahren bleibt flüssig
+- [ ] 2.2.32 Durch alle drei Tunnel, ihre Abzweigungen und beide Höhlen fahren, alle Kameras: Kamera bleibt drinnen, Hupe hallt, oben drüberfahren geht
+- [ ] 2.2.33 Feuerreifen und Kartonwände auf mehreren Straßen ausprobieren, Schatz in beiden Höhlen finden
+- [ ] 2.2.34 Pfeilflächen in beide Richtungen überfahren: Grün und Rot sind verständlich, die Bremse ist nicht zu hart
+- [ ] 2.2.35 Fässer, Slalom, Abrissbirne, Drehkreuz und Trampolin: machbar, witzig, man bleibt nirgends hängen
+- [ ] 2.2.37 Von der Abrissbirne treffen lassen, alle Kameras: Überschlag sieht gut aus, danach geht es normal weiter
+- [ ] 2.2.38 Beide Stafetten aus beiden Richtungen: Schild, Ampeln und Zieltempo sind verständlich, mit etwas Übung schaffbar (auch per Touch)
+- [ ] 2.2.39 Alle drei Geheimnisse finden und auslösen: Kamera zeigt die Maschine gut, Finale klappt, das Auto wird danach wieder normal
+- [ ] 2.2.36 Einmal ganz um die Panoramastraße: läuft flüssig, die kleine Karte ist noch lesbar (T, H)
 
 ### 2.3 Anzeige und Ton
 

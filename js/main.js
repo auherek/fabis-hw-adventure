@@ -3,16 +3,23 @@ import { AUTOS } from './autos.js';
 import { baueAuto } from './autobau.js';
 import { baueWelt, umgebung } from './welt.js';
 import { Fahrzeug, Hindernisse, SCHRITT, BOOST, FLUG, LUFT } from './fahren.js';
-import { Sammlung, STERNE_FUER_BOOST, FLUEGEL_PREIS } from './sammeln.js';
+import { Sammlung, STERNE_FUER_BOOST, FLUEGEL_PREIS, SCHATZ } from './sammeln.js';
 import { TALENTE } from './talente.js';
 import { Unterwasser } from './tauchen.js';
 import { Bahn, TOR } from './bahn.js';
 import { Baeume } from './baeume.js';
 import { Dinge, Extras, Himmel, Blasen, Waldarbeit, Lenkrad, Kraftbild } from './dinge.js';
+import { Gewoelbe, deckenHoehe } from './gewoelbe.js';
+import { Parcours, REIFEN } from './parcours.js';
+import { KETTE, FINALE, ketten as alleKetten } from './kette.js';
+import { Kettenbild, Verkleidung } from './kettenbild.js';
+import { STAFETTE } from './stafette.js';
+import { Hindernisbild } from './hindernisbild.js';
+import { Parcoursbild } from './tunnelbau.js';
 import { Luftraum } from './luft.js';
 import { Haeuser } from './haeuser.js';
 import { Abriss } from './abriss.js';
-import { STRASSEN, SEE, LOOPING, loopingLage, hoehe, bodenHoehe, klemm, praege } from './gelaende.js';
+import { STRASSEN, SEE, LOOPING, loopingLage, hoehe, bodenHoehe, klemm, misch, praege } from './gelaende.js';
 import { THEMEN } from './themen.js';
 import { Klang } from './klang.js';
 
@@ -37,11 +44,14 @@ const sonne = new THREE.DirectionalLight('#fff3d6', 2.6), SONNE = new THREE.Vect
 sonne.castShadow = true; sonne.shadow.mapSize.set(2048, 2048); sonne.shadow.normalBias = 0.06; sonne.shadow.bias = -0.0004;
 Object.assign(sonne.shadow.camera, { left: -65, right: 65, top: 65, bottom: -65, near: 10, far: 260 });
 szene.add(sonne, sonne.target);
+// Licht im Tunnel und in der Höhle: fährt mit, draußen ist es aus
+const lampe = new THREE.PointLight('#ffe2a8', 0, 45, 1.6); szene.add(lampe); let dunkel = 0, drin = null;
 
 const klang = new Klang(), extras = new Extras(), waldarbeit = new Waldarbeit(), lenkrad = new Lenkrad(kamera), kraftbild = new Kraftbild(szene); szene.add(kamera);
 // Alles, was zur gewählten Welt gehört. Beim Wechsel wird es weggeworfen und neu gebaut.
 let T, weltNr = Math.max(0, THEMEN.findIndex(t => t.id === speicher.lies('welt')));
-let boden, hindernisse, welt, sammlung, dinge, luft, himmel, haeuser, abriss, bahn, unterwasser, blasen, baeume;
+let boden, hindernisse, welt, sammlung, dinge, luft, himmel, haeuser, abriss, bahn, unterwasser, blasen, baeume, gewoelbe, parcours, parcoursbild, hindernisbild, ketten, kettenbild;
+const verkleidung = new Verkleidung(), geheim = new Set((speicher.lies('geheim') ?? '').split(',').filter(Boolean));
 function wegwerfen(gruppe) {
   gruppe.removeFromParent();
   gruppe.traverse(o => {
@@ -54,7 +64,8 @@ function oeffneWelt(neu) {
   if (boden) wegwerfen(boden);
   praege(T.relief);
   boden = new THREE.Group(); szene.add(boden);
-  hindernisse = new Hindernisse(); bahn = T.bahn ? new Bahn() : null; welt = baueWelt(boden, hindernisse, T, bahn);
+  hindernisse = new Hindernisse(); bahn = T.bahn ? new Bahn() : null; gewoelbe = new Gewoelbe(); parcours = new Parcours(T.umwelt.schwerkraft); ketten = alleKetten(); welt = baueWelt(boden, hindernisse, T, bahn, gewoelbe, parcours, ketten);
+  for (const h of parcours.hindernisse()) hindernisse.dazu(h); parcoursbild = new Parcoursbild(boden, parcours); hindernisbild = new Hindernisbild(boden, parcours); kettenbild = new Kettenbild(boden, ketten, T); for (const k of ketten) k.pfosten().forEach(p => hindernisse.dazu(p));
   // Sterne, Boosts und Flügel darf man in die nächste Welt mitnehmen
   const { boosts, sterne, gesamt, fluegel } = sammlung ?? {};
   const tauchbar = !T.relief.eis && T.umwelt.see !== 'heiss';
@@ -90,7 +101,7 @@ function waehle(neu) {
   if (auto) szene.remove(auto.gruppe);
   if (!gebaut.has(plan.id)) { const neu = baueAuto(plan); neu.auge = augenhoehe(neu, plan); gebaut.set(plan.id, neu); }
   auto = gebaut.get(plan.id); extras.gruppe.removeFromParent(); szene.add(auto.gruppe); extras.anbauen(auto, plan);
-  fahrzeug = new Fahrzeug(plan.werte, hindernisse, T.umwelt); fahrzeug.strecke = bahn; fahrzeug.talent = plan.talent ?? 'rakete'; fahrzeug.setze(START.x, START.z, START.w);
+  fahrzeug = new Fahrzeug(plan.werte, hindernisse, T.umwelt); fahrzeug.strecke = bahn; fahrzeug.gewoelbe = gewoelbe; fahrzeug.talent = plan.talent ?? 'rakete'; fahrzeug.setze(START.x, START.z, START.w);
   Object.assign(optik, { nick: 0, roll: 0, neigung: 0, seit: 0, feder: 0, federV: 0 });
   $('name').textContent = plan.name; $('spruch').textContent = plan.spruch;
   const K = TALENTE[fahrzeug.talent]; $('talentname').textContent = K.name; $('talenttext').textContent = K.text; $('talent').firstElementChild.textContent = K.kurz; for (const n of ['talent', 'talentinfo']) $(n).style.setProperty('--talent', K.farbe);
@@ -117,11 +128,12 @@ function eingabe() {
     lenk: Math.max(t('KeyD', 'ArrowRight'), finger.rechts) - Math.max(t('KeyA', 'ArrowLeft'), finger.links), hand: !!Math.max(t('Space'), finger.hand),
   };
 }
+const hupe = () => AUTOS[nr].id === 'katze' ? klang.miau() : klang.ton(...HUPEN[AUTOS[nr].id] ?? [[440], 0.4]);
 const aktionen = {
   KeyR: () => { fahrzeug.zurueckAufStrasse(); kameraSprung = true; },
   ShiftLeft: () => boosten(), ShiftRight: () => boosten(), Enter: () => boosten(), KeyF: () => kaufen(), KeyE: () => talentieren(),
   KeyC: () => { sicht = (sicht + 1) % SICHTEN.length; kameraSprung = true; melde(SICHTEN[sicht].name); },
-  KeyH: () => AUTOS[nr].id === 'katze' ? klang.miau() : klang.ton(...HUPEN[AUTOS[nr].id] ?? [[440], 0.4]),
+  KeyH: () => { hupe(); if (drin) for (const t of [350, 700]) setTimeout(hupe, t); },          // im Tunnel mit Echo
   KeyM: () => { const aus = klang.an; klang.stumm(aus); speicher.schreib('stumm', aus ? '1' : ''); $('ton').setAttribute('aria-pressed', String(aus)); $('ton').classList.toggle('aus', aus); },
   Escape: () => zurGarage(),
 };
@@ -180,6 +192,14 @@ function melde(text) { $('meldung').textContent = text; $('meldung').classList.a
 
 // ---------- Auto zeichnen ----------
 const drehung = new THREE.Matrix4(), optik = { nick: 0, roll: 0, neigung: 0, seit: 0, feder: 0, federV: 0 };
+/** Nach dem Stampfer ist das Auto platt und ploppt dann wieder auf. */
+function platte(dt) {
+  const f = fahrzeug; if (!f.platt) return;
+  f.platt = Math.max(0, f.platt - dt); const p = f.platt, k = p > 0.5 ? 1 : p * 2 * (1 + 0.5 * Math.sin((0.5 - p) * 25));
+  auto.gruppe.scale.y *= 1 - 0.72 * k; auto.gruppe.scale.x *= 1 + 0.25 * k; auto.gruppe.scale.z *= 1 + 0.15 * k;
+  if (!p) klang.ton([262, 523, 1047], 0.05, 0.14, 'sine');
+}
+const drall = new THREE.Vector3();
 function zeigeAuto(dt, e) {
   const f = fahrzeug, g = auto.gruppe, a = f.werte, s = Math.sin(f.w), c = Math.cos(f.w), L = a.radstand / 2;
   const z = (l, q) => f.boden(f.x + s * l + c * q, f.z + c * l - s * q);   // q > 0 = linke Seite
@@ -204,6 +224,12 @@ function zeigeAuto(dt, e) {
     g.position.set(f.x + s * vor, LOOPING.y + lage.hoch, f.z + c * vor);
   }
   g.rotation.set(-optik.nick, f.w, optik.roll, 'YXZ');
+  // Weggeschleudert: Überschlag um die eigene Mitte, am Boden schnell zu Ende
+  if (f.wirbel) {
+    const W = f.wirbel; W.zeit += dt * (f.amBoden && W.zeit > 0.2 ? 4 : 1); const t = Math.min(1, W.zeit / W.dauer), h = auto.hoch / 2;
+    g.rotation.z += W.um * 2 * Math.PI * (1 - (1 - t) ** 1.6); drall.set(0, h, 0).applyEuler(g.rotation); g.position.x -= drall.x; g.position.y += h - drall.y; g.position.z -= drall.z;
+    if (t === 1 && f.amBoden) f.wirbel = null;
+  }
   if (f.bahn) {
     const l = bahn.auto(f.bahn.s, vorn, hinten); g.position.set(...l.p);
     g.quaternion.setFromRotationMatrix(drehung.makeBasis(...[l.seite, l.oben, l.vor].map(a => new THREE.Vector3(...a)))); optik.nick = Math.asin(l.vor[1]); optik.roll = 0;
@@ -246,6 +272,7 @@ function stauben(dt) {
 const SICHTEN = [{ name: 'Kamera: hinter dem Auto', weit: 8.2, hoch: 3.3, blick: 1.3 }, { name: 'Kamera: weit weg', weit: 14, hoch: 6.5, blick: 1 }, { name: 'Kamera: ganz nah', weit: 5.4, hoch: 2, blick: 1.5 }, { name: 'Du sitzt am Steuer!', weit: 5.4, hoch: 2, blick: 1.5, innen: true }];
 const wende = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.07, Math.PI, 0, 'YXZ'));
 let sicht = 0, kameraSprung = true, kw = 0, kreis = 2.5, kh = 0;
+const blickruhe = new THREE.Euler(); let film = 0; const filmort = new THREE.Vector3(), filmziel = new THREE.Vector3();
 const ziel = new THREE.Vector3(), ziel2 = new THREE.Vector3(), zuschauer = new THREE.Vector3(), mitte = new THREE.Vector3();
 let schau = 0, wackeln = 0, schiene = 0;
 const schienenOrt = new THREE.Vector3(), schienenOben = new THREE.Vector3(0, 1, 0), trueb = new THREE.Color();
@@ -264,7 +291,19 @@ function fuehreKamera(dt) {
     const v = f.tempo / 44, g = 1 + (kraftbild.gross - 1) * 0.35, weit = (S.weit + v * 2) * g;
     kamera.position.set(f.x - Math.sin(kw) * weit, kh + S.hoch * g, f.z - Math.cos(kw) * weit);
     kamera.position.y = Math.max(kamera.position.y, hoehe(kamera.position.x, kamera.position.z) + 1.1);
+    // In Tunnel und Höhle bleibt sie unter der Decke, auf dem Hügel darüber
+    const o = gewoelbe.ort(kamera.position.x, kamera.position.z);
+    if (o && kamera.position.y < o.dach + 1) {
+      if (f.drinnen || (Math.abs(o.q) < o.s.W && kamera.position.y < o.decke)) {
+        const q = klemm(o.q, 1 - o.s.W, o.s.W - 1); kamera.position.x += o.s.dz * (q - o.q); kamera.position.z -= o.s.dx * (q - o.q);
+        kamera.position.y = klemm(kamera.position.y, bodenHoehe(kamera.position.x, kamera.position.z) + 0.6, o.s.y + deckenHoehe(o.s, q) - 0.6);
+      } else kamera.position.y = o.dach + 1;
+    }
     ziel.set(f.x + Math.sin(kw) * 3, kh + S.blick, f.z + Math.cos(kw) * 3);
+    // Während einer Kettenreaktion schaut die Kamera von oben der Maschine zu
+    const K = f.halt; film += ((K ? 1 : 0) - film) * (1 - Math.exp(-dt * (K ? 2.5 : 4)));
+    if (K) { const a = K.w + 0.6 + K.zeit * 0.13, b = K.blick(); filmort.set(K.x + Math.sin(a) * 25, Math.max(K.y + 13, bodenHoehe(K.x + Math.sin(a) * 25, K.z + Math.cos(a) * 25) + 3), K.z + Math.cos(a) * 25); filmziel.lerp(mitte.set(misch(K.x, b.x, 0.7), b.y, misch(K.z, b.z, 0.7)), film < 0.05 ? 1 : 1 - Math.exp(-dt * 4)); }
+    if (film > 0.01) { kamera.position.lerp(filmort, film); ziel.lerp(filmziel, film); } else film = 0;
     // Beim Looping schräg von hinten zuschauen, danach weich zurück
     schau += ((f.looping ? 1 : 0) - schau) * (1 - Math.exp(-dt * (f.looping ? 5 : 2.5)));
     if (f.looping) { const r = f.looping.richtung, s = Math.sin(LOOPING.w) * r, c = Math.cos(LOOPING.w) * r; zuschauer.set(LOOPING.x - s * 21 + c * 13, LOOPING.y + 8, LOOPING.z - c * 21 - s * 13); }
@@ -278,12 +317,12 @@ function fuehreKamera(dt) {
     if (wackeln > 0) { wackeln = Math.max(0, wackeln - dt); ziel.x += Math.sin(zeit * 60) * wackeln * 0.6; ziel.y += Math.cos(zeit * 47) * wackeln * 0.6; }
     kamera.lookAt(ziel);
     // Ich-Sicht: fest im Auto, auch im Looping und auf der Achterbahn
-    if (S.innen) {
-      const g = auto.gruppe; g.updateMatrixWorld(); kamera.position.copy(auto.auge).applyMatrix4(g.matrixWorld); kamera.quaternion.copy(g.quaternion).multiply(wende);
+    if (S.innen && film < 0.02) {
+      const g = auto.gruppe; g.updateMatrixWorld(); kamera.position.copy(auto.auge).applyMatrix4(g.matrixWorld); (f.wirbel ? kamera.quaternion.setFromEuler(blickruhe.set(-optik.nick, f.w, optik.roll, 'YXZ')) : kamera.quaternion.copy(g.quaternion)).multiply(wende);      // beim Überschlag dreht sich die Sicht nicht mit
       if (wackeln > 0) kamera.position.y += Math.sin(zeit * 60) * wackeln * 0.12;
     }
   }
-  lenkrad.zeichne(zustand === 'fahrt' && !!SICHTEN[sicht].innen, f.lenk, kamera.aspect);
+  lenkrad.zeichne(zustand === 'fahrt' && !!SICHTEN[sicht].innen && film < 0.02, f.lenk, kamera.aspect);
   const fov = zustand === 'garage' ? 45 : 58 + 16 * klemm(f.tempo / 44, 0, 1) + (f.boost > 0 ? 9 : 0);
   if (Math.abs(fov - kamera.fov) > 0.05) { kamera.fov += (fov - kamera.fov) * (1 - Math.exp(-dt * 4)); kamera.updateProjectionMatrix(); }
   // In der Garage rückt das Auto nach oben, darunter steht die Auswahl
@@ -295,10 +334,10 @@ function fuehreKamera(dt) {
 }
 
 // ---------- Karte ----------
-const karte = $('karte'), kk = karte.getContext('2d'), grundkarte = document.createElement('canvas');
+const KARTE = 1010, karte = $('karte'), kk = karte.getContext('2d'), grundkarte = document.createElement('canvas');
 function zeichneGrundkarte() {
   grundkarte.width = grundkarte.height = karte.width;
-  const k = grundkarte.getContext('2d'), m = karte.width / 740, q = v => (v + 370) * m;
+  const k = grundkarte.getContext('2d'), m = karte.width / KARTE, q = v => (v + KARTE / 2) * m;
   k.lineCap = k.lineJoin = 'round';
   k.fillStyle = T.see.farbe; k.beginPath(); k.arc(q(-SEE.x), q(-SEE.z), SEE.r * m, 0, 7); k.fill();
   // Karte zeigt +z nach oben und +x nach links, passend zum Blick in Fahrtrichtung
@@ -306,19 +345,58 @@ function zeichneGrundkarte() {
   for (const [dick, f] of [[9, () => '#ffffff'], [5, s => T.strasse[s.art][0]]]) for (const s of STRASSEN) {
     k.strokeStyle = f(s); k.lineWidth = dick; k.beginPath(); s.stellen.forEach((p, i) => k[i ? 'lineTo' : 'moveTo'](q(-p.x), q(-p.z))); k.stroke();
   }
+  for (const g of gewoelbe.liste) for (const [dick, f] of [[13, '#14263b'], [7, g.art === 'hoehle' ? '#9f7bff' : '#c9d2da']]) { k.lineCap = 'butt'; k.strokeStyle = f; k.lineWidth = dick; k.beginPath(); g.st.forEach((p, i) => k[i ? 'lineTo' : 'moveTo'](q(-p.x), q(-p.z))); k.stroke(); }
 }
 zeichneGrundkarte();
 function zeichneKarte() {
-  const n = karte.width, m = n / 740, f = fahrzeug;
+  const n = karte.width, m = n / KARTE, M = KARTE / 2, f = fahrzeug;
   kk.clearRect(0, 0, n, n); kk.drawImage(grundkarte, 0, 0);
-  if (f.flug || sammlung.fluegel) for (const d of luft.ringe) if (!d.weg) { kk.fillStyle = d.art === 'gold' ? '#ffe04a' : '#4fd6ff'; kk.beginPath(); kk.arc((370 - d.x) * m, (370 - d.z) * m, 4.5, 0, 7); kk.fill(); }
-  if (bahn) { kk.fillStyle = '#ffe04a'; kk.strokeStyle = '#14263b'; kk.lineWidth = 3; kk.beginPath(); kk.arc((370 - TOR.x) * m, (370 - TOR.z) * m, 9, 0, 7); kk.fill(); kk.stroke(); }
-  kk.save(); kk.translate((370 - f.x) * m, (370 - f.z) * m); kk.rotate(-f.w);
+  if (f.flug || sammlung.fluegel) for (const d of luft.ringe) if (!d.weg) { kk.fillStyle = d.art === 'gold' ? '#ffe04a' : '#4fd6ff'; kk.beginPath(); kk.arc((M - d.x) * m, (M - d.z) * m, 4.5, 0, 7); kk.fill(); }
+  if (bahn) { kk.fillStyle = '#ffe04a'; kk.strokeStyle = '#14263b'; kk.lineWidth = 3; kk.beginPath(); kk.arc((M - TOR.x) * m, (M - TOR.z) * m, 9, 0, 7); kk.fill(); kk.stroke(); }
+  kk.save(); kk.translate((M - f.x) * m, (M - f.z) * m); kk.rotate(-f.w);
   kk.fillStyle = '#ff4a12'; kk.strokeStyle = '#fff'; kk.lineWidth = 3; kk.beginPath(); kk.moveTo(0, -14); kk.lineTo(10, 11); kk.lineTo(0, 5); kk.lineTo(-10, 11); kk.closePath(); kk.stroke(); kk.fill(); kk.restore();
 }
 
 // ---------- Sammeln und Vorräte ----------
+/** Ankündigung am Eingang, dunkler und mit Lampe, solange das Auto drinnen ist. */
+function beleuchte(dt) {
+  const o = zustand === 'fahrt' ? fahrzeug.drinnen?.g ?? null : null;
+  if (o && o !== drin) { melde(o.art === 'hoehle' ? `${o.name}! Findest du den Schatz?` : o.ast ? o.name : `${o.name}: Hup mal!`); klang.ton(o.art === 'hoehle' ? [330, 392, 494, 659] : [262, 330], 0.12, 0.1, 'sine'); lampe.color.set(o.art === 'hoehle' ? '#9fd8ff' : '#ffe2a8'); }
+  drin = o; dunkel += ((o ? 1 : 0) - dunkel) * (1 - Math.exp(-dt * 5));
+  himmelslicht.intensity = T.licht[4] * (1 - 0.55 * dunkel); szene.environmentIntensity = 0.45 * (1 - 0.5 * dunkel); lampe.intensity = 75 * dunkel;
+  lampe.position.set(fahrzeug.x + Math.sin(fahrzeug.w) * 2, fahrzeug.y + 4.6, fahrzeug.z + Math.cos(fahrzeug.w) * 2);
+}
+/** Nach einem Treffer in einer Stafette: Was war falsch? */
+const tempoTipp = ({ tipp, soll }, sonst) => ({ schnell: `Zu schnell, fahr ${soll}`, langsam: `Zu langsam, fahr ${soll}`, knapp: 'Tempo stimmt, warte auf Grün' })[tipp] ?? sonst;
 const GEFUNDEN = {
+  schub: () => { klang.zisch(1.3); klang.ton([392, 587, 784, 1175], 0.05, 0.11); melde('Pfeile mit Schwung!'); },
+  bremsfeld: () => { klang.ton([392, 294, 220, 165], 0.07, 0.12); melde('Falsche Richtung: Die Pfeile bremsen!'); },
+  pendel: e => { klang.rumms(20, 90); klang.poltern(); wackeln = 1.1; melde('KAWUMM! ' + tempoTipp(e, 'Abflug!')); for (let i = 0; i < 24; i++) korn(fahrzeug.x, fahrzeug.y + 1, fahrzeug.z, 'staub', 3); },
+  drehkreuz: () => { klang.rumms(8, 220); melde('Weggefegt!'); },
+  platt: e => { klang.rumms(18, 70); wackeln = 0.9; melde('Platsch! ' + tempoTipp(e, 'Platt wie eine Flunder!')); for (let i = 0; i < 16; i++) korn(fahrzeug.x, fahrzeug.y + 0.3, fahrzeug.z, 'staub', 2.6); },
+  stafettensicht: e => { klang.ton([523, 523, 784], 0.12, 0.1); melde(`Stafette! Fahr genau ${e.stafette.soll} km/h`); },
+  stafettentor: e => { klang.ton([523 * 2 ** (e.nummer / 6), 784 * 2 ** (e.nummer / 6)], 0.06, 0.12, 'triangle'); melde(`Tor ${e.nummer} von ${e.von}`); },
+  stafette: e => { sammlung.sterne += STAFETTE.sterne; klang.ton([523, 659, 784, 1047, 1319, 1568], 0.09, 0.14, 'triangle'); melde(`Stafette geschafft! ${STAFETTE.sterne} Sterne`); },
+  kettenstart: () => { klang.ton([196, 262], 0.09, 0.14); melde('Klick! Was war das denn?'); },
+  dominostart: () => melde('Oh! Die Steine fallen …'),
+  klack: e => klang.ton([500 + e.nummer * 22], 0.045, 0.12, 'triangle'),
+  kugel: () => { klang.rumms(6, 140); klang.zisch(KETTE.rollt); },
+  wippe: () => klang.rumms(12, 110),
+  glocke: () => klang.ton([1568, 1568, 2093], 0.16, 0.16, 'sine'),
+  lift: () => klang.ton([131, 147, 165, 175, 196, 220, 247, 262], 0.28, 0.1, 'triangle'),
+  finale: e => {
+    const F = FINALE[e.finale];
+    if (!e.drauf) { melde('Der Aufzug fährt ohne dich! Steh auf der Platte'); return; }
+    const neu = !geheim.has(e.finale); geheim.add(e.finale); speicher.schreib('geheim', [...geheim].join()); const s = neu ? KETTE.neu : KETTE.wieder; sammlung.sterne += s;
+    if (e.finale === 'katapult') { klang.rumms(20, 80); klang.zisch(2); wackeln = 1; } else verkleidung.setze(e.finale, auto);
+    klang.ton([523, 659, 784, 1047, 1319, 1568, 2093], 0.09, 0.14, 'triangle'); for (let i = 0; i < 30; i++) korn(fahrzeug.x, fahrzeug.y + 1, fahrzeug.z, i % 2 ? 'wasser' : 'rauch', 3);
+    melde(neu ? `Geheimnis ${geheim.size} von ${Object.keys(FINALE).length}: ${F.name}! ${s} Sterne` : `${F.name}! ${s} Sterne`);
+  },
+  kettenende: () => {},
+  drehtuer: () => { klang.ton([330, 440, 554], 0.05, 0.1); melde('Und rum damit!'); },
+  trampolin: () => { klang.ton([196, 294, 440, 659], 0.06, 0.14, 'sine'); melde('Hui!'); },
+  schatz: () => { klang.ton([523, 659, 784, 1047, 1319], 0.09, 0.13, 'triangle'); melde(`Schatz gefunden: ${SCHATZ} Sterne!`); },
+  reifen: () => { sammlung.sterne += REIFEN.sterne; klang.ton([659, 880, 1319], 0.08, 0.13, 'triangle'); melde(`Durch den Feuerreifen! ${REIFEN.sterne} Sterne`); for (let i = 0; i < 10; i++) korn(fahrzeug.x, fahrzeug.y + 1, fahrzeug.z, 'rauch', 1.6); },
   stern: () => klang.ton([988, 1319], 0.07, 0.09, 'triangle'),
   blitz: () => { klang.ton([330, 494, 740], 0.07, 0.12); melde('Superboost! Zünden mit ' + (beruehrung ? 'der Boost-Taste' : 'Umschalt')); },
   fluegel: () => { klang.ton([659, 784, 988, 1319], 0.08, 0.1, 'triangle'); melde(sammlung.fluegel > 1 ? `${sammlung.fluegel} Paar Flügel: noch länger fliegen!` : 'Flügel! Jetzt über eine Rampe springen'); },
@@ -344,7 +422,7 @@ function zeigeVorrat() {
   }
   const T0 = TALENTE[f.talent], an = f.kraft ? f.kraft.rest / T0.dauer : 1 - f.ladung / T0.laden;
   $('talent').style.setProperty('--voll', Math.round(Math.max(0, an) * 100) + '%'); $('talent').classList.toggle('bereit', !f.kraft && !f.ladung); $('talent').classList.toggle('wirkt', !!f.kraft);
-  $('kaufen').hidden = !!f.flug || sammlung.sterne < FLUEGEL_PREIS || sammlung.fluegel >= FLUG.paare;
+  $('kaufen').hidden = !!f.halt || !!f.flug || sammlung.sterne < FLUEGEL_PREIS || sammlung.fluegel >= FLUG.paare;
   const rest = f.tauch ? f.tauch.luft / LUFT.dauer : f.flug ? f.flug.rest / FLUG.laengstens : f.boost / BOOST.dauer;
   $('kraft').style.visibility = rest > 0 ? 'visible' : 'hidden'; $('kraft').firstElementChild.style.width = rest * 100 + '%'; $('kraft').classList.toggle('fliegt', !!f.flug); $('kraft').classList.toggle('taucht', !!f.tauch); $('kraft').classList.toggle('knapp', !!f.tauch && f.tauch.luft < LUFT.knapp);
 }
@@ -376,6 +454,7 @@ function verarbeite(ereignisse) {
       for (let i = 0; i < 8; i++) korn(b.x, b.y + 1 + Math.random() * 2, b.z, 'laub', 1.4);
       if (baeume.gefaellt === 1) melde('Baum fällt!'); else if (baeume.gefaellt % 10 === 0) melde(`${baeume.gefaellt} Bäume umgefahren!`);
     }
+    if (e.art === 'kartons' && parcours.sprenge(e)) { klang.poltern(); optik.federV += 0.6; melde(e.wucht > 25 ? 'Volltreffer!' : 'Rumms, mitten durch!'); for (let i = 0; i < 10; i++) korn(e.x, e.y ?? fahrzeug.y + 1, e.z, 'putz', 1.5); }
     if (e.art === 'looping') { klang.ton([523, 659, 784, 1047], 0.1); melde('Looping geschafft!'); }
     if (e.art === 'abgestuerzt' || e.art === 'zurueckgerollt') melde('Zu langsam! Mit Superboost klappt es.');
     if (e.art === 'abgehoben') { sammlung.abgehoben(); klang.ton([392, 523, 659, 784], 0.09, 0.12, 'triangle'); melde('Du fliegst! Durch die Ringe lenken'); }
@@ -408,12 +487,18 @@ function bild(jetzt) {
     for (rest += dt; rest >= SCHRITT; rest -= SCHRITT) fahrzeug.schritt(SCHRITT, e);
     for (const g of sammlung.schritt(dt, fahrzeug)) GEFUNDEN[g.art](g);
     for (const g of luft.schritt(dt, fahrzeug)) GEFUNDEN[g.art](g);
+    for (const g of parcours.schritt(dt, fahrzeug)) GEFUNDEN[g.art](g);
+    for (const k of ketten) for (const g of k.schritt(dt, fahrzeug)) GEFUNDEN[g.art](g);
     if (unterwasser) for (const g of unterwasser.schritt(fahrzeug)) GEFUNDEN[g.art](g);
     verarbeite(fahrzeug.ereignisse); zeigeVorrat(); klang.fahrt(fahrzeug, e.gas, AUTOS[nr].id === 'kraxler' ? 0.62 : 1);
     $('tacho').textContent = Math.round(fahrzeug.tempo * 3.6); zeichneKarte();
+    // Vor und in einer Stafette zeigt der Tacho das Ziel: grün = Tempo passt
+    const S = parcours.stafetten.find(s => s.nah), ab = S ? fahrzeug.tempo * 3.6 / S.soll : 0;
+    $('tempo').dataset.ziel = !S ? '' : ab > 1.08 ? 'schnell' : ab < 0.92 ? 'langsam' : 'gut'; $('ziel').textContent = S ? `Ziel ${S.soll}` : '';
+    if (S && parcours.stampfer.some(t => t.krach && Math.hypot(t.x - fahrzeug.x, t.z - fahrzeug.z) < 40)) klang.rumms(5, 70);
   }
   if (meldungEnde && jetzt > meldungEnde) { $('meldung').classList.remove('da'); meldungEnde = 0; }
-  zeigeAuto(Math.max(dt, 1e-3), e); stauben(dt); dinge.zeichne(dt, zeit, fahrzeug.x, fahrzeug.z); extras.zeichne(dt, zeit, fahrzeug, sammlung.fluegel); himmel.zeichne(dt, zeit); for (const b of baeume.schritt(dt, fahrzeug)) { if (Math.hypot(b.x - fahrzeug.x, b.z - fahrzeug.z) < 60) klang.rumms(5, 90); for (let i = 1; i < 6; i++) { const l = i / 5 * b.hoch * b.s; korn(b.x + b.dx * l, bodenHoehe(b.x + b.dx * l, b.z + b.dz * l), b.z + b.dz * l, 'staub', 1.3); } } waldarbeit.zeichne(baeume); kraftbild.zeichne(dt, zeit, fahrzeug, auto, TALENTE); haeuser.schritt(dt, fahrzeug); abriss.zeichne(dt, zeit); fuehreKamera(dt); blasen?.zeichne(zeit); welt.aktualisiere(dt, zeit, kamera, fahrzeug);
+  beleuchte(dt); parcoursbild.zeichne(zeit, fahrzeug); hindernisbild.zeichne(dt, fahrzeug); kettenbild.zeichne(zeit, fahrzeug); zeigeAuto(Math.max(dt, 1e-3), e); stauben(dt); dinge.zeichne(dt, zeit, fahrzeug.x, fahrzeug.z); extras.zeichne(dt, zeit, fahrzeug, sammlung.fluegel); himmel.zeichne(dt, zeit); for (const b of baeume.schritt(dt, fahrzeug)) { if (Math.hypot(b.x - fahrzeug.x, b.z - fahrzeug.z) < 60) klang.rumms(5, 90); for (let i = 1; i < 6; i++) { const l = i / 5 * b.hoch * b.s; korn(b.x + b.dx * l, bodenHoehe(b.x + b.dx * l, b.z + b.dz * l), b.z + b.dz * l, 'staub', 1.3); } } waldarbeit.zeichne(baeume); kraftbild.zeichne(dt, zeit, fahrzeug, auto, TALENTE); platte(dt); if (verkleidung.zeichne(dt, zeit, auto)) { klang.ton([784, 523, 392], 0.08, 0.1, 'triangle'); melde('Puh, wieder normal!'); } haeuser.schritt(dt, fahrzeug); abriss.zeichne(dt, zeit); fuehreKamera(dt); blasen?.zeichne(zeit); welt.aktualisiere(dt, zeit, kamera, fahrzeug);
   renderer.render(szene, kamera);
 }
 
@@ -424,7 +509,7 @@ if (location.hash === '#test') {
   // Für automatische Prüfungen: Bilder nur auf Abruf, mit fester Zeitfolge
   let t = zuletzt;
   window.spiel = {
-    get fahrzeug() { return fahrzeug; }, get sammlung() { return sammlung; }, get luft() { return luft; }, get haeuser() { return haeuser; }, get welt() { return welt; }, get bahn() { return bahn; }, get baeume() { return baeume; }, kraftbild, get hindernisse() { return hindernisse; }, sehe: n => { sicht = n; kameraSprung = true; }, get unterwasser() { return unterwasser; }, kamera,
+    get fahrzeug() { return fahrzeug; }, get sammlung() { return sammlung; }, get luft() { return luft; }, get haeuser() { return haeuser; }, get welt() { return welt; }, get bahn() { return bahn; }, get baeume() { return baeume; }, get gewoelbe() { return gewoelbe; }, get parcours() { return parcours; }, get ketten() { return ketten; }, verkleidung, kraftbild, get hindernisse() { return hindernisse; }, sehe: n => { sicht = n; kameraSprung = true; }, get unterwasser() { return unterwasser; }, kamera,
     waehle, losfahren, renderer, tasten, THEMEN, betrete: id => { wunschWelt = THEMEN.findIndex(t => t.id === id); zeigeWelt(); betreteWelt(); },
     kreis: v => { kreis = v; }, springe: () => { kameraSprung = true; },
     /** Auto frei ansehen, z. B. zum Vergleich mit den Fotos: Winkel um das Auto, Höhenwinkel, Bildbreite in Metern; welt = Landschaft mitzeichnen */

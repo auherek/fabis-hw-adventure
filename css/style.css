@@ -52,6 +52,8 @@ nav { position: fixed; top: max(12px, env(safe-area-inset-top)); right: max(12px
 nav button { width: 46px; height: 46px; border-radius: 14px; background: var(--weiss); }
 .strich { display: none; } .aus .strich { display: inline; }
 #tempo { position: fixed; right: max(20px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); font-size: 22px; color: var(--weiss); -webkit-text-stroke: 6px var(--tinte); paint-order: stroke fill; }
+#ziel:not(:empty) { display: block; margin: 0 auto 4px; width: max-content; padding: 2px 12px; border-radius: 12px; background: #14263b; color: #fff; -webkit-text-stroke: 0; text-shadow: none; font-size: 18px; }
+#tempo[data-ziel=gut] #ziel { background: #1f9d4d; } #tempo[data-ziel=schnell] #ziel { background: #c4231c; } #tempo[data-ziel=langsam] #ziel { background: #1c6fd0; }
 #tacho { font-size: 64px; line-height: 1; font-weight: 400; }
 #meldung { position: fixed; top: 24%; left: 50%; transform: translate(-50%, -10px); width: max-content; max-width: 88vw; text-align: center; font-size: clamp(18px, 2.6vw, 28px); padding: 8px 20px; border-radius: 16px; background: var(--orange); color: var(--weiss); opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none; }
 #meldung.da { opacity: 1; transform: translate(-50%, 0); }
